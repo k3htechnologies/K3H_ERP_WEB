@@ -1,6 +1,6 @@
 import type { Failure } from "@/core/api/FailureResponse";
-import { ModuleApprovalReportDataSourceImpl } from "../dataSources/ModuleApprovalReportDataSource";
-import type { FilterWithPaginationModuleApprovalReport, ModuleApprovalReportListResponse } from "../models/ModuleApprovalReportModel";
+import { ModuleApprovalReportDataSourceImpl } from "@/features/moduleApprovalReport/dataSources/ModuleApprovalReportDataSource";
+import type { FilterWithPaginationModuleApprovalReport, ModuleApprovalReportListResponse } from "@/features/moduleApprovalReport/models/ModuleApprovalReportModel";
 import * as E from 'fp-ts/Either';
 
 const ModuleApprovalReportDataSource = new ModuleApprovalReportDataSourceImpl();

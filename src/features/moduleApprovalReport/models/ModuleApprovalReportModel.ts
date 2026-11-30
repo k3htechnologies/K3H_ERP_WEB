@@ -3,18 +3,16 @@ import type { ApiResponse } from "@/core/api/ApiResponse";
 export interface FilterWithPaginationModuleApprovalReport {
     PageSize: number;
     PageNumber: number;
-    ModuleApprovalReportId?: number
-    SortBy?: string;
+    EmployeeName?: string
     ExportType?: "Excel" | "PDF";
 }
 
 export interface ModuleApprovalReportData {
-    ModuleApprovalReportId: number | 0
-    Uniquekey: string | null;
-    Name: string | null
-    Department: string | null
+    EmployeeId: number | 0
+    EmployeeName: string | null
+    EmailId: string | null
     MobileNumber: string | null
-    NoOfApproval: string | null
+    MyApprovalCount: number | 0
 }
 
 export type ModuleApprovalReportListResponse = ApiResponse<ModuleApprovalReportData[]>;

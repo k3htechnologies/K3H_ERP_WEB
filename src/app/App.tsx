@@ -256,6 +256,8 @@ import ViewPreSaleEnquiry from '@/features/preSaleEnquiry/pages/ViewPreSaleEnqui
 import { PreSaleEnquiryListStateProvider } from '@/features/preSaleEnquiry/context/PreSaleEnquiryListStateContext';
 import AddUpdatePreSaleEnquiry from '@/features/preSaleEnquiry/pages/AddUpdatePreSaleEnquiry';
 import ModuleApprovalReport from '@/features/moduleApprovalReport/pages/ModuleApprovalReport';
+import { ModuleApprovalReportListStateProvider } from '@/features/moduleApprovalReport/context/ModuleApprovalReportListStateContext';
+import ViewModuleApprovalReport from '@/features/moduleApprovalReport/pages/ViewModuleApprovalReport';
 
 // Loading component for Suspense fallback 
 const LoadingSpinner = () => (
@@ -631,7 +633,7 @@ function App() {
             <Route path="materialRequisitionReports" element={<ViewMaterialRequisitionReport />} />
 
             <Route path="purchaseMasterReport" element={<PurchaseMasterReport />} />
-+
+            +
             {/* Stock Management */}
             <Route path="stock" element={<StockManagementListStateProvider><StockManagement /></StockManagementListStateProvider>} />
             <Route path="stock/view" element={<StockManagementListStateProvider><ViewStockManagement /></StockManagementListStateProvider>} />
@@ -642,7 +644,8 @@ function App() {
             <Route path='customerInfo/view/:PreSaleEnquiryId?' element={<PreSaleEnquiryListStateProvider><ViewPreSaleEnquiry /></PreSaleEnquiryListStateProvider>} />
             <Route path='customerInfo/add/:PreSaleEnquiryId?' element={<PreSaleEnquiryListStateProvider><AddUpdatePreSaleEnquiry /></PreSaleEnquiryListStateProvider>} />
 
-            <Route path='moduleApprovalReport' element={<ModuleApprovalReport />} />
+            <Route path='moduleApprovalReport' element={<ModuleApprovalReportListStateProvider><ModuleApprovalReport /></ModuleApprovalReportListStateProvider>} />
+            <Route path='moduleApprovalReport/view' element={<ModuleApprovalReportListStateProvider><ViewModuleApprovalReport /></ModuleApprovalReportListStateProvider>} />
 
           </Route>
 

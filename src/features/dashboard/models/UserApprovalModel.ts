@@ -2,7 +2,7 @@ import type { ApiResponse } from "@/core/api/ApiResponse";
 
 export interface FilterWithPaginationUserApprovalRequest {
     ExportType?: 'Excel' | 'PDF'
-
+    EmployeeId?: number
 }
 
 export interface UserApprovalDashboardData {

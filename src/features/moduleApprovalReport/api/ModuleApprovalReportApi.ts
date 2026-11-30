@@ -1,6 +1,6 @@
 export const ModuleApprovalReportApi = {
 
-    PULL: '/ModuleApprovalReport/PullModuleApprovalReport',
+    PULL: '/ManagementReport/PullModuleApprovalReport',
 
 } as const
 export type ModuleApprovalReportApiKey = keyof typeof ModuleApprovalReportApi;

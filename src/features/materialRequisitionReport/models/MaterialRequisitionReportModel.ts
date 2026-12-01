@@ -14,6 +14,7 @@ export interface FilterWithPaginationVendorWiseMaterialCountReport {
 export interface VendorWiseMaterialCountReportData {
     ProjectId: number | 0;
     VendorName: string | null;
+    CompanyName: string | null;
     FromDate: string | null;
     ToDate: string | null;
 }
@@ -58,6 +59,8 @@ export interface MaterialRequisitionReportData {
     SubMaterialName: string | null;
     FromDate: string | null;
     ToDate: string | null;
+    TotalInvoiceAmount:number;
+    SystemGeneratedCode: string;
 }
 
 export interface FilterWithPaginationMaterialPurchaseReport {
@@ -76,6 +79,18 @@ export interface MaterialPurchaseReportData {
     SystemGeneratedCode: string | null;
     FromDate: string | null;
     ToDate: string | null;
+    PaidAmount:number;
+    TotalTDSAmountPaid:number;
+    TotalPoAmount:number;
+    TotalInvoiceAmount:number;
+    PurchaseOrderURL:string;
+    POSystemGeneratedCode:string
+    FinalVendor:string
+    POCreatedDate: string;
+
+    TotalCreditNoteAmount:number;
+    TotalDebitNoteAmount:number;
+    TotalRetentionAmount:number;
 }
 
 export type VendorWiseMaterialCountReportListRespone = ApiResponse<VendorWiseMaterialCountReportData[]>;

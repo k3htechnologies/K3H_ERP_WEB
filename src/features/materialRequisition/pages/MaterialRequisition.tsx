@@ -349,7 +349,7 @@ export const MaterialRequisition: React.FC = () => {
         },
         {
             key: 'ModifiedBy',
-            label: 'Last Modified By',
+            label: 'Requested By',
             width: '33',
             sortable: false,
             align: 'left',
@@ -363,7 +363,7 @@ export const MaterialRequisition: React.FC = () => {
         },
         {
             key: 'ModifiedDate',
-            label: 'Last Modified Date',
+            label: 'Requested Date',
             width: '33',
             sortable: false,
             align: 'center',
@@ -391,9 +391,7 @@ export const MaterialRequisition: React.FC = () => {
             align: 'left',
             render: (_, row) => {
 
-                const pendingPOAmount =
-                    Number(row.TotalPoAmount || 0) -
-                    Number(row.TotalInvoiceAmount || 0);
+                const pendingPOAmount =  Number(row.TotalPoAmount || 0) -  Number(row.TotalInvoiceAmount || 0);
 
                 return formatCurrency(pendingPOAmount) || 0;
             }
@@ -422,9 +420,18 @@ export const MaterialRequisition: React.FC = () => {
             align: 'left',
             render: (value) => formatCurrency(value) || 0
         },
+        
+        {
+            key: 'TotalInvoiceAdjustmentAmount',
+            label: 'Total Invoice Adjustment Amount (₹)',
+            width: '15',
+            sortable: false,
+            align: 'left',
+            render: (value) => formatCurrency(value) || 0
+        },
         {
             key: 'PendingInvoiceAmount',
-            label: 'Pending Invoice Amount (₹)',
+            label: 'Outstanding Amount (₹)',
             width: '15',
             sortable: false,
             align: 'left',
@@ -434,7 +441,8 @@ export const MaterialRequisition: React.FC = () => {
                     Number(row.TotalInvoiceAmount || 0) -
                     (
                         Number(row.PaidAmount || 0) +
-                        Number(row.TDSPaidAmount || 0)
+                        Number(row.TDSPaidAmount || 0)+
+                        Number(row.TotalInvoiceAdjustmentAmount || 0)
                     );
 
                 return formatCurrency(pendingInvoiceAmount) || 0;
@@ -502,7 +510,13 @@ export const MaterialRequisition: React.FC = () => {
                                     leftIcon={<Trash2 className="h-4 w-4" />}
                                 />
 
-                                <Button
+                                
+
+
+                            </>
+                        )}
+                        
+                        <Button
                                     type="button"
                                     color="transparent"
                                     size="sm"
@@ -520,10 +534,6 @@ export const MaterialRequisition: React.FC = () => {
                                     }}
                                     leftIcon={<ListChecks className="h-4 w-4" />}
                                 />
-
-
-                            </>
-                        )}
                     </div>
 
                 );
@@ -886,7 +896,7 @@ export const MaterialRequisition: React.FC = () => {
 
                     <div>
                         <Input type="text"
-                            label='Approval Status'
+                            label='MR Approval Status'
                             value={tempFilters?.ApprovalStatus ?? ''}
                             onChange={e => handleFilterChange('ApprovalStatus', e.target.value)}
                             placeholder="Enter Approval Status" />
@@ -894,8 +904,8 @@ export const MaterialRequisition: React.FC = () => {
 
                     <div>
                         <SinglePageSelection
-                            label="Material Requisition Type"
-                            placeholder="Select Material Requisition Type"
+                            label="Type"
+                            placeholder="Select Type"
                             value={tempFilters?.MaterialRequisitionType || ""}
                             options={[
                                 { label: "Direct", value: "DIRECT" },
@@ -910,8 +920,8 @@ export const MaterialRequisition: React.FC = () => {
 
                     <div>
                         <SinglePageSelection
-                            label="Requisition Status"
-                            placeholder="Select Requisition Status"
+                            label="MR Status"
+                            placeholder="Select MR Status"
                             value={tempFilters?.MaterialRequisitionStatus || ""}
                             options={MATERIAL_REQUISITION_STATUS_OPTIONS.map((status) => ({ label: status.name, value: status.id }))}
                             onChange={(value) => handleFilterChange('MaterialRequisitionStatus', String(value))}

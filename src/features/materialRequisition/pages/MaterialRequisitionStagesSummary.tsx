@@ -18,6 +18,10 @@ import { parseDocumentUrls } from "@/core/utils/documentUtils";
 import useDebouncedCallback from "@/core/hooks/useDebouncedCallback";
 import FieldInfoTooltip from "@/ui/components/forms/FieldInfoTooltip";
 import { FieldItem } from "@/ui/components/forms/FieldItem";
+import ApprovalActions from "@/features/modulesWorkflowApproval/components/ApprovalActionsButton";
+import type { ModulesApprovalStatusRequest } from "@/features/modulesWorkflowApproval/models/ModulesWorkflowApprovalModel";
+import { ApprovalLogModal } from "@/features/modulesWorkflowApproval/components/ApprovalLogModal";
+import { formatCurrency } from "@/core/utils/comman";
 
 const normalizeStatus = (status?: string | null) => {
     return (status ?? "").toUpperCase().replace(/[^A-Z]/g, "");
@@ -117,6 +121,15 @@ export const MaterialRequisitionStagesSummary: React.FC = () => {
 
     const [materialRequisitionStagesSummaryData, setMaterialRequisitionStagesSummaryData] = useState<MaterialRequisitionStagesSummaryData[]>([]);
 
+    const [isApprovalLogModalOpen, setIsApprovalLogModalOpen] = useState(false);
+    const [approvalLogRequest, setApprovalLogRequest] = useState<ModulesApprovalStatusRequest | null>(null);
+    const [mrCode, setMrcode] = useState<string | null>("");
+
+    const [isFinalizedVendorApprovalLogModalOpen, setIsFinalizedVendorIsApprovalLogModalOpen] = useState(false);
+    const [finalizedVendorApprovalLogRequest, setFinalizedVendorApprovalLogRequest] = useState<ModulesApprovalStatusRequest | null>(null);
+    const [vendorName, setVendorName] = useState<string | null>("");
+    const [quotation, setQuotation] = useState<string | null>("");
+
     const loadDetailsData = async (search: string = "") => {
 
         if (!listState.materialRequisitionId) return;
@@ -182,6 +195,35 @@ export const MaterialRequisitionStagesSummary: React.FC = () => {
         setSearchTerm("");
 
         loadDetailsData("");
+    };
+
+    const handleApprovalLog = (row: MaterialRequisitionStagesSummaryData) => {
+        const request: ModulesApprovalStatusRequest = {
+            ModuleName: "MATERIAL REQUISITION APPROVAL",
+            Id: row.MaterialRequisitionId ?? 0,
+            ProjectId: row.ProjectId ?? 0,
+        };
+
+        setMrcode(row.SystemGeneratedCode);
+
+        setApprovalLogRequest(request);
+        setIsApprovalLogModalOpen(true);
+    };
+
+    const handleFinalizedVendorApprovalLog = (row: MaterialRequisitionStagesSummaryData) => {
+        const request: ModulesApprovalStatusRequest = {
+            ModuleName: "FINALIZE VENDOR APPROVAL",
+            Id: Number(row.MaterialRequisitionId ?? 0),
+            SubId: row.MaterialRequisitionDetailId,
+            SubSubId: row.FinalizedVendorId ?? 0,
+            ProjectId: row.ProjectId ?? 0,
+        };
+
+        setVendorName(row.VendorName ?? "");
+        setQuotation(formatCurrency(row.MaterialAmount ?? 0));
+
+        setFinalizedVendorApprovalLogRequest(request);
+        setIsFinalizedVendorIsApprovalLogModalOpen(true);
     };
 
 
@@ -250,6 +292,7 @@ export const MaterialRequisitionStagesSummary: React.FC = () => {
 
                             {row?.Remark?.trim() ? (<FieldInfoTooltip label="Remarks" value={row.Remark} />) : (<FieldItem label="Remarks" value="-" />)}
 
+
                         </div>
                     );
                 }
@@ -274,7 +317,15 @@ export const MaterialRequisitionStagesSummary: React.FC = () => {
 
                         <StageDate label="Approved Date" value={row.RequisitionApprovedDate} />
 
+                        <ApprovalActions
+                            approvalStatus={row.MaterialApprovalStatus || "-"}
+                            isIcons={true}
+                            onHistory={() => handleApprovalLog(row)}
+                        />
+
                     </StageBox>
+
+
                 )
             },
 
@@ -376,7 +427,7 @@ export const MaterialRequisitionStagesSummary: React.FC = () => {
 
 
 
-                                    <span className="text-xs text-gray-500">
+                                    <span className="text-xs text-gray-500 whitespace-normal [overflow-wrap:anywhere]">
                                         {row.VendorName || "-"}
                                     </span>
 
@@ -384,9 +435,28 @@ export const MaterialRequisitionStagesSummary: React.FC = () => {
                                         {row.VendorSystemGeneratedCode}
                                     </span>
 
+                                    <div className="flex items-center gap-1.5 text-xs">
+
+
+                                    <span className="text-gray-500">
+                                        Amount (₹):
+                                    </span>
+
+                                    <span className="inline-flex items-center rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700 whitespace-normal [overflow-wrap:anywhere]">
+                                        {row.MaterialAmount ?? 0}
+                                    </span>
+
+                                </div>
+
                                 </div>
 
                                 <StageDate label="Approved Date" value={row.FinalizedVendorApprovedDate} />
+
+                                <ApprovalActions
+                                    approvalStatus={row.FinalizedVendorApprovalStatus ?? "-"}
+                                    isIcons={true}
+                                    onHistory={() => handleFinalizedVendorApprovalLog(row)}
+                                />
 
                             </>
 
@@ -397,6 +467,8 @@ export const MaterialRequisitionStagesSummary: React.FC = () => {
                             </span>
 
                         )}
+
+
 
                     </StageBox>
                 )
@@ -418,29 +490,43 @@ export const MaterialRequisitionStagesSummary: React.FC = () => {
                         <StageStatus status={row.POStageStatus} />
 
                         {row.POSystemGeneratedCode && (
+                            <>
+                                <div className="flex flex-nowrap items-center gap-1.5">
 
-                            <div className="flex flex-nowrap items-center gap-1.5">
+                                    <span className="text-md font-semibold text-blue-700 whitespace-nowrap">
+                                        {row.POSystemGeneratedCode}
+                                    </span>
 
-                                <span className="text-md font-semibold text-blue-700 whitespace-nowrap">
-                                    {row.POSystemGeneratedCode}
-                                </span>
+                                    {row.PurchaseOrderURL && (
 
-                                {row.PurchaseOrderURL && (
+                                        <div className="shrink-0">
 
-                                    <div className="shrink-0">
+                                            <MultiImageViewer
+                                                images={parseDocumentUrls(row.PurchaseOrderURL)}
+                                                title={`Purchase Order - ${row.POSystemGeneratedCode || ""}`}
+                                                isIcon={false}
+                                                triggerLabel="Purchase Order"
+                                            />
 
-                                        <MultiImageViewer
-                                            images={parseDocumentUrls(row.PurchaseOrderURL)}
-                                            title={`Purchase Order - ${row.POSystemGeneratedCode || ""}`}
-                                            isIcon={false}
-                                            triggerLabel="Purchase Order"
-                                        />
+                                        </div>
 
-                                    </div>
+                                    )}
 
-                                )}
+                                </div>
 
-                            </div>
+                                <div className="flex items-center gap-1.5 text-xs">
+
+
+                                    <span className="text-gray-500">
+                                        PO (₹) :
+                                    </span>
+
+                                    <span className="inline-flex items-center rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700 whitespace-normal [overflow-wrap:anywhere]">
+                                        {row.MaterialAmount ?? 0}
+                                    </span>
+
+                                </div>
+                            </>
                         )}
 
                         <StageDate label="Generated Date" value={row.PurchaseOrderGeneratedDate} />
@@ -723,6 +809,21 @@ export const MaterialRequisitionStagesSummary: React.FC = () => {
                 recordsPerPage={20}
                 className="flex-1"
             />
+
+            <ApprovalLogModal
+                isOpen={isApprovalLogModalOpen}
+                title='Material Requisition'
+                titleText={mrCode ?? ""}
+                onClose={() => setIsApprovalLogModalOpen(false)}
+                request={approvalLogRequest} />
+
+            <ApprovalLogModal
+                isOpen={isFinalizedVendorApprovalLogModalOpen}
+                title='Finalize Vendor'
+                titleText={vendorName ?? ""}
+                subTitleText={quotation ?? ""}
+                onClose={() => setIsFinalizedVendorIsApprovalLogModalOpen(false)}
+                request={finalizedVendorApprovalLogRequest} />
 
         </div>
     );

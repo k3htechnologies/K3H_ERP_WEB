@@ -172,66 +172,143 @@ export const PurchaseMasterReport: React.FC = () => {
             }
         },
         {
-            key: 'FinalVendor',
-            label: 'Vendor Name',
+
+            key: "FinalVendor",
+            label: "Vendor / Company Name",
+            align: "left",
+            width: "20",
+            render: (value: string, row: any) => (
+                <div className="flex flex-col items-start gap-0.5">
+
+                    <span className="text-xs font-semibold text-slate-800">
+                        {value || "-"}
+                    </span>
+
+                    {row.CompanyName && (
+                        <span className="inline-block max-w-full rounded-sm bg-blue-50 px-1.5 py-0.5 text-[11px] leading-tight text-slate-500 whitespace-normal break-words">
+                            {row.CompanyName}
+                        </span>
+                    )}
+
+                </div>
+            )
+        },
+
+        {
+            key: 'POSystemGeneratedCode',
+            label: 'PO Code',
+            sortable: false,
+            width: '20',
+            fixed: 'left',
+            align: 'left',
+            render: (value) => {
+
+                if (!value?.trim()) {
+                    return <span className="text-xs text-gray-400">-</span>;
+                }
+
+                return (
+                    <div className="flex items-center gap-2">
+
+                        <TooltipText
+                            text={value || '-'}
+                            maxWidth="180px"
+                            tooltipThreshold={30}
+                            tooltipClassName="inline-block px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 overflow-hidden text-ellipsis whitespace-nowrap" />
+
+                        {value && (
+                            <Button
+                                onClick={async (e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    const success = await copyToClipboard(value);
+                                    if (success) {
+                                        addToast({ type: 'success', title: `${value} Copied!` });
+                                    }
+                                }}
+                                color="transparent"
+                                size="sm"
+                                style={{
+                                    padding: '2px 6px',
+                                    color: '#6B7280',
+                                    cursor: 'pointer'
+                                }}
+                                title="Copy"
+                            >
+                                <Copy className="h-3.5 w-3.5" />
+                            </Button>
+                        )}
+                    </div>
+                );
+            },
+
+        },
+
+        {
+            key: 'PurchaseOrderURL',
+            label: 'PO',
             width: '15',
             sortable: false,
             align: 'left',
             render: (value: string, row: any) => {
                 return (
-                    <MultiImageViewer
-                        images={parseDocumentUrls(row.PurchaseOrderURL)}
-                        title={`Purchase Order - ${row.FinalVendor ?? ""}`}
-                        triggerLabel={value || '-'}
-                        isWrap={false}
-                    />
-                );
-            }
-        },
-        {
-            key: 'PurchaseCreatedDate',
-            label: 'PO Created Date',
-            width: '14',
-            sortable: false,
-            align: 'center',
-            render: value => (value ? formatDate_dd_MonthName_yy_hh_mm(value) : '-')
-        },
-        {
-            key: "MaterialCode",
-            label: "Material Code",
-            width: "15",
-            sortable: false,
-            align: "left",
-            render: (value) => value || "-",
-        },
+                    <div className="flex items-center justify-between w-full">
+                        <MultiImageViewer
+                            images={parseDocumentUrls(row.PurchaseOrderURL)}
+                            title="Purchase Order "
+                            isIcon={false}
+                            triggerLabel={value === '' || 'Purchase Order'}
+                        />
 
+                    </div>
+                );
+            },
+        },
+        {
+            key: "PurchaseOrderCreatedBy",
+            label: "PO Created By / Date",
+            sortable: false,
+            width: "20",
+            fixed: "left",
+            align: "left",
+            render: (value, row) => (
+                <div className="flex flex-col items-start gap-1">
+
+                    <span className="text-xs font-semibold text-slate-800">
+                        {value || "-"}
+                    </span>
+
+                    {row.PurchaseCreatedDate && (
+                        <span className="inline-block rounded-sm bg-blue-50 px-1.5 py-0.5 text-[11px] leading-tight text-slate-500">
+                            {formatDate_dd_MonthName_yy_hh_mm(row.PurchaseCreatedDate)}
+                        </span>
+                    )}
+
+                </div>
+            ),
+
+        },
         {
             key: "MaterialName",
-            label: "Material Name",
-            width: "15",
-            sortable: false,
+            label: "Material / Sub Material",
             align: "left",
-            render: (value) => value || "-",
-        },
+            width: "40",
+            render: (value, row) => (
+                <div className="flex flex-col items-start gap-0.5 w-full min-w-0">
 
-        {
-            key: "SubMaterialName",
-            label: "Sub Material Name",
-            width: "15",
-            sortable: false,
-            align: "left",
-            render: (value) => value || "-",
-        },
+                    <span className="max-w-full text-xs font-semibold text-slate-800 whitespace-normal break-words">
+                        {value || "-"}
+                    </span>
 
-        {
-            key: "UomCode",
-            label: "Uom",
-            width: "15",
-            sortable: false,
-            align: "left",
-            render: (_, row) => row?.UomCode ? `${row.UomCode} (${row?.Uom || "-"})` : "-",
-        },
+                    {row.SubMaterialName && (
+                        <span className="max-w-full rounded-sm bg-blue-50 px-1.5 py-0.5 text-[12px] leading-tight text-slate-500 whitespace-normal break-words">
+                            {row.SubMaterialName}
+                        </span>
+                    )}
 
+                </div>
+            )
+        },
         {
             key: 'RequiredDate',
             label: 'Required Date',
@@ -242,11 +319,17 @@ export const PurchaseMasterReport: React.FC = () => {
         },
         {
             key: "MaterialQuantity",
-            label: "Quantity",
+            label: "Quantity & UOM",
             align: "right",
             width: "30",
             render: (value, row) => {
-                return `${value ?? 0} ${row.UomCode ?? ""}`.trim();
+                const quantity = value ?? 0;
+                const unit = row.UomCode;
+                return (
+                    <span className="inline-flex items-center rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700 whitespace-nowrap">
+                        {quantity} {unit || ""}
+                    </span>
+                );
             }
         },
         {
@@ -255,35 +338,50 @@ export const PurchaseMasterReport: React.FC = () => {
             align: "right",
             width: "30",
             render: (value, row) => {
-                return `${value ?? 0} ${row.UomCode ?? ""}`.trim();
+                const quantity = value ?? 0;
+                const unit = row.UomCode;
+                return (
+                    <span className="inline-flex items-center rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700 whitespace-nowrap">
+                        {quantity} {unit || ""}
+                    </span>
+                );
             }
         },
 
 
         {
             key: 'Amount',
-            label: 'Amount (₹)',
+            label: 'Material Amount (₹)',
             width: '15',
             sortable: false,
             align: 'right',
             render: (value) => value ? `${value} ₹` : '-'
         },
         {
-            key: 'CreatedDate',
-            label: 'Created Date',
-            width: '12',
+            key: "CreatedBy",
+            label: "Requested By / Date",
             sortable: false,
-            align: 'center',
-            render: (value?: string) => value ? formatDate_dd_MonthName_yy_hh_mm(value) : '-'
+            width: "20",
+            fixed: "left",
+            align: "left",
+            render: (value, row) => (
+                <div className="flex flex-col items-start gap-1">
+
+                    <span className="text-xs font-semibold text-slate-800">
+                        {value || "-"}
+                    </span>
+
+                    {row.CreatedDate && (
+                        <span className="inline-block rounded-sm bg-blue-50 px-1.5 py-0.5 text-[11px] leading-tight text-slate-500">
+                            {formatDate_dd_MonthName_yy_hh_mm(row.CreatedDate)}
+                        </span>
+                    )}
+
+                </div>
+            ),
+
         },
-        {
-            key: 'CreatedBy',
-            label: 'Created By',
-            width: '10',
-            sortable: false,
-            align: 'left',
-            render: value => value || '-'
-        },
+
 
 
     ], []);
@@ -445,7 +543,7 @@ export const PurchaseMasterReport: React.FC = () => {
                             onChange={e => handleFilterChange('SubMaterialName', e.target.value)}
                             placeholder="Enter Sub Material Name" />
                     </div>
-                    
+
                     <div>
                         <Input type="text"
                             label='Vendor Name'

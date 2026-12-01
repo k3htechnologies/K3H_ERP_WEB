@@ -14,11 +14,14 @@ import TableActionToolbar from "@/ui/components/TableAction/TableActionToolbar";
 import useDebouncedCallback from "@/core/hooks/useDebouncedCallback";
 import { updateFilter } from "@/core/utils/filterHelper";
 import { Modal } from "@/ui/components/Modal/Modal";
-import { Input } from "@/ui/components/forms";
+import { Button, Input } from "@/ui/components/forms";
 import { handleExportFile } from "@/core/utils/exportFile";
 import { useProject } from "@/features/projectMaster/context/ProjectContext";
 import { convert_dd_mm_yyyy_To_Yyyy_mm_dd } from "@/core/utils/dateFormat";
 import DatePickerInput from "@/ui/components/forms/Datepicker";
+import { copyToClipboard, formatCurrency } from "@/core/utils/comman";
+import { Copy } from "lucide-react";
+import TooltipText from "@/ui/components/Tooltip/TooltipText";
 
 export const MaterialRequisitionReport: React.FC = () => {
 
@@ -97,29 +100,88 @@ export const MaterialRequisitionReport: React.FC = () => {
 
     const MaterialRequisitionReportColumns = useMemo<TableColumn[]>(() => [
         {
-            key: "MaterialName",
-            label: "Material Name",
-            width: "15",
-            align: "left",
+            key: 'SystemGeneratedCode',
+            label: 'MR Code',
             sortable: true,
-            fixed:"left",
-            render: value => value || ""
+            width: '20',
+            fixed: 'left',
+            align: 'left',
+            render: (value) => {
+                return (
+                    <div className="flex items-center gap-2">
+
+                        <TooltipText
+                            text={value || '-'}
+                            maxWidth="180px"
+                            tooltipThreshold={30}
+                            tooltipClassName="inline-block px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 overflow-hidden text-ellipsis whitespace-nowrap"
+
+                        />
+                        {value && (
+                            <Button
+                                onClick={async (e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    const success = await copyToClipboard(value);
+                                    if (success) {
+                                        addToast({ type: 'success', title: `${value} Copied!` });
+                                    }
+                                }}
+                                color="transparent"
+                                size="sm"
+                                style={{
+                                    padding: '2px 6px',
+                                    color: '#6B7280',
+                                    cursor: 'pointer'
+                                }}
+                                title="Copy"
+                            >
+                                <Copy className="h-3.5 w-3.5" />
+                            </Button>
+                        )}
+
+
+                    </div>
+
+                );
+            }
         },
         {
-            key: "SubMaterialName",
-            label: "Sub Material Name",
-            width: '15',
+            key: "MaterialName",
+            label: "Material / Sub Material",
             align: "left",
-            sortable: true,
-            render: value => value || "-"
+            width: "40",
+            render: (value, row) => (
+                <div className="flex flex-col items-start gap-0.5 w-full min-w-0">
+
+                    <span className="max-w-full text-xs font-semibold text-slate-800 whitespace-normal break-words">
+                        {value || "-"}
+                    </span>
+
+                    {row.SubMaterialName && (
+                        <span className="max-w-full rounded-sm bg-blue-50 px-1.5 py-0.5 text-[12px] leading-tight text-slate-500 whitespace-normal break-words">
+                            {row.SubMaterialName}
+                        </span>
+                    )}
+
+                </div>
+            )
         },
-         {
+        {
             key: "MaterialQuantityRequested",
             label: "Requested Quantity",
             width: '15',
             align: "left",
             sortable: false,
-            render: (value, row) =>   value != null && value !== "" ? `${value} ${row?.UomCode ?? ""}` : "-"
+            render: (value, row) => {
+                const quantity = value ?? 0;
+                const unit = row.UomCode;
+                return (
+                    <span className="inline-flex items-center rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700 whitespace-nowrap">
+                        {quantity} {unit || ""}
+                    </span>
+                );
+            }
         },
         {
             key: "MaterialQuantityReceived",
@@ -127,15 +189,23 @@ export const MaterialRequisitionReport: React.FC = () => {
             width: '15',
             align: "left",
             sortable: false,
-            render: (value, row) =>   value != null && value !== "" ? `${value} ${row?.UomCode ?? ""}` : "-"
+            render: (value, row) => {
+                const quantity = value ?? 0;
+                const unit = row.UomCode;
+                return (
+                    <span className="inline-flex items-center rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700 whitespace-nowrap">
+                        {quantity} {unit || ""}
+                    </span>
+                );
+            }
         },
         {
             key: "TotalInvoiceAmount",
-            label: "Total Invoice Amount (₹)",
+            label: "Material Amount (₹)",
             width: '15',
             align: "left",
             sortable: false,
-            render: value => value || "-"
+            render: (value) => Number(value) ? formatCurrency(value) : "-"
         },
     ], []);
 

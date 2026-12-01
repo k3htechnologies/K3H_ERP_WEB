@@ -178,6 +178,10 @@ export const mapPathToRoute = (apiPath: string): string => {
         // PRE - SALE
         '/customerinfo': '/customerInfo',
 
+        // MANAGEMENT REPORT
+        '/moduleapprovalreport': '/moduleApprovalReport',
+        
+
 
 
     }

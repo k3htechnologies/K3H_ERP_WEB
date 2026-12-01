@@ -17,12 +17,12 @@ import { handleExportFile } from "@/core/utils/exportFile";
 import { useProject } from "@/features/projectMaster/context/ProjectContext";
 import type { FilterWithPaginationMaterialPurchaseReport, MaterialPurchaseReportData } from "../models/MaterialRequisitionReportModel";
 import { materialRequisitionReportservice } from "../services/MaterialRequisitionReportService";
-import { convert_dd_mm_yyyy_To_Yyyy_mm_dd } from "@/core/utils/dateFormat";
+import { convert_dd_mm_yyyy_To_Yyyy_mm_dd, formatDate_dd_MonthName_yy_hh_mm } from "@/core/utils/dateFormat";
 import DatePickerInput from "@/ui/components/forms/Datepicker";
 import MultiImageViewer from "@/ui/components/ImageViewer/ImageViewer";
 import { parseDocumentUrls } from "@/core/utils/documentUtils";
 import { Copy } from "lucide-react";
-import { copyToClipboard } from "@/core/utils/comman";
+import { copyToClipboard, formatCurrency } from "@/core/utils/comman";
 import TooltipText from "@/ui/components/Tooltip/TooltipText";
 
 export const MaterialPurchaseReport: React.FC = () => {
@@ -116,7 +116,7 @@ export const MaterialPurchaseReport: React.FC = () => {
                             maxWidth="180px"
                             tooltipThreshold={30}
                             tooltipClassName="inline-block px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 overflow-hidden text-ellipsis whitespace-nowrap"
-                            
+
                         />
 
                         {value && (
@@ -146,21 +146,105 @@ export const MaterialPurchaseReport: React.FC = () => {
             }
         },
         {
-            key: 'FinalVendor',
-            label: 'Vendor Name',
+
+            key: "FinalVendor",
+            label: "Vendor / Company Name",
+            align: "left",
+            width: "20",
+            render: (value: string, row: any) => (
+                <div className="flex flex-col items-start gap-0.5">
+
+                    <span className="text-xs font-semibold text-slate-800">
+                        {value || "-"}
+                    </span>
+
+                    {row.CompanyName && (
+                        <span className="inline-block max-w-full rounded-sm bg-blue-50 px-1.5 py-0.5 text-[11px] leading-tight text-slate-500 whitespace-normal break-words">
+                            {row.CompanyName}
+                        </span>
+                    )}
+
+                </div>
+            )
+        },
+
+        {
+            key: 'POSystemGeneratedCode',
+            label: 'PO Code',
+            sortable: false,
+            width: '20',
+            fixed: 'left',
+            align: 'left',
+            render: (value) => {
+
+                if (!value?.trim()) {
+                    return <span className="text-xs text-gray-400">-</span>;
+                }
+
+                return (
+                    <div className="flex items-center gap-2">
+
+                        <TooltipText
+                            text={value || '-'}
+                            maxWidth="180px"
+                            tooltipThreshold={30}
+                            tooltipClassName="inline-block px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 overflow-hidden text-ellipsis whitespace-nowrap" />
+
+                        {value && (
+                            <Button
+                                onClick={async (e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    const success = await copyToClipboard(value);
+                                    if (success) {
+                                        addToast({ type: 'success', title: `${value} Copied!` });
+                                    }
+                                }}
+                                color="transparent"
+                                size="sm"
+                                style={{
+                                    padding: '2px 6px',
+                                    color: '#6B7280',
+                                    cursor: 'pointer'
+                                }}
+                                title="Copy"
+                            >
+                                <Copy className="h-3.5 w-3.5" />
+                            </Button>
+                        )}
+                    </div>
+                );
+            },
+
+        },
+
+        {
+            key: 'PurchaseOrderURL',
+            label: 'PO',
             width: '15',
             sortable: false,
             align: 'left',
             render: (value: string, row: any) => {
                 return (
-                    <MultiImageViewer
-                        images={parseDocumentUrls(row.PurchaseOrderURL)}
-                        title={`Purchase Order - ${row.FinalVendor ?? ""}`}
-                        triggerLabel={value || '-'}
-                        isWrap={false}
-                    />
+                    <div className="flex items-center justify-between w-full">
+                        <MultiImageViewer
+                            images={parseDocumentUrls(row.PurchaseOrderURL)}
+                            title="Purchase Order "
+                            isIcon={false}
+                            triggerLabel={value === '' || 'Purchase Order'}
+                        />
+
+                    </div>
                 );
-            }
+            },
+        },
+
+        {
+            key: "POCreatedDate",
+            label: "PO Created Date",
+            align: "left",
+            width: '15',
+            render: (value?: string) => value ? formatDate_dd_MonthName_yy_hh_mm(value) : '-'
         },
         {
             key: "TotalPoAmount",
@@ -168,7 +252,11 @@ export const MaterialPurchaseReport: React.FC = () => {
             width: '15',
             align: "right",
             sortable: false,
-            render: value => value || "-"
+            render: (value) => (
+                <span className="inline-flex items-center rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700 whitespace-nowrap">
+                    {formatCurrency(value ?? 0) || "-"}
+                </span>
+            )
         },
         {
             key: "TotalInvoiceAmount",
@@ -176,7 +264,11 @@ export const MaterialPurchaseReport: React.FC = () => {
             width: '15',
             align: "right",
             sortable: false,
-            render: value => value || "-"
+            render: (value) => (
+                <span className="inline-flex items-center rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700 whitespace-nowrap">
+                    {formatCurrency(value ?? 0) || "-"}
+                </span>
+            )
         },
 
         {
@@ -185,7 +277,82 @@ export const MaterialPurchaseReport: React.FC = () => {
             width: '15',
             align: "right",
             sortable: false,
-            render: value => value || "-"
+            render: (value) => (
+                <span className="inline-flex items-center rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700 whitespace-nowrap">
+                    {formatCurrency(value ?? 0) || "-"}
+                </span>
+            )
+        },
+        {
+            key: "TotalTDSAmountPaid",
+            label: "TDS Amount (₹)",
+            width: '15',
+            align: "right",
+            sortable: false,
+            render: (value) => (
+                <span className="inline-flex items-center rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700 whitespace-nowrap">
+                    {formatCurrency(value ?? 0) || "-"}
+                </span>
+            )
+        },
+        {
+            key: "TotalCreditNoteAmount",
+            label: "Credit Note (₹)",
+            width: '15',
+            align: "right",
+            sortable: false,
+            render: (value) => (
+                <span className="inline-flex items-center rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700 whitespace-nowrap">
+                    {formatCurrency(value ?? 0) || "-"}
+                </span>
+            )
+        },
+        {
+            key: "TotalDebitNoteAmount",
+            label: "Debit Note (₹)",
+            width: '15',
+            align: "right",
+            sortable: false,
+            render: (value) => (
+                <span className="inline-flex items-center rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700 whitespace-nowrap">
+                    {formatCurrency(value ?? 0) || "-"}
+                </span>
+            )
+        },
+        {
+            key: "TotalRetentionAmount",
+            label: "Retention Amount (₹)",
+            width: '15',
+            align: "right",
+            sortable: false,
+            render: (value) => (
+                <span className="inline-flex items-center rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700 whitespace-nowrap">
+                    {formatCurrency(value ?? 0) || "-"}
+                </span>
+            )
+        },
+        {
+            key: "OutstandingAmount",
+            label: "Outstanding Amount (₹)",
+            width: "15",
+            align: "right",
+            sortable: false,
+            render: (_, row) => {
+
+                const outstandingAmount =
+                    Number(row.TotalInvoiceAmount ?? 0)
+                    - Number(row.PaidAmount ?? 0)
+                    - Number(row.TotalTDSAmountPaid ?? 0)
+                    - Number(row.TotalCreditNoteAmount ?? 0)
+                    - Number(row.TotalDebitNoteAmount ?? 0)
+                    - Number(row.TotalRetentionAmount ?? 0);
+
+                return (
+                    <span className={`font-semibold ${outstandingAmount > 0 ? "text-red-600" : "text-green-600"}`}>
+                        {formatCurrency(outstandingAmount) || "-"}
+                    </span>
+                );
+            }
         },
 
 
@@ -330,10 +497,10 @@ export const MaterialPurchaseReport: React.FC = () => {
                     <div>
                         <Input
                             type="text"
-                            label="System Generated Code"
+                            label="MR Code"
                             value={tempFilters?.SystemGeneratedCode ?? ""}
                             onChange={e => handleFilterChange("SystemGeneratedCode", e.target.value)}
-                            placeholder="Enter System Generated Code"
+                            placeholder="Enter MR Code"
                         />
                     </div>
 

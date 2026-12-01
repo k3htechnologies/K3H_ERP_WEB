@@ -64,6 +64,7 @@ export const Invoice: React.FC<FinalizedVendorProps> = ({ onApprovalSuccess }) =
 
     const [expandedParentId, setExpandedParentId] = useState<string>("");
     const dtRef = useRef<DataTableExpandableRef | null>(null);
+    const [invoiceRefreshKey, setInvoiceRefreshKey] = useState(0);
 
     const [deleteInvoiceData, setDeleteInvoiceData] = useState<MaterialRequisitionInvoiceData | null>(null);
     const [isConfirmationDialogBoxOpenForInVoice, setIsConfirmationDialogBoxOpenForInVoice] = useState(false)
@@ -96,6 +97,7 @@ export const Invoice: React.FC<FinalizedVendorProps> = ({ onApprovalSuccess }) =
                 if (E.isRight(response)) {
 
                     setInvoiceList(response.right.Data);
+                    
                     setPagination({
                         currentPage: page,
                         totalRecords: response.right.TotalNumberOfRecord,
@@ -131,6 +133,7 @@ export const Invoice: React.FC<FinalizedVendorProps> = ({ onApprovalSuccess }) =
                 if (E.isRight(response)) {
 
                     setInvoiceSummaryData(response.right.Data ?? []);
+
                 } else {
                     addToast({ type: "error", title: response.left.message });
                 }
@@ -153,7 +156,7 @@ export const Invoice: React.FC<FinalizedVendorProps> = ({ onApprovalSuccess }) =
     const handleEditInvoice = useCallback((row: MaterialRequisitionInvoiceData) => {
         navigate(`/materialRequisition/addInvoice/add/${row.MaterialRequisitionGRNId}/${row.MaterialRequisitionInvoiceId}`);
     }, [navigate]);
-    
+
     const handleViewPayment = useCallback((row: MaterialRequisitionInvoiceData) => {
         navigate(`/materialRequisition/invoicePayment/${row.MaterialRequisitionGRNId}`);
     }, [navigate]);
@@ -200,11 +203,31 @@ export const Invoice: React.FC<FinalizedVendorProps> = ({ onApprovalSuccess }) =
             }
         },
 
+
         {
             key: 'VehicleNumber',
             label: 'Vehicle Number',
             width: '35',
             render: (value?: string) => value || '-'
+        },
+        {
+            key: 'ProofOfDocumentURL',
+            label: 'Proof Of Document',
+            width: '15',
+            sortable: false,
+            align: 'left',
+            render: (value: string, row: any) => {
+                return (
+                    <div className="flex items-center justify-between w-full">
+                        <MultiImageViewer
+                            images={parseDocumentUrls(row.ProofOfDocumentURL)}
+                            title="Proof Of Document"
+                            isIcon={false}
+                            triggerLabel={value === '' || "Proof"}
+                        />
+                    </div>
+                );
+            }
         },
         {
             key: "Remarks",
@@ -241,7 +264,7 @@ export const Invoice: React.FC<FinalizedVendorProps> = ({ onApprovalSuccess }) =
             align: 'center',
             render: (_value, row) => (
                 <div>
-                    
+
 
                     {row.IsInvoiceCreated === false && !materialRequisitionStatus && (
                         <Button
@@ -250,10 +273,10 @@ export const Invoice: React.FC<FinalizedVendorProps> = ({ onApprovalSuccess }) =
                             disabled={Number(row.POPendingAmount ?? 0) <= 0}
                             style={{
                                 opacity: Number(row.POPendingAmount ?? 0) <= 0 ? 0.5 : 1,
-                                cursor: Number(row.POPendingAmount ?? 0) <= 0 ? "not-allowed"  : "pointer"
+                                cursor: Number(row.POPendingAmount ?? 0) <= 0 ? "not-allowed" : "pointer"
                             }}
                             title={
-                                Number(row.POPendingAmount ?? 0) <= 0 ? "PO amount is fully paid"  : "Add Invoice"
+                                Number(row.POPendingAmount ?? 0) <= 0 ? "PO amount is fully paid" : "Add Invoice"
                             }
                             onClick={() => handleCreateInvoice(row)}
                         >
@@ -355,6 +378,8 @@ export const Invoice: React.FC<FinalizedVendorProps> = ({ onApprovalSuccess }) =
 
                     await loadMaterialRequisitionGRNData(1, {});
 
+                    setInvoiceRefreshKey(prev => prev + 1);
+
                     dtRef.current?.collapseAll?.();
 
                     if (parentId && parentRow) {
@@ -411,10 +436,18 @@ export const Invoice: React.FC<FinalizedVendorProps> = ({ onApprovalSuccess }) =
 
                     addToast({ type: 'success', title: response.right.SuccessMessage?.[0] })
 
+                    setExpandedParentId("");
+
+                    setExpandedParentRow(null);
+
                     const parentId = expandedParentId;
                     const parentRow = expandedParentRow;
 
                     await loadMaterialRequisitionGRNData(1, {});
+
+                    loadmaterialRequisitionInvoiceSummary();
+
+                    setInvoiceRefreshKey(prev => prev + 1);
 
                     dtRef.current?.collapseAll?.();
 
@@ -430,7 +463,6 @@ export const Invoice: React.FC<FinalizedVendorProps> = ({ onApprovalSuccess }) =
                     setIsConfirmationDialogBoxOpenForInVoice(false);
                     setDeleteInvoiceData(null);
 
-                    loadmaterialRequisitionInvoiceSummary();
                 } else {
                     addToast({ type: 'error', title: response.left.message });
 
@@ -450,10 +482,13 @@ export const Invoice: React.FC<FinalizedVendorProps> = ({ onApprovalSuccess }) =
             <Loader loading={isLoading} title={loadingMessage}>{" "} <div></div>{" "}</Loader>
 
             {invoiceSummaryData.map((item, index) => {
+
                 const vendorId = Number(item.VendorId);
 
+                const poCode = item.POSystemGeneratedCode ?? "";
+
                 const vendorInvoiceData = InvoiceForTable
-                    .filter(invoice => Number(invoice.VendorId) === vendorId)
+                    .filter(invoice => Number(invoice.VendorId) === vendorId && (invoice.POSystemGeneratedCode === poCode || invoice.POSystemGeneratedCode === null))
                     .map(invoice => ({
                         ...invoice, POPendingAmount: Number(item?.POPendingAmount ?? 0)
                     }));
@@ -510,16 +545,18 @@ export const Invoice: React.FC<FinalizedVendorProps> = ({ onApprovalSuccess }) =
 
                                 <div className="mb-5">
                                     <h3 className="text-sm font-semibold text-gray-700 border-b border-gray-200 pb-2 mb-3">
-                                        PO Amount Details (₹)
+                                        PO Amount Details
                                     </h3>
 
                                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+
+                                        <FieldItem label="PO Code" value={item?.POSystemGeneratedCode} urls={item?.PurchaseOrderURL ?? ""} isIcon />
+
                                         <FieldItem label="Total (₹)" value={formatCurrency(item?.POAmount)} />
 
                                         <FieldItem label="Paid (₹)" value={formatCurrency(item?.POPaidAmount)} />
 
-                                        <FieldItem label="Pending (₹)" value={formatCurrency(item?.POPendingAmount)}
-                                        />
+                                        <FieldItem label="Outstanding (₹)" value={formatCurrency(item?.POPendingAmount)} />
                                     </div>
                                 </div>
 
@@ -546,214 +583,280 @@ export const Invoice: React.FC<FinalizedVendorProps> = ({ onApprovalSuccess }) =
 
 
                                         <FieldItem
-                                            label="Pending(₹)"
+                                            label="Outstanding (₹)"
                                             value={formatCurrency(item?.RemainingInvoiceAmount)}
+                                        />
+
+                                        <FieldItem
+                                            label="Credit Note (₹)"
+                                            value={formatCurrency(item?.TotalCreditNoteAmount)}
+                                        />
+
+                                        <FieldItem
+                                            label="Debit Note (₹)"
+                                            value={formatCurrency(item?.TotalDebitNoteAmount)}
+                                        />
+
+
+                                        <FieldItem
+                                            label="Retention (₹)"
+                                            value={formatCurrency(item?.TotalRetentionAmount)}
                                         />
                                     </div>
                                 </div>
 
-                            </div>
-                        </div>
+                                <div className="mt-5">
 
-                        <div className="mb-4">
+                                    <DataTableExpandable
+                                        key={`${vendorId}-${poCode}-${invoiceRefreshKey}`}
+                                        ref={dtRef}
+                                        data={paginatedVendorData}
+                                        columns={InvoiceColumns}
+                                        pagination={PaginationInfo}
+                                        emptyMessage="No GRN Data found"
+                                        fixedHeight
+                                        recordsPerPage={1}
+                                        className="flex-1"
+                                        sortInfo={sortInfo}
+                                        onSort={handleSortColumn}
+                                        expandable={{
 
-                            <DataTableExpandable
-                                ref={dtRef}
-                                data={paginatedVendorData}
-                                columns={InvoiceColumns}
-                                pagination={PaginationInfo}
-                                emptyMessage="No GRN Data found"
-                                fixedHeight
-                                recordsPerPage={1}
-                                className="flex-1"
-                                sortInfo={sortInfo}
-                                onSort={handleSortColumn}
-                                expandable={{
+                                            keyField: "MaterialRequisitionGRNId",
+                                            alwaysFetchOnOpen: true,
+                                            rowExpandable: (row) => row.IsInvoiceCreated,
 
-                                    keyField: "MaterialRequisitionGRNId",
-                                    alwaysFetchOnOpen: true,
-                                    rowExpandable: (row) => row.IsInvoiceCreated,
+                                            fetchRow: async (row) => {
 
-                                    fetchRow: async (row) => {
+                                                setExpandedParentRow(row);
 
-                                        setExpandedParentRow(row);
+                                                setExpandedParentId(row.MaterialRequisitionGRNId);
 
-                                        setExpandedParentId(row.MaterialRequisitionGRNId);
+                                                setIsLoading(true);
 
-                                        setIsLoading(true);
+                                                setLoadingMessage("Loading Invoice");
 
-                                        setLoadingMessage("Loading Invoice");
+                                                const params: FilterWithPaginationMaterialRequisitionInvoice = {
+                                                    PageNumber: 1,
+                                                    PageSize: 1,
+                                                    ProjectId: Number(projectId),
+                                                    MaterialRequisitionId: Number(currentMaterialRequisitionId),
+                                                    MaterialRequisitionInvoiceId: Number(0),
+                                                    MaterialRequisitionGRNId: Number(row.MaterialRequisitionGRNId)
+                                                };
 
-                                        const params: FilterWithPaginationMaterialRequisitionInvoice = {
-                                            PageNumber: 1,
-                                            PageSize: 1,
-                                            ProjectId: Number(projectId),
-                                            MaterialRequisitionId: Number(currentMaterialRequisitionId),
-                                            MaterialRequisitionInvoiceId: Number(0),
-                                            MaterialRequisitionGRNId: Number(row.MaterialRequisitionGRNId)
-                                        };
+                                                const response = await materialRequisitionInvoiceService.apiCallPullMaterialRequisitionInvoice(params);
 
-                                        const response = await materialRequisitionInvoiceService.apiCallPullMaterialRequisitionInvoice(params);
+                                                setIsLoading(false);
 
-                                        setIsLoading(false);
+                                                if (E.isRight(response)) {
 
-                                        if (E.isRight(response)) {
+                                                    return response.right.Data ?? [];
+                                                }
+                                                return [];
+                                            },
 
-                                            return response.right.Data ?? [];
-                                        }
-                                        return [];
-                                    },
+                                            renderRow: (fetchedData) => {
+                                                const details = Array.isArray(fetchedData) ? fetchedData : fetchedData ? [fetchedData] : [];
 
-                                    renderRow: (fetchedData) => {
-                                        const details = Array.isArray(fetchedData) ? fetchedData : fetchedData ? [fetchedData] : [];
-
-                                        if (!details.length) {
-                                            return (
-                                                <div className="p-1 text-xs text-gray-600 text-center">
-                                                    <NoDataView />
-                                                </div>
-                                            );
-                                        }
-
-                                        return (
-                                            <div className="space-y-4">
-                                                {details.map((row, index) => {
-
-                                                    const showEdit = canAddInvoice && !row.ApprovalStatus?.toUpperCase().includes("APPROVED") ? true : false;
-                                                    const showDelete = canAddInvoice && !row.ApprovalStatus?.toUpperCase().includes("APPROVED") ? true : false;
-
+                                                if (!details.length) {
                                                     return (
-
-                                                        <div key={index} className="bg-gray-50 border border-gray-200 rounded-xl p-4">
-
-                                                            <div className="mb-5">
-                                                                <div className="flex items-center justify-between border-b border-gray-200 pb-2 mb-2">
-                                                                    <h3 className="text-md font-semibold text-gray-700">
-                                                                        Invoice Details (₹)
-                                                                    </h3>
-
-                                                                    <div className="flex items-center gap-1">
-                                                                        <ApprovalActions
-                                                                            approvalStatus={row?.ApprovalStatus}
-                                                                            onApprove={() => handleApproveRejectInvoice(row as MaterialRequisitionInvoiceData, "approve")}
-                                                                            onReject={() => handleApproveRejectInvoice(row as MaterialRequisitionInvoiceData, "reject")}
-                                                                            showApproval={row?.IsApproval}
-                                                                            isIcons={true}
-                                                                            onHistory={() => handleApprovalLog(row as MaterialRequisitionInvoiceData)}
-                                                                        />
-
-                                                                        <Button
-                                                                            type="button"
-                                                                            onClick={(e) => {
-                                                                                e.preventDefault();
-                                                                                e.stopPropagation();
-                                                                                if (!showEdit) return;
-                                                                                handleEditInvoice(row as MaterialRequisitionInvoiceData);
-
-                                                                            }}
-                                                                            color="transparent"
-                                                                            isborderRadius
-                                                                            disabled={!showEdit}
-                                                                            size="sm"
-                                                                            style={{
-                                                                                color: showEdit ? "" : "#9CA3AF",
-                                                                                cursor: showEdit ? "pointer" : "not-allowed",
-                                                                                opacity: showEdit ? 1 : 0.5,
-                                                                            }}
-                                                                            title="Edit">
-                                                                            <Edit className="h-4 w-4" />
-                                                                        </Button>
-
-                                                                        <Button
-                                                                            onClick={(e) => {
-                                                                                e.preventDefault();
-                                                                                e.stopPropagation();
-                                                                                if (!showDelete) return;
-                                                                                handleConfirmationDialogBoxOpenForInVoice(row);
-                                                                            }}
-                                                                            color="transparent"
-                                                                            isborderRadius
-                                                                            disabled={!showDelete}
-                                                                            size="sm"
-                                                                            style={{
-                                                                                color: showDelete ? "red" : "#9CA3AF",
-                                                                                cursor: showDelete ? "pointer" : "not-allowed",
-                                                                                opacity: showDelete ? 1 : 0.5,
-                                                                            }}
-                                                                            title="Delete"
-                                                                        >
-                                                                            <Trash2 className="h-4 w-4" />
-                                                                        </Button>
-                                                                    </div>
-                                                                </div>
-
-                                                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                                                                    <FieldItem label="Invoice Number" value={row.InvoiceNumber || "-"} />
-                                                                    <FieldItem label="Invoice Amount" value={formatCurrency(row?.InvoiceAmount)} />
-                                                                    <FieldItem
-                                                                        label="Amount Paid Till Date"
-                                                                        value={
-                                                                            <span className="text-green-600 font-semibold">
-                                                                                {formatCurrency(row?.InvoiceAmountPaidTillDate)}
-                                                                            </span>
-                                                                        }
-                                                                    />
-
-                                                                    <FieldItem
-                                                                        label="TDS Paid Till Date"
-                                                                        value={
-                                                                            <span className="text-green-600 font-semibold">
-                                                                                {formatCurrency(row?.InvoiceTDSPaidTillDate)}
-                                                                            </span>
-                                                                        }
-                                                                    />
-
-                                                                    <FieldItem label=" Amount to be Paid" value={
-                                                                        <span className="text-red-600 font-semibold">
-                                                                            {formatCurrency(Number(row.InvoiceAmount) - Number(row.InvoiceAmountPaidTillDate) - Number(row.InvoiceTDSPaidTillDate))}
-                                                                        </span>
-                                                                    } />
-
-                                                                    <FieldItem label="Invoice Date" value={formatDate_dd_MonthName_yy(row?.InvoiceDate ?? '')} />
-                                                                    <FieldItem label="Due Date" value={formatDate_dd_MonthName_yy(row?.InvoiceDueDate ?? '')} />
-                                                                    <FieldInfoTooltip label="Remark" value={row?.Remarks ?? ''} />
-                                                                </div>
-                                                            </div>
-
-                                                            <div className="mb-5">
-                                                                <h3 className="text-md font-semibold text-gray-700 border-b border-gray-200 pb-2 mb-3">
-                                                                    Document's Details
-                                                                </h3>
-
-                                                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                                                                    <FieldItem label="Invoice" urls={row.UploadInvoiceURL} isSetValue={false} isIcon />
-                                                                    <FieldItem label="Proforma Report" urls={row.PerformaInvoiceURL} isSetValue={false} isIcon />
-                                                                    <FieldItem label="Measurement Report" urls={row.MeasurementReportURL} isSetValue={false} isIcon />
-                                                                </div>
-                                                            </div>
-
-                                                            <div className="mb-5">
-                                                                <h3 className="text-md font-semibold text-gray-700 border-b border-gray-200 pb-2 mb-3">
-                                                                    Action Details
-                                                                </h3>
-
-                                                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                                                                    <FieldItem label="Created By" value={row?.CreatedBy ?? "-"} />
-                                                                    <FieldItem label="Created Date" value={formatDate_dd_MonthName_yy_hh_mm(row?.CreatedDate ?? "-")} />
-                                                                    <FieldItem label="Modified By" value={row?.ModifiedBy ?? "-"} />
-                                                                    <FieldItem label="Modified Date" value={formatDate_dd_MonthName_yy_hh_mm(row?.ModifiedDate ?? "-")} />
-                                                                </div>
-                                                            </div>
+                                                        <div className="p-1 text-xs text-gray-600 text-center">
+                                                            <NoDataView />
                                                         </div>
                                                     );
-                                                })}
-                                            </div>
-                                        );
-                                    },
+                                                }
 
-                                    expandButton: { openText: "Hide", closeText: "Show" },
-                                }}
-                            />
+                                                return (
+                                                    <div className="space-y-4">
+                                                        {details.map((row, index) => {
+
+                                                            const showEdit = canAddInvoice && !row.ApprovalStatus?.toUpperCase().includes("APPROVED") ? true : false;
+                                                            const showDelete = canAddInvoice && !row.ApprovalStatus?.toUpperCase().includes("APPROVED") ? true : false;
+
+                                                            return (
+
+                                                                <div key={index} className="bg-gray-50 border border-gray-200 rounded-xl p-4">
+
+                                                                    <div className="mb-5">
+                                                                        <div className="flex items-center justify-between border-b border-gray-200 pb-2 mb-2">
+                                                                            <h3 className="text-md font-semibold text-gray-700">
+                                                                                Invoice Details
+                                                                            </h3>
+
+                                                                            <div className="flex items-center gap-1">
+                                                                                <ApprovalActions
+                                                                                    approvalStatus={row?.ApprovalStatus}
+                                                                                    onApprove={() => handleApproveRejectInvoice(row as MaterialRequisitionInvoiceData, "approve")}
+                                                                                    onReject={() => handleApproveRejectInvoice(row as MaterialRequisitionInvoiceData, "reject")}
+                                                                                    showApproval={row?.IsApproval}
+                                                                                    isIcons={true}
+                                                                                    onHistory={() => handleApprovalLog(row as MaterialRequisitionInvoiceData)}
+                                                                                />
+
+                                                                                <Button
+                                                                                    type="button"
+                                                                                    onClick={(e) => {
+                                                                                        e.preventDefault();
+                                                                                        e.stopPropagation();
+                                                                                        if (!showEdit) return;
+                                                                                        handleEditInvoice(row as MaterialRequisitionInvoiceData);
+
+                                                                                    }}
+                                                                                    color="transparent"
+                                                                                    isborderRadius
+                                                                                    disabled={!showEdit}
+                                                                                    size="sm"
+                                                                                    style={{
+                                                                                        color: showEdit ? "" : "#9CA3AF",
+                                                                                        cursor: showEdit ? "pointer" : "not-allowed",
+                                                                                        opacity: showEdit ? 1 : 0.5,
+                                                                                    }}
+                                                                                    title="Edit">
+                                                                                    <Edit className="h-4 w-4" />
+                                                                                </Button>
+
+                                                                                <Button
+                                                                                    onClick={(e) => {
+                                                                                        e.preventDefault();
+                                                                                        e.stopPropagation();
+                                                                                        if (!showDelete) return;
+                                                                                        handleConfirmationDialogBoxOpenForInVoice(row);
+                                                                                    }}
+                                                                                    color="transparent"
+                                                                                    isborderRadius
+                                                                                    disabled={!showDelete}
+                                                                                    size="sm"
+                                                                                    style={{
+                                                                                        color: showDelete ? "red" : "#9CA3AF",
+                                                                                        cursor: showDelete ? "pointer" : "not-allowed",
+                                                                                        opacity: showDelete ? 1 : 0.5,
+                                                                                    }}
+                                                                                    title="Delete"
+                                                                                >
+                                                                                    <Trash2 className="h-4 w-4" />
+                                                                                </Button>
+                                                                            </div>
+                                                                        </div>
+
+                                                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                                                            <FieldItem label="Invoice Number" value={row.InvoiceNumber || "-"} />
+                                                                            <FieldItem label="Invoice Amount" value={formatCurrency(row?.InvoiceAmount)} />
+
+                                                                            <FieldItem label="Total Adjustment Amount (₹)" value={formatCurrency((Number(row?.DebitNoteAmount ?? 0) + Number(row?.CreditNoteAmount ?? 0) + Number(row?.RetentionAmount ?? 0)))} />
+
+                                                                            <FieldItem label="Payable Amount (₹)" value={formatCurrency(row?.InvoiceAmount - (Number(row?.DebitNoteAmount ?? 0) + Number(row?.CreditNoteAmount ?? 0) + Number(row?.RetentionAmount ?? 0)))} />
+                                                                            <FieldItem
+                                                                                label="Amount Paid Till Date"
+                                                                                value={
+                                                                                    <span className="text-green-600 font-semibold">
+                                                                                        {formatCurrency(row?.InvoiceAmountPaidTillDate)}
+                                                                                    </span>
+                                                                                }
+                                                                            />
+
+                                                                            <FieldItem
+                                                                                label="TDS Paid Till Date"
+                                                                                value={
+                                                                                    <span className="text-green-600 font-semibold">
+                                                                                        {formatCurrency(row?.InvoiceTDSPaidTillDate)}
+                                                                                    </span>
+                                                                                }
+                                                                            />
+
+                                                                            <FieldItem label="Outstanding Amount (₹)" value={
+                                                                                <span className="text-red-600 font-semibold">
+                                                                                    {formatCurrency(Number(row.InvoiceAmount) - Number(row.InvoiceAmountPaidTillDate) - Number(row.InvoiceTDSPaidTillDate)  - (Number(row?.DebitNoteAmount ?? 0) + Number(row?.CreditNoteAmount ?? 0) + Number(row?.RetentionAmount ?? 0)))}
+                                                                                </span>
+                                                                            } />
+
+                                                                            <FieldItem label="Invoice Date" value={formatDate_dd_MonthName_yy(row?.InvoiceDate ?? '')} />
+                                                                            <FieldItem label="Due Date" value={formatDate_dd_MonthName_yy(row?.InvoiceDueDate ?? '')} />
+                                                                            <FieldInfoTooltip label="Remark" value={row?.Remarks ?? ''} />
+                                                                        </div>
+                                                                    </div>
+
+                                                                    <div className="mb-5">
+                                                                        <h3 className="text-md font-semibold text-gray-700 border-b border-gray-200 pb-2 mb-3">
+                                                                            Document's Details
+                                                                        </h3>
+
+                                                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                                                            <FieldItem label="Invoice" urls={row.UploadInvoiceURL} isSetValue={false} isIcon />
+                                                                            <FieldItem label="Proforma Invoice" urls={row.PerformaInvoiceURL} isSetValue={false} isIcon />
+                                                                            <FieldItem label="Measurement Report" urls={row.MeasurementReportURL} isSetValue={false} isIcon />
+                                                                        </div>
+                                                                    </div>
+
+                                                                    {(Number(row.DebitNoteAmount ?? 0) > 0 || Number(row.CreditNoteAmount ?? 0) > 0 || Number(row.RetentionAmount ?? 0) > 0 ||
+                                                                        row.DebitNoteURL?.trim() || row.CreditNoteURL?.trim() || row.RetentionURL?.trim()) && (
+
+                                                                            <div className="mb-5">
+
+                                                                                <h3 className="text-md font-semibold text-gray-700 border-b border-gray-200 pb-2 mb-3">
+                                                                                    Invoice Adjustment Details
+                                                                                </h3>
+
+                                                                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+
+                                                                                    {(Number(row.DebitNoteAmount ?? 0) > 0 || row.DebitNoteURL?.trim()) && (
+                                                                                        <>
+                                                                                            <FieldItem label="Debit Note Number" value={row.DebitNoteNumber || "-"} />
+
+                                                                                            <FieldItem label="Debit Note Date" value={row.DebitNoteDate ? formatDate_dd_MonthName_yy(row.DebitNoteDate) : "-"} />
+
+                                                                                            <FieldItem label="Debit Note Amount (₹)" value={formatCurrency(row.DebitNoteAmount ?? 0)} />
+
+                                                                                            <FieldItem label="Debit Note Document" urls={row.DebitNoteURL} isSetValue={false} isIcon />
+                                                                                        </>
+                                                                                    )}
+
+                                                                                    {(Number(row.CreditNoteAmount ?? 0) > 0 || row.CreditNoteURL?.trim()) && (
+                                                                                        <>
+                                                                                            <FieldItem label="Credit Note Number" value={row.CreditNoteNumber || "-"} />
+
+                                                                                            <FieldItem label="Credit Note Date" value={row.CreditNoteDate ? formatDate_dd_MonthName_yy(row.CreditNoteDate) : "-"} />
+
+                                                                                            <FieldItem label="Credit Note Amount (₹)" value={formatCurrency(row.CreditNoteAmount ?? 0)} />
+
+                                                                                            <FieldItem label="Credit Note Document" urls={row.CreditNoteURL} isSetValue={false} isIcon />
+                                                                                        </>
+                                                                                    )}
+
+                                                                                    {(Number(row.RetentionAmount ?? 0) > 0 || row.RetentionURL?.trim()) && (
+                                                                                        <>
+                                                                                            <FieldItem label="Retention Amount (₹)" value={formatCurrency(row.RetentionAmount ?? 0)} />
+
+                                                                                        </>
+                                                                                    )}
+
+                                                                                </div>
+                                                                            </div>
+                                                                        )}
+
+                                                                    <div className="mb-5">
+                                                                        <h3 className="text-md font-semibold text-gray-700 border-b border-gray-200 pb-2 mb-3">
+                                                                            Action Details
+                                                                        </h3>
+
+                                                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                                                            <FieldItem label="Created By" value={row?.CreatedBy ?? "-"} />
+                                                                            <FieldItem label="Created Date" value={formatDate_dd_MonthName_yy_hh_mm(row?.CreatedDate ?? "-")} />
+                                                                            <FieldItem label="Modified By" value={row?.ModifiedBy ?? "-"} />
+                                                                            <FieldItem label="Modified Date" value={formatDate_dd_MonthName_yy_hh_mm(row?.ModifiedDate ?? "-")} />
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                );
+                                            },
+
+                                            expandButton: { openText: "Hide", closeText: "Show" },
+                                        }}
+                                    />
+                                </div>
+                            </div>
                         </div>
 
                     </React.Fragment>

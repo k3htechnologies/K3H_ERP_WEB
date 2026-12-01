@@ -50,7 +50,7 @@ export const PreSaleEnquiry: React.FC = () => {
     const { canAction, canExport } = useMenuPermissions();
     const { listState, updateListState, resetFilters } = usePreSaleEnquiryListState();
     const { page, filters, sortInfo, searchTerm } = listState;
-  
+
     const loadPreSaleEnquiry = useCallback(async (pageNum: number, filterParams: FilterInfo, sortInfo?: SortInfo) => {
         await runApiWithLoader(
             setIsLoading,
@@ -238,15 +238,36 @@ export const PreSaleEnquiry: React.FC = () => {
 
     const handleNavigateToView = useCallback((row: PreSaleEnquiryData) => {
         updateListState({
-            PreSaleEnquiryId: row.PreSaleEnquiryId ?? 0,
-            Name: row.Name ?? '',
+            preSaleEnquiryId: row.PreSaleEnquiryId ?? 0,
+            name: row.Name ?? '',
+            isSend: false,
+            projectId: row.ProjectId
         });
         navigate('/customerInfo/view');
     }, [navigate, updateListState]);
 
     const handleAddPreSaleEnquiryModal = useCallback(() => {
+        updateListState({
+            preSaleEnquiryId: 0,
+            name: '',
+            isSend: false,
+            projectId: 0
+        });
         navigate('/customerInfo/add');
     }, [navigate]);
+
+    const handleEditPreSaleEnquiry = useCallback((row: PreSaleEnquiryData) => {
+        if (!row?.PreSaleEnquiryId) return;
+
+        updateListState({
+            preSaleEnquiryId: row.PreSaleEnquiryId ?? 0,
+            name: row.Name ?? '',
+            isSend: true,
+            projectId: row.ProjectId
+        });
+
+        navigate(`/customerInfo/add/${row.PreSaleEnquiryId}`);
+    }, [navigate, updateListState]);
 
     const PreSaleEnquiryColumns = useMemo<TableColumn[]>(() => [
         {
@@ -517,20 +538,22 @@ export const PreSaleEnquiry: React.FC = () => {
             width: '12',
             fixed: 'right',
             align: 'center',
-            render: (_value) => {
+            render: (_value, row) => {
 
                 return (
                     <div className="flex items-center justify-center gap-2">
                         <Button
+                            disabled={row.IsSend}
                             onClick={(e) => {
-                                e.preventDefault()
-                                e.stopPropagation()
+                                e.preventDefault();
+                                e.stopPropagation();
+                                handleEditPreSaleEnquiry(row);
                             }}
                             color="transparent"
                             isborderRadius
                             size="sm"
                             style={{
-                                color: 'blue',
+                                color: row.IsSend ? 'gray' : 'blue',
                                 padding: '4px 8px',
                             }}
                             title="Send Pre Sale Enquiry"
@@ -542,7 +565,7 @@ export const PreSaleEnquiry: React.FC = () => {
             }
         }
 
-    ], [handleNavigateToView]);
+    ], [handleNavigateToView, handleEditPreSaleEnquiry]);
 
     const requiredPreSaleEnquiryColumnKeys: string[] = ['Name', 'Actions'];
 

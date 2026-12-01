@@ -14,11 +14,16 @@ import { useMaterialRequisitionListState } from "@/features/materialRequisition/
 import { filterChallanNumber, filterNumbersWithDecimal, hasAnyDocumentFile, isValidVehicleNumber } from "@/core/utils/fileValidation";
 import type { TableColumn } from "@/ui/components/DataTable/DataTable";
 import TooltipText from "@/ui/components/Tooltip/TooltipText";
-import { formatDate_dd_MonthName_yy } from "@/core/utils/dateFormat";
+import { formatDate_dd_MonthName_yy, formatDate_dd_MonthName_yy_hh_mm } from "@/core/utils/dateFormat";
 import { CustomTable } from "@/ui/components/DataTable/CustomTable";
 import type { MaterialRequisitionDetailData } from "../../models/MaterialRequisitionModel";
 import { LocalStorageHelper } from "@/core/utils/localStorageHelper";
 import HeaderActionBar from "@/ui/components/forms/HeaderActionBar";
+import { Copy, Info } from "lucide-react";
+import { Button } from "@/ui/components/forms";
+import { copyToClipboard } from "@/core/utils/comman";
+import MultiImageViewer from "@/ui/components/ImageViewer/ImageViewer";
+import { parseDocumentUrls } from "@/core/utils/documentUtils";
 
 const initialFormStateMaterialRequisition = (): AddUpdateMaterialRequisitionGRNRequest => ({
     MaterialRequisitionId: 0,
@@ -26,6 +31,7 @@ const initialFormStateMaterialRequisition = (): AddUpdateMaterialRequisitionGRNR
     Uniquekey: "3fa85f64-5717-4562-b3fc-2c963f66afa6",
     ProjectId: 0,
     VendorId: 0,
+    POSystemGeneratedCode: "",
     MaterialRequisitionGRNId: 0,
     ChallanNumber: "",
     VehicleNumber: null,
@@ -55,6 +61,8 @@ export const AddUpdateGRN = () => {
     const navigate = useNavigate();
     const [selectedVendorId, setSelectedVendorId] = useState<number | null>(null);
 
+    const [selectedPoSystemGenerateCode, setSelectedPoSystemGenerateCode] = useState<string>("");
+
 
     const { MaterialRequisitionId, MaterialRequisitionGRNId, } = useParams<{
         MaterialRequisitionId?: string; MaterialRequisitionGRNId?: string;
@@ -73,18 +81,18 @@ export const AddUpdateGRN = () => {
 
     const location = useLocation();
 
-    const { matrialRequisitionDetailData = [], } = location.state ?? {};
+    const { materialRequisitionDetailData = [], } = location.state ?? {};
 
     const [grnQuantityInputs, setGRNQuantityInputs] = useState<Record<string, string>>({});
 
     useEffect(() => {
-        if (matrialRequisitionDetailData.length > 0) {
+        if (materialRequisitionDetailData.length > 0) {
 
-            const filterMatrialRequisitionDetail = matrialRequisitionDetailData.filter((item: MaterialRequisitionDetailData) => item.ApprovalStatus?.trim().toUpperCase() === "APPROVED" && item.PurchaseOrderURL?.trim());
+            const filterMatrialRequisitionDetail = materialRequisitionDetailData.filter((item: MaterialRequisitionDetailData) => item.ApprovalStatus?.trim().toUpperCase() === "APPROVED" && item.PurchaseOrderURL?.trim());
 
             setMaterialList(filterMatrialRequisitionDetail as MaterialRequisitionDetailGRN[]);
         }
-    }, [matrialRequisitionDetailData]);
+    }, [materialRequisitionDetailData]);
 
     useEffect(() => {
         if (!isAddMode) {
@@ -120,13 +128,15 @@ export const AddUpdateGRN = () => {
                             ChallanNumber: e.ChallanNumber ?? "",
                             Remarks: e.Remarks ?? "",
                             VehicleNumber: e.VehicleNumber ?? "",
+                            POSystemGeneratedCode: e.POSystemGeneratedCode ?? "",
                         }));
 
                         setSelectedVendorId(Number(e.VendorId));
+                        setSelectedPoSystemGenerateCode(e.POSystemGeneratedCode ?? "");
 
                         setMaterialList(
                             (e.MaterialRequisitionDetailGRNData ?? []).map(item => {
-                                const Detail = matrialRequisitionDetailData.find(
+                                const Detail = materialRequisitionDetailData.find(
                                     (detail: any) =>
                                         detail.MaterialRequisitionDetailId === item.MaterialRequisitionDetailId
                                 );
@@ -159,10 +169,15 @@ export const AddUpdateGRN = () => {
                                     IsTolerant: Detail?.IsTolerant ?? false,
                                     TolerancePercentage: Detail?.TolerancePercentage ?? 0,
                                     TotalReceivedQuantityByRequisition: Detail.TotalReceivedQuantityByRequisition ?? 0,
-
                                     VendorId: Detail.VendorId ?? 0,
                                     VendorCompanyName: Detail.VendorCompanyName ?? "",
-                                    VendorName: Detail.VendorName ?? ""
+                                    VendorName: Detail.VendorName ?? "",
+                                    PurchaseOrderURL: Detail.PurchaseOrderURL ?? "",
+                                    POSystemGeneratedCode: Detail.POSystemGeneratedCode ?? "",
+                                    MaterialRequisitionPurchaseOrderId: Detail.MaterialRequisitionPurchaseOrderId ?? 0,
+                                    PurchaseOrderCreatedBy: Detail.PurchaseOrderCreatedBy ?? new Date(),
+                                    PurchaseOrderCreatedDate: Detail.PurchaseOrderCreatedDate ?? new Date(),
+
                                 };
                             }));
 
@@ -208,7 +223,7 @@ export const AddUpdateGRN = () => {
             newErrors.UploadChallanFiles = "Challan is required.";
         }
         if (!hasAnyDocumentFile(proofOfDocumentFiles, proofOfDocumentURL, removedProofOfDocumentUrls)) {
-            newErrors.ProofOfDocumentFiles = "Proof of document is required.";
+            newErrors.ProofOfDocumentFiles = "Proof of document (Vehical Loading & Unloading Images) is required.";
         }
 
         return {
@@ -228,10 +243,12 @@ export const AddUpdateGRN = () => {
         form.append('VehicleNumber', formData.VehicleNumber?.toUpperCase() ?? '');
         form.append('MaterialRequisitionGRNId', formData.MaterialRequisitionGRNId.toString());
         form.append('VendorId', String(selectedVendorId ?? 0));
+        form.append('POSystemGeneratedCode', selectedPoSystemGenerateCode ?? "");
 
         const filtered = materialList.filter(item => Number(item.MaterialRequisitionDetailGRNId ?? 0) !== 0 || Number(item.TotalReceivedMaterialQuantity ?? 0) > 0).map(item => ({
             MaterialRequisitionDetailGRNId: item.MaterialRequisitionDetailGRNId ?? 0,
             MaterialRequisitionDetailId: item.MaterialRequisitionDetailId,
+            MaterialRequisitionPurchaseOrderId: item.MaterialRequisitionPurchaseOrderId,
             TotalReceivedMaterialQuantity: item.TotalReceivedMaterialQuantity,
             QualityAnalystRemark: item.QualityAnalystRemark,
         }));
@@ -421,14 +438,17 @@ export const AddUpdateGRN = () => {
                 )
             },
 
+
+
             {
                 key: "QuantityGroup",
                 label: "Quantity",
                 align: "center",
+
                 children: [
                     {
                         key: "MaterialQuantity",
-                        label: "Quantity & Units",
+                        label: "Quantity & UOM",
                         align: "left",
                         width: "30",
                         render: (value, row) => {
@@ -483,7 +503,7 @@ export const AddUpdateGRN = () => {
                     },
                     {
                         key: "TotalReceivedMaterialQuantity",
-                        label: "Now Received",
+                        label: "Receiving Quantity",
                         align: "left",
                         width: "30",
                         render: (value: any, row) => {
@@ -496,11 +516,13 @@ export const AddUpdateGRN = () => {
 
                             const receivedTillDate = Math.max(0, totalReceived - originalReceivedQuantity);
 
-                            const maxAllowedQuantity = Number(Math.max(0, materialQuantity - receivedTillDate).toFixed(2) );
+                            const maxAllowedQuantity = Number(Math.max(0, materialQuantity - receivedTillDate).toFixed(2));
 
                             const isPendingQtyZero = maxAllowedQuantity <= 0;
 
                             const isOtherVendorSelected = selectedVendorId !== null && selectedVendorId !== Number(row.VendorId);
+
+                            const isOtherVendorPoSelected = selectedPoSystemGenerateCode !== "" && selectedPoSystemGenerateCode !== row.POSystemGeneratedCode;
 
                             const quantityKey = `${row.MaterialRequisitionDetailId}-${row.VendorId}`;
 
@@ -511,7 +533,7 @@ export const AddUpdateGRN = () => {
                                     inputMode="decimal"
                                     value={grnQuantityInputs[quantityKey] ?? String(value ?? 0)}
                                     maxLength={9}
-                                    disabled={isPendingQtyZero || isOtherVendorSelected}
+                                    disabled={isPendingQtyZero || isOtherVendorPoSelected || isOtherVendorSelected}
                                     onChange={(e) => {
 
                                         const raw = filterNumbersWithDecimal(e.target.value);
@@ -529,6 +551,7 @@ export const AddUpdateGRN = () => {
 
                                         if (receivedQuantity > 0) {
                                             setSelectedVendorId(Number(row.VendorId));
+                                            setSelectedPoSystemGenerateCode(row.POSystemGeneratedCode)
                                         }
 
                                         const updatedList = materialList.map(item => {
@@ -550,6 +573,7 @@ export const AddUpdateGRN = () => {
 
                                             if (!hasReceivedQuantity) {
                                                 setSelectedVendorId(null);
+                                                setSelectedPoSystemGenerateCode("");
                                             }
                                         }
                                     }}
@@ -561,10 +585,108 @@ export const AddUpdateGRN = () => {
                 ]
             },
 
+            {
+                key: 'POSystemGeneratedCode',
+                label: 'PO Code',
+                sortable: false,
+                width: '20',
+                fixed: 'left',
+                align: 'left',
+                render: (value) => {
+
+                    if (!value?.trim()) {
+                        return <span className="text-xs text-gray-400">-</span>;
+                    }
+
+                    return (
+                        <div className="flex items-center gap-2">
+
+                            <TooltipText
+                                text={value || '-'}
+                                maxWidth="180px"
+                                tooltipThreshold={30}
+                                tooltipClassName="inline-block px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 overflow-hidden text-ellipsis whitespace-nowrap" />
+
+                            {value && (
+                                <Button
+                                    onClick={async (e) => {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        const success = await copyToClipboard(value);
+                                        if (success) {
+                                            addToast({ type: 'success', title: `${value} Copied!` });
+                                        }
+                                    }}
+                                    color="transparent"
+                                    size="sm"
+                                    style={{
+                                        padding: '2px 6px',
+                                        color: '#6B7280',
+                                        cursor: 'pointer'
+                                    }}
+                                    title="Copy"
+                                >
+                                    <Copy className="h-3.5 w-3.5" />
+                                </Button>
+                            )}
+                        </div>
+                    );
+                },
+            },
+            {
+                key: "PurchaseOrderCreatedBy",
+                label: "PO Created By / Date",
+                sortable: false,
+                width: "20",
+                fixed: "left",
+                align: "left",
+                render: (value, row) => (
+                    <div className="flex flex-col items-start gap-1">
+
+                        <span className="text-xs font-semibold text-slate-800">
+                            {value || "-"}
+                        </span>
+
+                        {row.PurchaseOrderCreatedDate && (
+                            <span className="inline-block rounded-sm bg-blue-50 px-1.5 py-0.5 text-[11px] leading-tight text-slate-500">
+                                {formatDate_dd_MonthName_yy_hh_mm(row.PurchaseOrderCreatedDate)}
+                            </span>
+                        )}
+
+                    </div>
+                ),
+            },
+            {
+                key: "PurchaseOrderURL",
+                label: "PO",
+                width: "15",
+                sortable: false,
+                align: "left",
+
+
+                render: (_value: string, row: any) => {
+
+                    return (
+                        <div className="flex items-center gap-2">
+
+                            <MultiImageViewer
+                                images={parseDocumentUrls(row.PurchaseOrderURL)}
+                                title={row.POSystemGeneratedCode ? `Purchase Order - ${row.POSystemGeneratedCode}` : "View"}
+                                isIcon={false}
+                                triggerLabel="Purchase Order"
+                            />
+
+
+                        </div>
+                    );
+                },
+
+            },
+
         );
 
         return columns;
-    }, [materialList, selectedVendorId, addToast,isAddMode,grnQuantityInputs]);
+    }, [materialList, selectedVendorId, addToast, isAddMode, grnQuantityInputs]);
 
     return (
         <>
@@ -582,6 +704,32 @@ export const AddUpdateGRN = () => {
                         canAction={false}
 
                     />
+
+                    <div className="flex min-w-0 flex-1 items-start gap-2 pt-5">
+                    
+                                                    <Info size={15} className="mt-0.5 shrink-0 text-blue-500" />
+                    
+                                                    <div className="text-xs leading-5 text-slate-600">
+                    
+                                                        <span className="font-semibold text-slate-700">
+                                                            Notes:
+                                                        </span>
+                    
+                                                        <ol className="list-decimal pt-3 space-y-1">
+                                                            <li>
+                                                                Please ensure that only one Purchase Order (PO) material is received at a time. Multiple PO materials should not be received simultaneously. Kindly complete the receipt of one PO material before proceeding with the next.
+                                                            </li>
+
+                                                             <li>
+                                                                The “Proof of Document” field is meant for uploading evidence of material receipt. Please upload supporting photographs, such as photos of material loading and unloading, as proof of receipt. Ensure the relevant photographs are uploaded while completing the material receipt entry in the ERP.
+                                                            </li>
+                    
+                                                            
+                                                        </ol>
+                    
+                                                    </div>
+                    
+                                                </div>
 
                     <div className="space-y-6 pt-5">
 
@@ -632,7 +780,7 @@ export const AddUpdateGRN = () => {
 
                             />
                             <MultiFilePicker
-                                label="Proof Of Document"
+                                label="Proof Of Document (Vehical Loading & Unloading Images)"
                                 placeholder="Upload Proof Of Document"
                                 value={proofOfDocumentFiles}
                                 onChange={setProofOfDocumentFiles}
@@ -663,20 +811,20 @@ export const AddUpdateGRN = () => {
 
                     </div>
                 </div>
-
-                <BottomActionBar
-                    cancelText="Cancel"
-                    saveText={isAddMode ? "Add" : "Update"}
-                    onCancel={() => navigate("/materialRequisition/view", {
-                        state: { activeTab: "GRN" }
-                    })}
-                    canAction={canAction}
-                    onSave={() => {
-                        handleSave();
-                    }}
-                    isLoading={isLoading}
-                />
-
+                <div className="pt-4">
+                    <BottomActionBar
+                        cancelText="Cancel"
+                        saveText={isAddMode ? "Add" : "Update"}
+                        onCancel={() => navigate("/materialRequisition/view", {
+                            state: { activeTab: "GRN" }
+                        })}
+                        canAction={canAction}
+                        onSave={() => {
+                            handleSave();
+                        }}
+                        isLoading={isLoading}
+                    />
+                </div>
             </div>
         </>
     )

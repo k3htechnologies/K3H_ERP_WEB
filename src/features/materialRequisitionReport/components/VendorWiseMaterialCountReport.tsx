@@ -100,6 +100,14 @@ export const VendorWiseMaterialCountReport: React.FC = () => {
 
     const VendorWiseMaterialCountReportColumns = useMemo<TableColumn[]>(() => [
         {
+            key: "CompanyName",
+            label: "Company Name",
+            width: "15",
+            align: "left",
+            sortable: true,
+            render: value => value || ""
+        },
+        {
             key: "VendorName",
             label: "Vendor Name",
             width: "15",

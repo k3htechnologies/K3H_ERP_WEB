@@ -20,7 +20,7 @@ const ViewPreSalePreSaleEnquiry: React.FC = () => {
     const navigate = useNavigate();
     const { PreSaleEnquiryId } = useParams<{ PreSaleEnquiryId?: string }>();
     const { listState } = usePreSaleEnquiryListState();
-    const { PreSaleEnquiryId: contextPreSaleEnquiryId } = listState;
+    const { preSaleEnquiryId: contextPreSaleEnquiryId } = listState;
     const currentPreSaleEnquiryId = PreSaleEnquiryId ? Number(PreSaleEnquiryId) : contextPreSaleEnquiryId;
     const { addToast } = useToast();
 
@@ -87,7 +87,11 @@ const ViewPreSalePreSaleEnquiry: React.FC = () => {
 
     const safe = (value?: any) => (value === null || value === undefined || value === '' ? '-' : value)
 
-    const canActionPerform = canAction && PreSaleEnquiryData?.FinalStage?.toUpperCase() !== "LOST" && PreSaleEnquiryData?.FinalStage?.toUpperCase() !== 'BOOKING DONE' && PreSaleEnquiryData?.FinalStage?.toUpperCase() !== 'CANCELLED';
+    const canActionPerform = canAction 
+                            && PreSaleEnquiryData?.FinalStage?.toUpperCase() !== "LOST" 
+                            && PreSaleEnquiryData?.FinalStage?.toUpperCase() !== 'BOOKING DONE' 
+                            && PreSaleEnquiryData?.FinalStage?.toUpperCase() !== 'CANCELLED'
+                            && !PreSaleEnquiryData?.IsSend;
 
     return (
         <div className="bg-white rounded-lg shadow-sm border border-gray-300 p-6">

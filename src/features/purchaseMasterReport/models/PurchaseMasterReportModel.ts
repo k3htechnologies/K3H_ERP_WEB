@@ -26,9 +26,15 @@ export interface PurchaseMasterReportData {
 
     FinalVendor: string;
 
+    CompanyName: string;
+
     PurchaseOrderURL: string;
 
+    POSystemGeneratedCode: string;
+
     PurchaseCreatedDate: string | null;
+
+    PurchaseOrderCreatedBy: string;
 
     MaterialName: string;
     MaterialCode: string;

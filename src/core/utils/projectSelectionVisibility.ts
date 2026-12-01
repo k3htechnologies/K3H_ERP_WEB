@@ -73,6 +73,7 @@ export const shouldShowProjectSelection = (pathname: string): boolean => {
         ,'processSalary'
         ,'materialRequisition'
         ,'customerInfo'
+        ,'moduleApprovalReport'
 
     ];
 

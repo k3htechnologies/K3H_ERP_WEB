@@ -325,6 +325,31 @@ export const PurchaseOrder: React.FC<PurchaseOrderProps> = ({ onload, materialRe
         );
     };
 
+    const poAmountMap = useMemo(() => {
+
+        const poMap = new Map<string, { materialAmount: number; servicesCharges: number; }>();
+
+        materialRequisitionDetailData.forEach(item => {
+
+            const poCode = item.POSystemGeneratedCode?.trim();
+
+            if (!poCode || poCode === "-") return;
+
+            if (item.ApprovalStatus?.trim().toUpperCase() !== "APPROVED") return;
+
+            const existing = poMap.get(poCode) ?? { materialAmount: 0, servicesCharges: 0 };
+
+            existing.materialAmount += Number(item.Amount || 0);
+
+            existing.servicesCharges = Math.max(existing.servicesCharges, Number(item.TotalVendorServicesExtraCharges || 0));
+
+            poMap.set(poCode, existing);
+        });
+
+        return poMap;
+
+    }, [materialRequisitionDetailData]);
+
     const matrialRequisitionDetailColumns = useMemo<CustomTableRowSpanColumn[]>(() => {
 
         const isDirect = materialRequisitionDetailData?.[0]?.MaterialRequisitionType?.toUpperCase() === "DIRECT";
@@ -407,7 +432,7 @@ export const PurchaseOrder: React.FC<PurchaseOrderProps> = ({ onload, materialRe
         columns.push(
             {
                 key: "MaterialQuantity",
-                label: "Quantity & Units",
+                label: "Quantity & UOM",
                 align: "left",
                 width: "30",
                 render: (value, row) => {
@@ -423,12 +448,12 @@ export const PurchaseOrder: React.FC<PurchaseOrderProps> = ({ onload, materialRe
 
             {
                 key: "VendorDetailsGroup",
-                label: "Vendor Details",
+                label: "Purchase Order Details",
                 align: "center",
                 children: [
                     {
                         key: "VendorName",
-                        label: "Vendor",
+                        label: "Vendor / Company Name",
                         align: "left",
                         width: "40",
                         render: (value, row) => (
@@ -449,73 +474,103 @@ export const PurchaseOrder: React.FC<PurchaseOrderProps> = ({ onload, materialRe
                     },
                     {
                         key: "Amount",
-                        label: "Amount (₹)",
+                        label: "Material Amount (₹)",
                         align: "left",
                         width: "30",
                         render: (value) => formatCurrency(value) || 0
                     },
+
+
                     {
                         key: "TotalVendorServicesExtraCharges",
-                        label: "Services Charges (₹)",
+                        label: "Service Charges (₹)",
                         align: "left",
                         width: "30",
-                        render: (value) => {
-                            return formatCurrency(value) || 0
-                        },
-                        rowSpan: (_row, index, data) => getRowSpan(data, index, ['POSystemGeneratedCode'])
+                        render: (value) => formatCurrency(value) || 0,
+                        rowSpan: (row, index, data) => {
+                            const poCode = row.POSystemGeneratedCode?.trim();
+
+                            return !poCode || poCode === "-" ? 1 : getRowSpan(data, index, ["POSystemGeneratedCode"]);
+                        }
                     },
 
                 ]
             },
 
             {
-                key: 'POSystemGeneratedCode',
-                label: 'PO Code',
+                key: "POSystemGeneratedCode",
+                label: "PO Code / Amount (₹)",
                 sortable: false,
-                width: '20',
-                fixed: 'left',
-                align: 'left',
-                render: (value) => {
+                width: "30",
+                fixed: "left",
+                align: "left",
 
-                    if (!value?.trim()) {
+                render: (_value, row) => {
+
+                    const poCode = row.POSystemGeneratedCode?.trim();
+
+                    if (!poCode || poCode === "-") {
                         return <span className="text-xs text-gray-400">-</span>;
                     }
 
+                    const poData = poAmountMap.get(poCode);
+
+                    const totalPOAmount =   Number(poData?.materialAmount ?? 0) +  Number(poData?.servicesCharges ?? 0);
+
                     return (
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-col items-start gap-1">
 
-                            <TooltipText
-                                text={value || '-'}
-                                maxWidth="180px"
-                                tooltipThreshold={30}
-                                tooltipClassName="inline-block px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 overflow-hidden text-ellipsis whitespace-nowrap" />
+                            <div className="flex items-center gap-2">
 
-                            {value && (
+                                <TooltipText
+                                    text={poCode}
+                                    maxWidth="180px"
+                                    tooltipThreshold={30}
+                                    tooltipClassName="inline-block px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 overflow-hidden text-ellipsis whitespace-nowrap"
+                                />
+
                                 <Button
                                     onClick={async (e) => {
                                         e.preventDefault();
                                         e.stopPropagation();
-                                        const success = await copyToClipboard(value);
+
+                                        const success = await copyToClipboard(poCode);
+
                                         if (success) {
-                                            addToast({ type: 'success', title: `${value} Copied!` });
+                                            addToast({
+                                                type: "success",
+                                                title: `${poCode} Copied!`
+                                            });
                                         }
                                     }}
                                     color="transparent"
                                     size="sm"
                                     style={{
-                                        padding: '2px 6px',
-                                        color: '#6B7280',
-                                        cursor: 'pointer'
+                                        padding: "2px 6px",
+                                        color: "#6B7280",
+                                        cursor: "pointer"
                                     }}
                                     title="Copy"
                                 >
                                     <Copy className="h-3.5 w-3.5" />
                                 </Button>
-                            )}
+
+                            </div>
+
+                            <span className="inline-flex items-center rounded-md bg-green-50 px-2 py-1 text-xs font-semibold text-green-700 whitespace-nowrap">
+                                {formatCurrency(totalPOAmount) || 0}
+                            </span>
+
                         </div>
                     );
                 },
-                rowSpan: (_row, index, data) => getRowSpan(data, index, ['POSystemGeneratedCode'])
+
+                rowSpan: (row, index, data) => {
+
+                    const poCode = row.POSystemGeneratedCode?.trim();
+
+                    return !poCode || poCode === "-" ? 1 : getRowSpan(data, index, ["POSystemGeneratedCode"]);
+                }
             },
             {
                 key: "PurchaseOrderCreatedBy",
@@ -626,7 +681,7 @@ export const PurchaseOrder: React.FC<PurchaseOrderProps> = ({ onload, materialRe
 
         )
         return columns;
-    }, [materialRequisitionDetailData, selectedIds]);
+    }, [materialRequisitionDetailData, selectedIds, poAmountMap]);;
 
     return (
         <div className="bg-white p-1 w-full pt-5">
@@ -635,7 +690,7 @@ export const PurchaseOrder: React.FC<PurchaseOrderProps> = ({ onload, materialRe
                 columns={matrialRequisitionDetailColumns}
                 data={materialRequisitionDetailData.filter(item => item.ApprovalStatus?.trim().toUpperCase() === "APPROVED")}
                 emptyMessage="No Material Requisition Details Found"
-                fixedHeight={true}
+                fixedHeight={false}
                 className="flex-1"
             />
 
@@ -645,13 +700,34 @@ export const PurchaseOrder: React.FC<PurchaseOrderProps> = ({ onload, materialRe
                         <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-blue-100 bg-blue-50/50 px-4 py-3 mt-4">
 
                             <div className="flex min-w-0 flex-1 items-start gap-2">
+
                                 <Info size={15} className="mt-0.5 shrink-0 text-blue-500" />
 
-                                <p className="text-xs leading-5 text-slate-600">
-                                    <span className="font-semibold text-slate-700">Note: </span>
-                                    Selected materials from the same vendor can be combined into
-                                    a single Purchase Order or generated as separate Purchase Orders.
-                                </p>
+                                <div className="text-xs leading-5 text-slate-600">
+
+                                    <span className="font-semibold text-slate-700">
+                                        Notes:
+                                    </span>
+
+                                    <ol className="list-decimal pt-3 space-y-1">
+                                        <li>
+                                            Selected materials from the same vendor can be combined
+                                            into a single Purchase Order or generated as seperate
+                                            Purchase Orders.
+                                        </li>
+
+                                        <li>
+                                            Service charges may vary from one Purchase Order to
+                                            another and from vendor to vendor.
+                                        </li>
+
+                                        <li>
+                                            Material Amount, Service Charges Amount and PO Amount is including GST.
+                                        </li>
+                                    </ol>
+
+                                </div>
+
                             </div>
 
 

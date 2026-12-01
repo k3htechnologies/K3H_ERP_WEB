@@ -16,7 +16,6 @@ import { Button } from "@/ui/components/forms";
 import { useMaterialRequisitionListState } from "@/features/materialRequisition/context/MaterialRequisitionListStateContext";
 import TooltipText from "@/ui/components/Tooltip/TooltipText";
 import FieldInfoTooltip from "@/ui/components/forms/FieldInfoTooltip";
-import { DataTableWithHeaderRowDivider } from "@/ui/components/DataTable/DataTableWithHeaderRowDivider";
 import type { MaterialRequisitionInvoiceData } from "@/features/materialRequisition//models/MaterialRequisitionInvoiceModel";
 import ApprovalActions from "@/features/modulesWorkflowApproval/components/ApprovalActionsButton";
 import { copyToClipboard, formatCurrency } from "@/core/utils/comman";
@@ -28,13 +27,13 @@ import { getRowSpan } from "@/ui/components/DataTable/DataTableRowSpan";
 import { Copy } from "lucide-react";
 
 interface OverviewProps {
-    matrialRequisitionData: MaterialRequisitionData | null;
-    matrialRequisitionDetailData: MaterialRequisitionDetailData[];
+    materialRequisitionData: MaterialRequisitionData | null;
+    materialRequisitionDetailData: MaterialRequisitionDetailData[];
     materialRequisitionInvoiceData: MaterialRequisitionInvoiceData[];
     handleExportMaterialRequisition?: () => Promise<void>;
 }
 
-export const Details: React.FC<OverviewProps> = ({ matrialRequisitionData, matrialRequisitionDetailData, materialRequisitionInvoiceData, handleExportMaterialRequisition }) => {
+export const Details: React.FC<OverviewProps> = ({ materialRequisitionData, materialRequisitionDetailData, materialRequisitionInvoiceData, handleExportMaterialRequisition }) => {
 
     const [loadingMessage, setLoadingMessage] = useState("");
     const [isLoading, setIsLoading] = useState(false);
@@ -70,10 +69,10 @@ export const Details: React.FC<OverviewProps> = ({ matrialRequisitionData, matri
         fd.append("ProjectId", Number(projectId).toString());
         fd.append("MaterialRequisitionId", currentMaterialRequisitionId.toString());
         fd.append("Uniquekey", currentUniquekey);
-        fd.append("Remarks", matrialRequisitionData?.Remarks ?? '');
+        fd.append("Remarks", materialRequisitionData?.Remarks ?? '');
         fd.append("IsSplit", "1");
         fd.append("IsCopy", "0");
-        fd.append("MaterialRequisitionDetailJSON", JSON.stringify(matrialRequisitionDetailData
+        fd.append("MaterialRequisitionDetailJSON", JSON.stringify(materialRequisitionDetailData
             .filter(item => selectedIds.includes(item.MaterialRequisitionDetailId))
             .map(item => ({
 
@@ -147,9 +146,9 @@ export const Details: React.FC<OverviewProps> = ({ matrialRequisitionData, matri
         );
     };
 
-    const selectedMaterials = matrialRequisitionDetailData.filter(item => selectedIds.includes(item.MaterialRequisitionDetailId));
+    const selectedMaterials = materialRequisitionDetailData.filter(item => selectedIds.includes(item.MaterialRequisitionDetailId));
 
-    const ShowSplitButton = matrialRequisitionData?.IsSplit && isSplit !== true
+    const ShowSplitButton = materialRequisitionData?.IsSplit && isSplit !== true
 
     const handleApprovalFinalizedVendorLog = (row: MaterialRequisitionDetailData) => {
 
@@ -168,10 +167,34 @@ export const Details: React.FC<OverviewProps> = ({ matrialRequisitionData, matri
         setIsApprovalFinalizedVendorLogModalOpen(true);
     };
 
+    const poAmountMap = useMemo(() => {
+
+        const poMap = new Map<string, { materialAmount: number; servicesCharges: number; }>();
+
+        materialRequisitionDetailData.forEach(item => {
+
+            const poCode = item.POSystemGeneratedCode?.trim();
+
+            if (!poCode || poCode === "-") return;
+
+            if (item.ApprovalStatus?.trim().toUpperCase() !== "APPROVED") return;
+
+            const existing = poMap.get(poCode) ?? { materialAmount: 0, servicesCharges: 0 };
+
+            existing.materialAmount += Number(item.Amount || 0);
+
+            existing.servicesCharges = Math.max(existing.servicesCharges, Number(item.TotalVendorServicesExtraCharges || 0));
+
+            poMap.set(poCode, existing);
+        });
+
+        return poMap;
+
+    }, [materialRequisitionDetailData]);
 
     const matrialRequisitionDetailColumns = useMemo<CustomTableRowSpanColumn[]>(() => {
 
-        const isDirect = matrialRequisitionDetailData?.[0]?.MaterialRequisitionType?.toUpperCase() === "DIRECT";
+        const isDirect = materialRequisitionDetailData?.[0]?.MaterialRequisitionType?.toUpperCase() === "DIRECT";
 
         const columns: CustomTableRowSpanColumn[] = [];
 
@@ -285,7 +308,7 @@ export const Details: React.FC<OverviewProps> = ({ matrialRequisitionData, matri
         columns.push(
             {
                 key: "MaterialQuantity",
-                label: "Quantity & Units",
+                label: "Quantity & UOM",
                 align: "left",
                 width: "30",
                 render: (value, row) => {
@@ -336,7 +359,7 @@ export const Details: React.FC<OverviewProps> = ({ matrialRequisitionData, matri
             },
             {
                 key: "VendorDetailsGroup",
-                label: "Vendor Details",
+                label: "Purchase Order Details",
                 align: "center",
 
                 children: [
@@ -434,21 +457,59 @@ export const Details: React.FC<OverviewProps> = ({ matrialRequisitionData, matri
                     },
                     {
                         key: "Amount",
-                        label: "Amount (₹)",
+                        label: "Material Amount (₹)",
                         align: "left",
                         width: "30",
                         render: (value) => formatCurrency(value) || 0
                     },
-                    {
+                     {
                         key: "TotalVendorServicesExtraCharges",
-                        label: "Services Charges (₹)",
+                        label: "Service Charges (₹)",
                         align: "left",
                         width: "30",
-                        render: (value) => {
-                            return formatCurrency(value) || 0
-                        },
-                        rowSpan: (_row, index, data) => getRowSpan(data, index, ['POSystemGeneratedCode'])
+                        render: (value) => formatCurrency(value) || 0,
+                        rowSpan: (row, index, data) => {
+                            const poCode = row.POSystemGeneratedCode?.trim();
+
+                            return !poCode || poCode === "-" ? 1 : getRowSpan(data, index, ["POSystemGeneratedCode"]);
+                        }
                     },
+                    {
+                        key: "POAmount",
+                        label: "PO Amount (₹)",
+                        align: "left",
+                        width: "30",
+
+                        render: (_value, row) => {
+
+                            const poCode = row.POSystemGeneratedCode?.trim();
+
+                            if (!poCode || poCode === "-") {
+                                return <span className="text-xs text-gray-400">-</span>;
+                            }
+
+                            const poData = poAmountMap.get(poCode);
+
+                            const totalPOAmount =
+                                Number(poData?.materialAmount ?? 0) +
+                                Number(poData?.servicesCharges ?? 0);
+
+                            return (
+                                <span className="font-semibold text-blue-700 whitespace-nowrap">
+                                    {formatCurrency(totalPOAmount) || 0}
+                                </span>
+                            );
+                        },
+
+                        rowSpan: (row, index, data) => {
+                            const poCode = row.POSystemGeneratedCode?.trim();
+
+                            return !poCode || poCode === "-"
+                                ? 1
+                                : getRowSpan(data, index, ["POSystemGeneratedCode"]);
+                        }
+                    },
+
                     {
                         key: "PurchaseOrderCreatedBy",
                         label: "PO Created By / Date",
@@ -495,7 +556,7 @@ export const Details: React.FC<OverviewProps> = ({ matrialRequisitionData, matri
 
         )
         return columns;
-    }, [matrialRequisitionDetailData, isSplit, selectedIds, handleApprovalFinalizedVendorLog]);
+    }, [materialRequisitionDetailData, isSplit, selectedIds, handleApprovalFinalizedVendorLog,poAmountMap]);
 
     const handleApprovalLog = (row: MaterialRequisitionInvoiceData) => {
         const request: ModulesApprovalStatusRequest = {
@@ -529,6 +590,21 @@ export const Details: React.FC<OverviewProps> = ({ matrialRequisitionData, matri
             0
         );
 
+        const totalDebitNoteAmount = data.reduce(
+            (total, row) => total + Number(row.DebitNoteAmount ?? 0),
+            0
+        );
+
+        const totalCreditNoteAmount = data.reduce(
+            (total, row) => total + Number(row.CreditNoteAmount ?? 0),
+            0
+        );
+
+        const totalRetentionAmount = data.reduce(
+            (total, row) => total + Number(row.RetentionAmount ?? 0),
+            0
+        );
+
         return [
             ...data,
             {
@@ -536,6 +612,9 @@ export const Details: React.FC<OverviewProps> = ({ matrialRequisitionData, matri
                 InvoiceAmount: totalInvoiceAmount,
                 InvoiceAmountPaidTillDate: totalPaidAmount,
                 InvoiceTDSPaidTillDate: totalPaidTDSAmount,
+                DebitNoteAmount: totalDebitNoteAmount,
+                CreditNoteAmount: totalCreditNoteAmount,
+                RetentionAmount: totalRetentionAmount,
                 isTotal: true,
             },
         ];
@@ -564,6 +643,55 @@ export const Details: React.FC<OverviewProps> = ({ matrialRequisitionData, matri
 
                     </div>
                 )
+            },
+            {
+                key: 'POSystemGeneratedCode',
+                label: 'PO Code',
+                sortable: false,
+                width: '20',
+                fixed: 'left',
+                align: 'left',
+                render: (value: string) => {
+
+                    if (!value?.trim()) {
+                        return <span className="text-xs text-gray-400">-</span>;
+                    }
+
+                    return (
+                        <div className="flex items-center gap-2">
+
+                            <TooltipText
+                                text={value || '-'}
+                                maxWidth="180px"
+                                tooltipThreshold={30}
+                                tooltipClassName="inline-block px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 overflow-hidden text-ellipsis whitespace-nowrap" />
+
+                            {value && (
+                                <Button
+                                    onClick={async (e) => {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        const success = await copyToClipboard(value);
+                                        if (success) {
+                                            addToast({ type: 'success', title: `${value} Copied!` });
+                                        }
+                                    }}
+                                    color="transparent"
+                                    size="sm"
+                                    style={{
+                                        padding: '2px 6px',
+                                        color: '#6B7280',
+                                        cursor: 'pointer'
+                                    }}
+                                    title="Copy"
+                                >
+                                    <Copy className="h-3.5 w-3.5" />
+                                </Button>
+                            )}
+                        </div>
+                    );
+                },
+
             },
             {
                 key: "InvoiceNumber",
@@ -631,39 +759,137 @@ export const Details: React.FC<OverviewProps> = ({ matrialRequisitionData, matri
                     );
                 }
             },
+
             {
-                key: "InvoiceAmount",
+                key: "AmountGroup",
                 label: "Amount",
-                width: '15',
-                align: "right",
-                render: (value: number, row: any) => (
-                    <span className={row.isTotal ? "font-bold text-gray-500" : "font-medium text-black"}>
-                        {formatCurrency(value) || "0"}
-                    </span>
-                )
+                align: "center",
+
+                children: [
+
+                    {
+                        key: "InvoiceAmount",
+                        label: "Invoice",
+                        width: '15',
+                        align: "center",
+                        render: (value: number, row: any) => (
+                            <span className={row.isTotal ? "font-bold text-gray-500" : "font-medium text-black"}>
+                                {formatCurrency(value) || "0"}
+                            </span>
+                        )
+                    },
+                    {
+                        key: "InvoiceAmountPaidTillDate",
+                        label: "Paid",
+                        width: '15',
+                        align: "center",
+                        render: (value: number, row: any) => (
+                            <span className={row.isTotal ? "font-bold text-gray-500" : "font-medium text-black"}>
+                                {formatCurrency(value) || "0"}
+                            </span>
+                        )
+                    },
+                    {
+                        key: "InvoiceTDSPaidTillDate",
+                        label: "TDS",
+                        width: '15',
+                        align: "center",
+                        render: (value: number, row: any) => (
+                            <span className={row.isTotal ? "font-bold text-gray-500" : "font-medium text-black"}>
+                                {formatCurrency(value) || "0"}
+                            </span>
+                        )
+                    },
+                    {
+                        key: "DebitNoteAmount",
+                        label: "Debit Note (₹)",
+                        width: '15',
+                        align: "center",
+                        render: (value: number, row: any) => (
+                            <div className="flex items-center justify-center gap-2 whitespace-nowrap">
+                                <span className={row.isTotal ? "font-bold text-gray-500" : "font-medium text-black"}>
+                                    {formatCurrency(value) || "0"}
+                                </span>
+                                {!row.isTotal && row.DebitNoteURL?.trim() && (
+                                    <MultiImageViewer
+                                        images={parseDocumentUrls(row.DebitNoteURL)}
+                                        title="Debit Note Document"
+                                        isIcon={false}
+                                        triggerLabel={'Debit Note'}
+                                    />
+                                )}
+                            </div>
+                        )
+                    },
+                    {
+                        key: "CreditNoteAmount",
+                        label: "Credit Note (₹)",
+                        width: '15',
+                        align: "center",
+                        render: (value: number, row: any) => (
+                            <div className="flex items-center justify-center gap-2 whitespace-nowrap">
+                                <span className={row.isTotal ? "font-bold text-gray-500" : "font-medium text-black"}>
+                                    {formatCurrency(value) || "0"}
+                                </span>
+
+                                {!row.isTotal && row.CreditNoteURL?.trim() && (
+                                    <MultiImageViewer
+                                        images={parseDocumentUrls(row.CreditNoteURL)}
+                                        title="Credit Note Document"
+                                        isIcon={false}
+                                        triggerLabel={'Credit Note'}
+                                    />
+                                )}
+                            </div>
+                        )
+                    },
+                    {
+                        key: "RetentionAmount",
+                        label: "Retention (₹)",
+                        width: '15',
+                        align: "center",
+                        render: (value: number, row: any) => (
+                            <div className="flex items-center justify-center gap-2 whitespace-nowrap">
+                                <span className={row.isTotal ? "font-bold text-gray-500" : "font-medium text-black"}>
+                                    {formatCurrency(value) || "0"}
+                                </span>
+
+                                {!row.isTotal && row.RetentionURL?.trim() && (
+                                    <MultiImageViewer
+                                        images={parseDocumentUrls(row.RetentionURL)}
+                                        title="Retention Document"
+                                        isIcon={false}
+                                        triggerLabel={'Retention'}
+                                    />
+                                )}
+                            </div>
+                        )
+                    },
+                    {
+                        key: "PayableAmount",
+                        label: "Payable (₹)",
+                        width: "15",
+                        align: "center",
+                        render: (_value: number, row: any) => {
+
+                            const payableAmount =
+                                Number(row.InvoiceAmount || 0) -
+                                Number(row.DebitNoteAmount || 0) -
+                                Number(row.CreditNoteAmount || 0) -
+                                Number(row.RetentionAmount || 0);
+
+                            return (
+                                <span className={row.isTotal
+                                    ? "font-bold text-gray-500" : "font-semibold text-black-700"}>
+                                    {formatCurrency(payableAmount) || "0"}
+                                </span>
+                            );
+                        }
+                    },
+
+                ]
             },
-            {
-                key: "InvoiceAmountPaidTillDate",
-                label: "Paid",
-                width: '15',
-                align: "right",
-                render: (value: number, row: any) => (
-                    <span className={row.isTotal ? "font-bold text-gray-500" : "font-medium text-black"}>
-                        {formatCurrency(value) || "0"}
-                    </span>
-                )
-            },
-            {
-                key: "InvoiceTDSPaidTillDate",
-                label: "TDS",
-                width: '15',
-                align: "right",
-                render: (value: number, row: any) => (
-                    <span className={row.isTotal ? "font-bold text-gray-500" : "font-medium text-black"}>
-                        {formatCurrency(value) || "0"}
-                    </span>
-                )
-            },
+
             {
                 key: "InvoiceDate",
                 label: "Invoice Date",
@@ -734,24 +960,24 @@ export const Details: React.FC<OverviewProps> = ({ matrialRequisitionData, matri
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 p-4 border-b border-[#135bec2e]">
-                    <FieldItem label="MR Code" value={matrialRequisitionData?.SystemGeneratedCode} />
-                    <FieldItem label="Project Name" value={matrialRequisitionData?.ProjectName} />
-                    <FieldItem label="Company Name" value={matrialRequisitionData?.CompanyName} />
-                    <FieldItem label="Department" value={matrialRequisitionData?.Department} />
-                    <FieldItem label="MR Approval Status" value={matrialRequisitionData?.ApprovalStatus} />
+                    <FieldItem label="MR Code" value={materialRequisitionData?.SystemGeneratedCode} />
+                    <FieldItem label="Project Name" value={materialRequisitionData?.ProjectName} />
+                    <FieldItem label="Company Name" value={materialRequisitionData?.CompanyName} />
+                    <FieldItem label="Department" value={materialRequisitionData?.Department} />
+                    <FieldItem label="MR Approval Status" value={materialRequisitionData?.ApprovalStatus} />
                     <div>
                         <p className="text-sm font-medium text-[#1D1D1D80]">Attachment</p>
                         <MultiImageViewer
-                            images={parseDocumentUrls(matrialRequisitionData?.AttachmentsURL ?? '')}
-                            title={`Attachment - ${matrialRequisitionData?.ProjectName || ''} - ${matrialRequisitionData?.SystemGeneratedCode || ''}`}
+                            images={parseDocumentUrls(materialRequisitionData?.AttachmentsURL ?? '')}
+                            title={`Attachment - ${materialRequisitionData?.ProjectName || ''} - ${materialRequisitionData?.SystemGeneratedCode || ''}`}
                             isIcon={false}
                             triggerLabel="-"
                         />
                     </div>
 
 
-                    <FieldItem label="GST Number" value={matrialRequisitionData?.CompanyGSTNumber} />
-                    <FieldItem label="PAN Number" value={matrialRequisitionData?.CompanyPANNumber} />
+                    <FieldItem label="GST Number" value={materialRequisitionData?.CompanyGSTNumber} />
+                    <FieldItem label="PAN Number" value={materialRequisitionData?.CompanyPANNumber} />
 
                 </div>
             </div>
@@ -762,12 +988,12 @@ export const Details: React.FC<OverviewProps> = ({ matrialRequisitionData, matri
                     <h4 className="text-sm font-semibold text-[#7E22CE] flex items-center gap-2">
                         Material Details
                         <span className="inline-flex items-center justify-center min-w-[22px] h-[22px] px-1 rounded-full bg-[#F3DEF9] text-[#561F64] text-xs font-semibold">
-                            {matrialRequisitionDetailData.length}
+                            {materialRequisitionDetailData.length}
                         </span>
                         :
 
                         <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#F3DEF9] text-[#561F64] text-xs font-semibold">
-                            {matrialRequisitionDetailData?.[0]?.MaterialRequisitionType || "-"}
+                            {materialRequisitionDetailData?.[0]?.MaterialRequisitionType || "-"}
                         </span>
                     </h4>
 
@@ -807,7 +1033,7 @@ export const Details: React.FC<OverviewProps> = ({ matrialRequisitionData, matri
                 <div className="overflow-y-auto thin-scroll">
                     <CustomTableRowSpan
                         columns={matrialRequisitionDetailColumns}
-                        data={matrialRequisitionDetailData}
+                        data={materialRequisitionDetailData}
                         emptyMessage="No Material Requisition Details Found"
                         fixedHeight={true}
                         className="flex-1"
@@ -840,7 +1066,7 @@ export const Details: React.FC<OverviewProps> = ({ matrialRequisitionData, matri
                                     addToast({ type: "error", title: "Please select at least one material", });
                                     return;
                                 }
-                                if (selectedIds.length === matrialRequisitionDetailData.length) {
+                                if (selectedIds.length === materialRequisitionDetailData.length) {
                                     addToast({ type: "error", title: "At least one material must remain in the current requisition." });
                                     return;
                                 }
@@ -861,7 +1087,7 @@ export const Details: React.FC<OverviewProps> = ({ matrialRequisitionData, matri
                 </div>
 
                 <div className="p-4">
-                    <span>{matrialRequisitionData?.Remarks || "-"}</span>
+                    <span>{materialRequisitionData?.Remarks || "-"}</span>
                 </div>
             </section>
 
@@ -878,7 +1104,7 @@ export const Details: React.FC<OverviewProps> = ({ matrialRequisitionData, matri
                     </div>
 
                     <div className="overflow-y-auto thin-scroll">
-                        <DataTableWithHeaderRowDivider
+                        <CustomTableRowSpan
                             columns={MaterialRequisitionInvoiceColumns}
                             data={materialRequisitionInvoiceDataWithTotal}
                             emptyMessage="No Invoice Details Found"
@@ -889,16 +1115,16 @@ export const Details: React.FC<OverviewProps> = ({ matrialRequisitionData, matri
                 </section>
             )}
 
-            {matrialRequisitionData?.CloseCompletionRemark && (
+            {materialRequisitionData?.CloseCompletionRemark && (
                 <section className="border border-[#33333321] rounded-xl overflow-hidden mt-5">
                     <div className="bg-[#FBF9F9] px-4 py-2 border-b border-[#D0D7DE]">
                         <h4 className="text-sm font-semibold text-[#1D1D1D]">
-                            {matrialRequisitionData?.MaterialRequisitionStatus} Remark
+                            {materialRequisitionData?.MaterialRequisitionStatus} Remark
                         </h4>
                     </div>
 
                     <div className="p-4">
-                        <span>{matrialRequisitionData?.CloseCompletionRemark || "-"}</span>
+                        <span>{materialRequisitionData?.CloseCompletionRemark || "-"}</span>
                     </div>
                 </section>
             )}
@@ -911,10 +1137,10 @@ export const Details: React.FC<OverviewProps> = ({ matrialRequisitionData, matri
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 p-4 border-b border-[#135bec2e]">
-                    <FieldItem label="Created By" value={matrialRequisitionData?.CreatedBy} />
-                    <FieldItem label="Created Date" value={formatDate_dd_MonthName_yy_hh_mm(matrialRequisitionData?.CreatedDate ?? '')} />
-                    <FieldItem label="Modified By" value={matrialRequisitionData?.ModifiedBy} />
-                    <FieldItem label="Modified Date" value={formatDate_dd_MonthName_yy_hh_mm(matrialRequisitionData?.ModifiedDate ?? '')} />
+                    <FieldItem label="Created By" value={materialRequisitionData?.CreatedBy} />
+                    <FieldItem label="Created Date" value={formatDate_dd_MonthName_yy_hh_mm(materialRequisitionData?.CreatedDate ?? '')} />
+                    <FieldItem label="Modified By" value={materialRequisitionData?.ModifiedBy} />
+                    <FieldItem label="Modified Date" value={formatDate_dd_MonthName_yy_hh_mm(materialRequisitionData?.ModifiedDate ?? '')} />
                 </div>
             </section>
 

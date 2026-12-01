@@ -68,6 +68,7 @@ export interface MaterialRequisitionData {
     TDSPaidAmount: number;
     TotalPoAmount: number;
     TotalInvoiceAmount: number;
+    TotalInvoiceAdjustmentAmount: number;
     TotalInvoice: number;
 }
 
@@ -240,6 +241,7 @@ export interface MaterialRequisitionStagesSummary {
     FinalizedVendorApprovalStatus: string | null;
     FinalizedVendorApprovedDate: string | null;
     FinalizedVendorStageStatus: string;
+    MaterialAmount:number;
 
     // ================= PURCHASE ORDER STAGE =================
 

@@ -309,7 +309,7 @@ const InvoicePayment: React.FC = () => {
 
     const tdsPaid = invoiceData?.InvoiceTDSPaidTillDate ? Number(invoiceData.InvoiceTDSPaidTillDate) : 0;
 
-    const PendingAmount = Math.max(InvoiceAmount - amountPaid - tdsPaid);
+    const PendingAmount = Math.max(InvoiceAmount - amountPaid - tdsPaid - (Number(invoiceData?.DebitNoteAmount ?? 0) + Number(invoiceData?.CreditNoteAmount ?? 0) + Number(invoiceData?.RetentionAmount ?? 0)), 0);
 
     const handleConfirmationDialogBoxOpenForPayment = useCallback((row: MaterialRequisitionPaymentData) => {
         setDeletePaymentData(row)
@@ -385,6 +385,7 @@ const InvoicePayment: React.FC = () => {
                         <FieldItem label="Challan Number" value={materialRequisitionGRNData?.ChallanNumber || '-'} />
                         <FieldItem label="Challan" urls={materialRequisitionGRNData?.UploadChallanURL} isIcon isSetValue={false} />
                         <FieldItem label="Vehicle Number" value={materialRequisitionGRNData?.VehicleNumber || '-'} />
+                        <FieldItem label="Proof Of Document" urls={materialRequisitionGRNData?.ProofOfDocumentURL} isIcon isSetValue={false} />
                         {materialRequisitionGRNData?.Remarks?.trim() ? (<FieldInfoTooltip label="Remarks" value={materialRequisitionGRNData?.Remarks} />) : (<FieldItem label="Remarks" value="-" />)}
                     </div>
                 </div>
@@ -444,7 +445,10 @@ const InvoicePayment: React.FC = () => {
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                             <FieldItem label="Invoice Number" value={invoiceData?.InvoiceNumber || "-"} />
                             <FieldItem label="Invoice Amount" value={formatCurrency(invoiceData?.InvoiceAmount)} />
+                            <FieldItem label="Total Adjustment Amount (₹)" value={formatCurrency((Number(invoiceData?.DebitNoteAmount ?? 0) + Number(invoiceData?.CreditNoteAmount ?? 0) + Number(invoiceData?.RetentionAmount ?? 0)))} />
 
+                            <FieldItem label="Payable Amount (₹)" value={formatCurrency(Number(invoiceData?.InvoiceAmount ?? 0) - (Number(invoiceData?.DebitNoteAmount ?? 0) + Number(invoiceData?.CreditNoteAmount ?? 0) + Number(invoiceData?.RetentionAmount ?? 0)))} />
+                            
                             <FieldItem
                                 label="Amount Paid Till Date"
                                 value={
@@ -464,7 +468,7 @@ const InvoicePayment: React.FC = () => {
 
                             />
 
-                            <FieldItem label=" Amount to be Paid"
+                            <FieldItem label="Outstanding Amount (₹)"
                                 value={
                                     <span className="text-red-500 text-[15px] font-semibold">
                                         {formatCurrency(PendingAmount)}
@@ -489,6 +493,52 @@ const InvoicePayment: React.FC = () => {
                             <FieldItem label="Measurement Report" urls={invoiceData?.MeasurementReportURL} isSetValue={false} isIcon />
                         </div>
                     </div>
+
+                    {(Number(invoiceData?.DebitNoteAmount ?? 0) > 0 || Number(invoiceData?.CreditNoteAmount ?? 0) > 0 || Number(invoiceData?.RetentionAmount ?? 0) > 0 ||
+                        invoiceData?.DebitNoteURL?.trim() || invoiceData?.CreditNoteURL?.trim()) && (
+
+                            <div className="mb-5">
+
+                                <h3 className="text-md font-semibold text-gray-700 border-b border-gray-200 pb-2 mb-3">
+                                    Invoice Adjustment Details (₹)
+                                </h3>
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+
+                                    {(Number(invoiceData?.DebitNoteAmount ?? 0) > 0 || invoiceData?.DebitNoteURL?.trim()) && (
+                                        <>
+                                            <FieldItem label="Debit Note Number" value={invoiceData?.DebitNoteNumber || "-"} />
+
+                                            <FieldItem label="Debit Note Date" value={invoiceData?.DebitNoteDate ? formatDate_dd_MonthName_yy(invoiceData.DebitNoteDate) : "-"} />
+
+                                            <FieldItem label="Debit Note Amount (₹)" value={formatCurrency(invoiceData?.DebitNoteAmount ?? 0)} />
+
+                                            <FieldItem label="Debit Note Document" urls={invoiceData?.DebitNoteURL} isSetValue={false} isIcon />
+                                        </>
+                                    )}
+
+                                    {(Number(invoiceData?.CreditNoteAmount ?? 0) > 0 || invoiceData?.CreditNoteURL?.trim()) && (
+                                        <>
+                                            <FieldItem label="Credit Note Number" value={invoiceData?.CreditNoteNumber || "-"} />
+
+                                            <FieldItem label="Credit Note Date" value={invoiceData?.CreditNoteDate ? formatDate_dd_MonthName_yy(invoiceData.CreditNoteDate) : "-"} />
+
+                                            <FieldItem label="Credit Note Amount (₹)" value={formatCurrency(invoiceData?.CreditNoteAmount ?? 0)} />
+
+                                            <FieldItem label="Credit Note Document" urls={invoiceData?.CreditNoteURL} isSetValue={false} isIcon />
+                                        </>
+                                    )}
+
+                                    {(Number(invoiceData?.RetentionAmount ?? 0) > 0) && (
+                                        <>
+                                            <FieldItem label="Retention Amount (₹)" value={formatCurrency(invoiceData?.RetentionAmount ?? 0)} />
+
+                                        </>
+                                    )}
+
+                                </div>
+                            </div>
+                        )}
 
                     <div className="mb-4">
                         <h3 className="text-md font-semibold text-gray-700 border-b border-gray-200 pb-2 mb-3">
@@ -581,7 +631,7 @@ const InvoicePayment: React.FC = () => {
                                 </div>
 
                                 <FieldItem label="Account Type" value={item.ProjectAcType || "-"} isRow={false} />
-                                
+
                             </div>
                         </div>
 

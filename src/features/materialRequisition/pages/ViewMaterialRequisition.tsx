@@ -26,8 +26,8 @@ import Quotation from "../components/Quotation";
 
 export const ViewMaterialRequisition: React.FC = () => {
     const emp = LocalStorageHelper.getStoredEmployeeData();
-    const [matrialRequisitionData, setMaterialRequisitionData] = useState<MaterialRequisitionData | null>(null);
-    const [matrialRequisitionDetailData, setMaterialRequisitionDetailData] = useState<MaterialRequisitionDetailData[]>([]);
+    const [materialRequisitionData, setMaterialRequisitionData] = useState<MaterialRequisitionData | null>(null);
+    const [materialRequisitionDetailData, setMaterialRequisitionDetailData] = useState<MaterialRequisitionDetailData[]>([]);
     const [materialRequisitionInvoiceData, setMaterialRequisitionInvoiceData] = useState<MaterialRequisitionInvoiceData[]>([]);
 
     const [loadingMessage, setLoadingMessage] = useState("");
@@ -66,9 +66,9 @@ export const ViewMaterialRequisition: React.FC = () => {
 
     const [activeTab, setActiveTab] = useState<string>(location.state?.activeTab || MaterialRequisitionTabList?.[0]?.id || '');
 
-    const requisitionStatus = matrialRequisitionData?.MaterialRequisitionStatus?.trim().toUpperCase();
+    const requisitionStatus = materialRequisitionData?.MaterialRequisitionStatus?.trim().toUpperCase();
 
-    const canCloseOrComplete = matrialRequisitionData !== null &&
+    const canCloseOrComplete = materialRequisitionData !== null &&
         !!requisitionStatus &&
         !["COMPLETED", "CLOSED"].includes(requisitionStatus) &&
         listState?.approvalStatus?.trim().toUpperCase() === "APPROVED";
@@ -214,7 +214,7 @@ export const ViewMaterialRequisition: React.FC = () => {
                 <div className="flex-1">
                     <HeaderActionBar
                         subTitleText={systemGeneratedCode ?? "-"}
-                        subSubTitleText={matrialRequisitionData?.ProjectName ?? "-"}
+                        subSubTitleText={materialRequisitionData?.ProjectName ?? "-"}
                         subSubSubTitleText={listState?.materialRequisitionStatus ?? "-"}
                         cancelText="Cancel"
                         onCancel={() => handleBackToListMaterialRequisition()}
@@ -223,13 +223,13 @@ export const ViewMaterialRequisition: React.FC = () => {
                         canAction={activeTab === "Details" &&
                             canMaterialRequisitionView &&
                             ["PENDING"].includes(listState?.approvalStatus?.toUpperCase()) &&
-                            Number(matrialRequisitionData?.CreatedById) === Number(emp?.EmployeeId)}
+                            Number(materialRequisitionData?.CreatedById) === Number(emp?.EmployeeId)}
 
                         onEdit={() => {
 
                             if (activeTab === "Details") {
 
-                                if (matrialRequisitionData) handleMaterialRequisitionEdit(matrialRequisitionData);
+                                if (materialRequisitionData) handleMaterialRequisitionEdit(materialRequisitionData);
                             }
                         }}
                     />
@@ -252,8 +252,8 @@ export const ViewMaterialRequisition: React.FC = () => {
                                     setCloseCompletedRemarkError("");
 
                                     setSelectedMaterialRequisitionItem({
-                                        MaterialRequisitionId: matrialRequisitionData?.MaterialRequisitionId ?? 0,
-                                        Uniquekey: matrialRequisitionData?.Uniquekey ?? "",
+                                        MaterialRequisitionId: materialRequisitionData?.MaterialRequisitionId ?? 0,
+                                        Uniquekey: materialRequisitionData?.Uniquekey ?? "",
                                         ProjectId: Number(projectId),
                                         Type: "Closed",
                                         CloseCompletionRemark: ""
@@ -277,8 +277,8 @@ export const ViewMaterialRequisition: React.FC = () => {
                                     setCloseCompletedRemarkError("");
 
                                     setSelectedMaterialRequisitionItem({
-                                        MaterialRequisitionId: matrialRequisitionData?.MaterialRequisitionId ?? 0,
-                                        Uniquekey: matrialRequisitionData?.Uniquekey ?? "",
+                                        MaterialRequisitionId: materialRequisitionData?.MaterialRequisitionId ?? 0,
+                                        Uniquekey: materialRequisitionData?.Uniquekey ?? "",
                                         ProjectId: Number(projectId),
                                         Type: "Completed",
                                         CloseCompletionRemark: ""
@@ -307,12 +307,12 @@ export const ViewMaterialRequisition: React.FC = () => {
             </div>
 
 
-            {activeTab === 'Details' && <Details matrialRequisitionData={matrialRequisitionData} matrialRequisitionDetailData={matrialRequisitionDetailData} materialRequisitionInvoiceData={materialRequisitionInvoiceData} handleExportMaterialRequisition={handleExportMaterialRequisition} />}
-            {activeTab === 'Enquiry' && <Enquiry materialRequisitionDetailData={matrialRequisitionDetailData} />}
-            {activeTab === 'Quotation' && <Quotation materialRequisitionDetailData={matrialRequisitionDetailData} />}
+            {activeTab === 'Details' && <Details materialRequisitionData={materialRequisitionData} materialRequisitionDetailData={materialRequisitionDetailData} materialRequisitionInvoiceData={materialRequisitionInvoiceData} handleExportMaterialRequisition={handleExportMaterialRequisition} />}
+            {activeTab === 'Enquiry' && <Enquiry materialRequisitionDetailData={materialRequisitionDetailData} />}
+            {activeTab === 'Quotation' && <Quotation materialRequisitionDetailData={materialRequisitionDetailData} />}
             {activeTab === 'Finalize Vendor' && <FinalizedVendor onload={loadMaterialRequisitionOverview} />}
-            {activeTab === 'Purchase Order' && <PurchaseOrder onload={loadMaterialRequisitionOverview} materialRequisitionDetailData={matrialRequisitionDetailData} />}
-            {activeTab === 'GRN' && (<GRN matrialRequisitionDetailData={matrialRequisitionDetailData} onload={loadMaterialRequisitionOverview} />)}
+            {activeTab === 'Purchase Order' && <PurchaseOrder onload={loadMaterialRequisitionOverview} materialRequisitionDetailData={materialRequisitionDetailData} />}
+            {activeTab === 'GRN' && (<GRN materialRequisitionDetailData={materialRequisitionDetailData} onload={loadMaterialRequisitionOverview} />)}
             {activeTab === 'Invoice' && <Invoice onApprovalSuccess={loadMaterialRequisitionOverview} />}
 
             <Modal

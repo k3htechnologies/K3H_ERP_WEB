@@ -27,6 +27,7 @@ export interface MaterialRequisitionGRNData {
     VendorId: number | 0
     VendorName: string | null
     CompanyName: string | null
+    POSystemGeneratedCode: string | null
     IsInvoiceCreated :boolean
     IsInvoicePaymentCompleted:boolean
     ApprovalStatus: string | null
@@ -75,6 +76,7 @@ export interface MaterialRequisitionDetailGRNData {
     VendorCompanyName: string;
     VendorName: string;
     VendorId: number;
+    MaterialRequisitionPurchaseOrderId: number;
 }
 
 export interface AddUpdateMaterialRequisitionGRNRequest {
@@ -90,6 +92,7 @@ export interface AddUpdateMaterialRequisitionGRNRequest {
     Remarks: string
     ProjectId: number | 0
     VendorId: number | 0
+    POSystemGeneratedCode: string | null
     MaterialRequisitionDetailGRNJSON: string
 }
 
@@ -126,8 +129,12 @@ export interface MaterialRequisitionDetailGRN {
     VendorName?: string;
     VendorId?: number;
     Amount?: number;
-    PurchaseOrderURL?: string;
-    POSystemGeneratedCode?: string;
+    PurchaseOrderURL: string;
+    POSystemGeneratedCode: string;
+    MaterialRequisitionPurchaseOrderId:number
+    PurchaseOrderCreatedBy: Date;
+    PurchaseOrderCreatedDate: Date;
+    
 }
 
 export interface DeleteMaterialRequisitionGRN {

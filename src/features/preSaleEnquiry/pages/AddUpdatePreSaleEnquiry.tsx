@@ -36,7 +36,6 @@ import {
 } from "@/core/constants";
 import SingleSelectDropdownWithPagination from "@/ui/components/DropDown/SingleSelectDropdownWithPagination";
 import { createDropdownInitialValue } from "@/core/utils/createDropdownInitialValue";
-import { useProject } from "@/features/projectMaster/context/ProjectContext";
 import { fetchEmployeeMasterById, fetchEmployeeMasterDropdown } from "@/features/employeeMaster/employeeMasterDropDown";
 import RadioPill from "@/ui/components/forms/RadioPill";
 import { LocalStorageHelper } from "@/core/utils/localStorageHelper";
@@ -57,6 +56,7 @@ import { toUpperCase } from "fp-ts/lib/string";
 import MobileNumberInput from "@/ui/components/forms/MobileNumberInput";
 import { preSaleEnquiryService } from "@/features/preSaleEnquiry/services/PreSaleEnquiryService";
 import type { AddUpdatePreSaleEnquiryRequest, FilterWithPaginationPreSaleEnquiryRequest } from "@/features/preSaleEnquiry/models/PreSaleEnquiryModel";
+import { usePreSaleEnquiryListState } from "@/features/preSaleEnquiry/context/PreSaleEnquiryListStateContext";
 
 const initialFormState = (): AddUpdatePreSaleEnquiryRequest => ({
     PreSaleEnquiryId: 0,
@@ -136,11 +136,11 @@ export const AddUpdatePreSaleEnquiry: React.FC = () => {
     const [loyaltyInventoryFlatData, setLoyaltyInventoryFlatData] = useState<InventoryFlatData | null>(null);
 
     const navigate = useNavigate();
-    const { projectId } = useProject();
 
     const { PreSaleEnquiryId } = useParams<{ PreSaleEnquiryId?: string }>();
     const PreSaleEnquiryMasterId = PreSaleEnquiryId ? Number(PreSaleEnquiryId) : 0;
     const isAddMode = PreSaleEnquiryMasterId === 0;
+    const { listState } = usePreSaleEnquiryListState();
 
     const [, setNationality] = useState<string>("Indian");
     const { addToast } = useToast();
@@ -173,12 +173,12 @@ export const AddUpdatePreSaleEnquiry: React.FC = () => {
     const fetchEmployeeDropdown = useCallback(
         async (pageNumber: number, params?: { value?: string }) => {
             return fetchPaginationProjectWithEmployeeDropdown(pageNumber, {
-                projectId: projectId || 0,
+                projectId: PreSaleEnquiryMasterId === 0 ? formData.ProjectId : listState.projectId || 0,
                 value: params?.value || "",
                 departmentName: "Sales"
             });
         },
-        [projectId]
+        [listState.projectId,formData.ProjectId]
     );
 
     useEffect(() => {
@@ -348,7 +348,7 @@ export const AddUpdatePreSaleEnquiry: React.FC = () => {
             apiCallback: preSaleEnquiryService.apiCallPullPreSaleEnquiry,
             extraParams: {
                 MobileNumberCountryCode: countryCode || "+91",
-                ProjectId: Number(projectId),
+                ProjectId: Number(listState.projectId),
                 NotCheckFinalStage: 'LOST,BOOKING DONE,CANCELLED'
             }
         });
@@ -517,6 +517,11 @@ export const AddUpdatePreSaleEnquiry: React.FC = () => {
             newErrors.NextFollowUpDate = "Next Follow Up Date must be greater than or equal to PreSaleEnquiry Date";
         }
 
+        if (listState.isSend && Number(formData.SalesAdvisorId) === 0) {
+            newErrors.SalesAdvisorId = "Sales Advisor is required";
+
+        }
+
         return {
             isValid: Object.keys(newErrors).length === 0,
             errors: newErrors,
@@ -586,6 +591,7 @@ export const AddUpdatePreSaleEnquiry: React.FC = () => {
             SourcingManagerId: formData.SourcingManagerId,
             EnquiryTimeIn: formData.EnquiryTimeIn,
             Remark: formData.Remark,
+            IsSend: listState.isSend
         };
     };
 
@@ -1634,7 +1640,15 @@ export const AddUpdatePreSaleEnquiry: React.FC = () => {
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
 
                             <div>
-                                <SingleSelectDropdownWithPagination label="Sales Advisor" title="Select Advisor" size="lg" dataFetchCallBack={fetchEmployeeDropdown} onSelected={(item) => handleFieldChange("SalesAdvisorId", Number(item?.value))} initialValue={createDropdownInitialValue(formData.SalesAdvisorId, dropdownLabels.SalesAdvisor)} error={errors.SalesAdvisorId} />
+                                <SingleSelectDropdownWithPagination
+                                    required={listState.isSend}
+                                    label="Sales Advisor"
+                                    title="Select Advisor"
+                                    size="lg"
+                                    dataFetchCallBack={fetchEmployeeDropdown}
+                                    onSelected={(item) => handleFieldChange("SalesAdvisorId", Number(item?.value))}
+                                    initialValue={createDropdownInitialValue(formData.SalesAdvisorId, dropdownLabels.SalesAdvisor)}
+                                    error={errors.SalesAdvisorId} />
                             </div>
 
                             <div>
@@ -1658,7 +1672,7 @@ export const AddUpdatePreSaleEnquiry: React.FC = () => {
 
             <BottomActionBar
                 cancelText="Cancel"
-                saveText={formData.PreSaleEnquiryId ? "Update" : "Add"}
+                saveText={formData.PreSaleEnquiryId ? (listState.isSend ? "Send" : "Update") : "Add"}
                 onCancel={() => navigate(-1)}
                 canAction={canAction}
                 onSave={() => {

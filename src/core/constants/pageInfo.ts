@@ -765,7 +765,12 @@ export const getPageInfo = (path: string) => {
         description: "Manage customer profiles, contact information, and related details in one place",
       };
 
-
+      //MANAGMENT REPORT
+    case "moduleApprovalReport":
+      return {
+        title: "Module Approval Report",
+        description: "Manage customer profiles, contact information, and related details in one place",
+      };
 
     default:
       return {

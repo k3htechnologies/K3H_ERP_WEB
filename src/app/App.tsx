@@ -275,6 +275,9 @@ import { PreSaleEnquiryListStateProvider } from '@/features/preSaleEnquiry/conte
 import PreSaleEnquiry from '@/features/preSaleEnquiry/pages/PreSaleEnquiry';
 import ViewPreSaleEnquiry from '@/features/preSaleEnquiry/pages/ViewPreSaleEnquiry';
 import AddUpdatePreSaleEnquiry from '@/features/preSaleEnquiry/pages/AddUpdatePreSaleEnquiry';
+import { ModuleApprovalReportListStateProvider } from '@/features/moduleApprovalReport/context/ModuleApprovalReportListStateContext';
+import ModuleApprovalReport from '@/features/moduleApprovalReport/pages/ModuleApprovalReport';
+import ViewModuleApprovalReport from '@/features/moduleApprovalReport/pages/ViewModuleApprovalReport';
 
 // Loading component for Suspense fallback
 const LoadingSpinner = () => (
@@ -670,6 +673,9 @@ function App() {
             <Route path='customerInfo/view/:PreSaleEnquiryId?' element={<PreSaleEnquiryListStateProvider><ViewPreSaleEnquiry /></PreSaleEnquiryListStateProvider>} />
             <Route path='customerInfo/add/:PreSaleEnquiryId?' element={<PreSaleEnquiryListStateProvider><AddUpdatePreSaleEnquiry /></PreSaleEnquiryListStateProvider>} />
 
+            {/* MANAGMENT REPORT */}
+            <Route path='moduleApprovalReport' element={<ModuleApprovalReportListStateProvider><ModuleApprovalReport /></ModuleApprovalReportListStateProvider>} />
+            <Route path='moduleApprovalReport/view' element={<ModuleApprovalReportListStateProvider><ViewModuleApprovalReport /></ModuleApprovalReportListStateProvider>} />
 
 
           </Route>

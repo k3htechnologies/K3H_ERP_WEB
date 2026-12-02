@@ -316,6 +316,15 @@ export const PreSaleEnquiry: React.FC = () => {
             render: (value?: string) => value ? formatDate_dd_MonthName_yy_hh_mm(value) : '-'
         },
         {
+            key: 'NextFollowUpDate',
+            label: 'Next Follow-Up Date',
+            width: '12',
+            sortable: false,
+            align: 'center',
+            render: (value?: string) =>
+                value ? formatDate_dd_MonthName_yy(value) : '-'
+        },
+        {
             key: 'FinalStage',
             label: 'Stage',
             width: '14',

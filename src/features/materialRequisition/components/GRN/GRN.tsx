@@ -222,17 +222,31 @@ export const GRN: React.FC<GRNProps> = ({ materialRequisitionDetailData, onload 
                 align: "left",
                 width: "30",
                 render: (value, row) => {
-                    return isDirect ? `${value ?? 0} ${row.Level4SubMaterialUomCode ?? ""}`.trim() : `${value ?? 0} ${row.UomCode ?? ""}`.trim() ?? 0;
+                    const quantity = value ?? 0;
+                    const unit = isDirect ? row.Level4SubMaterialUomCode : row.UomCode;
+
+                    return (
+                        <span className="inline-flex items-center rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700 whitespace-nowrap">
+                            {quantity} {unit || ""}
+                        </span>
+                    );
                 }
             },
             {
-                key: 'TotalReceivedMaterialQuantity',
-                label: 'Received Quantity',
-                width: '10',
+                key: "TotalReceivedMaterialQuantity",
+                label: "Received Quantity",
+                width: "10",
                 sortable: false,
-                align: 'left',
+                align: "left",
                 render: (value, row) => {
-                    return isDirect ? `${value ?? 0} ${row.Level4SubMaterialUomCode ?? ""}`.trim() : `${value ?? 0} ${row.UomCode ?? ""}`.trim() ?? 0;
+                    const quantity = value ?? 0;
+                    const unit = isDirect ? row.Level4SubMaterialUomCode : row.UomCode;
+
+                    return (
+                        <span className="inline-flex items-center rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700 whitespace-nowrap">
+                            {quantity} {unit || ""}
+                        </span>
+                    );
                 }
             },
         );
@@ -270,53 +284,53 @@ export const GRN: React.FC<GRNProps> = ({ materialRequisitionDetailData, onload 
             )
         },
         {
-                key: 'POSystemGeneratedCode',
-                label: 'PO Code',
-                sortable: false,
-                width: '20',
-                fixed: 'left',
-                align: 'left',
-                render: (value) => {
+            key: 'POSystemGeneratedCode',
+            label: 'PO Code',
+            sortable: false,
+            width: '20',
+            fixed: 'left',
+            align: 'left',
+            render: (value) => {
 
-                    if (!value?.trim()) {
-                        return <span className="text-xs text-gray-400">-</span>;
-                    }
+                if (!value?.trim()) {
+                    return <span className="text-xs text-gray-400">-</span>;
+                }
 
-                    return (
-                        <div className="flex items-center gap-2">
+                return (
+                    <div className="flex items-center gap-2">
 
-                            <TooltipText
-                                text={value || '-'}
-                                maxWidth="180px"
-                                tooltipThreshold={30}
-                                tooltipClassName="inline-block px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 overflow-hidden text-ellipsis whitespace-nowrap" />
+                        <TooltipText
+                            text={value || '-'}
+                            maxWidth="180px"
+                            tooltipThreshold={30}
+                            tooltipClassName="inline-block px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 overflow-hidden text-ellipsis whitespace-nowrap" />
 
-                            {value && (
-                                <Button
-                                    onClick={async (e) => {
-                                        e.preventDefault();
-                                        e.stopPropagation();
-                                        const success = await copyToClipboard(value);
-                                        if (success) {
-                                            addToast({ type: 'success', title: `${value} Copied!` });
-                                        }
-                                    }}
-                                    color="transparent"
-                                    size="sm"
-                                    style={{
-                                        padding: '2px 6px',
-                                        color: '#6B7280',
-                                        cursor: 'pointer'
-                                    }}
-                                    title="Copy"
-                                >
-                                    <Copy className="h-3.5 w-3.5" />
-                                </Button>
-                            )}
-                        </div>
-                    );
-                },
+                        {value && (
+                            <Button
+                                onClick={async (e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    const success = await copyToClipboard(value);
+                                    if (success) {
+                                        addToast({ type: 'success', title: `${value} Copied!` });
+                                    }
+                                }}
+                                color="transparent"
+                                size="sm"
+                                style={{
+                                    padding: '2px 6px',
+                                    color: '#6B7280',
+                                    cursor: 'pointer'
+                                }}
+                                title="Copy"
+                            >
+                                <Copy className="h-3.5 w-3.5" />
+                            </Button>
+                        )}
+                    </div>
+                );
             },
+        },
 
         {
             key: 'ChallanNumber',
@@ -387,7 +401,7 @@ export const GRN: React.FC<GRNProps> = ({ materialRequisitionDetailData, onload 
             sortable: false,
             align: "left",
             render: (value, row) => (
-                
+
                 <div className="flex flex-col items-start gap-1">
 
                     <span className="text-xs font-semibold text-slate-800">

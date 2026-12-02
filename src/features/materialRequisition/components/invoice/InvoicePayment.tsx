@@ -26,6 +26,7 @@ import FieldInfoTooltip from "@/ui/components/forms/FieldInfoTooltip";
 import { useMenuPermissions } from "@/features/menu/hooks/useMenuPermissions";
 import { Trash2 } from "lucide-react";
 import { DeleteDialog } from "@/ui/components/forms/DeleteDialog";
+import { ExpandableCard } from "@/ui/components/Card/ExpandableCard";
 
 const InvoicePayment: React.FC = () => {
 
@@ -398,10 +399,9 @@ const InvoicePayment: React.FC = () => {
                     recordsPerPage={3}
                     className="flex-1"
                 />
-            </div>
 
-            <div className="space-y-4">
-                <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 mb-5">
+
+                <div className="bg-white border border-gray-200 rounded-xl p-4 mt-5">
 
                     <div className="mb-4">
                         <div className="flex items-center justify-between border-b border-gray-200 pb-2 mb-2">
@@ -448,7 +448,7 @@ const InvoicePayment: React.FC = () => {
                             <FieldItem label="Total Adjustment Amount (₹)" value={formatCurrency((Number(invoiceData?.DebitNoteAmount ?? 0) + Number(invoiceData?.CreditNoteAmount ?? 0) + Number(invoiceData?.RetentionAmount ?? 0)))} />
 
                             <FieldItem label="Payable Amount (₹)" value={formatCurrency(Number(invoiceData?.InvoiceAmount ?? 0) - (Number(invoiceData?.DebitNoteAmount ?? 0) + Number(invoiceData?.CreditNoteAmount ?? 0) + Number(invoiceData?.RetentionAmount ?? 0)))} />
-                            
+
                             <FieldItem
                                 label="Amount Paid Till Date"
                                 value={
@@ -553,101 +553,198 @@ const InvoicePayment: React.FC = () => {
                         </div>
                     </div>
                 </div>
-
+            </div>
+            
+            <div className="space-y-4">
                 {paymentData.map((item, index) => (
-                    <div key={index} className="bg-gray-50 border border-gray-200 rounded-xl p-4 mb-1">
+                    <ExpandableCard
+                        key={index}
+                        showline
+                        height={100}
+                        expandedheight={900}
+                        bgColor="bg-white"
+                        isShadow={false}
+                        defaultOpen={false}
+                        titleClassName="flex-1 min-w-0"
+                        title={
+                            <div className="flex items-center justify-between w-full gap-4">
 
-                        <div className="mb-4">
-                            <div className="flex items-center justify-between border-b border-gray-200 pb-2 mb-2">
-                                <h3 className="text-md font-semibold text-gray-700">
-                                    Customer Bank Details
-                                </h3>
+                                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 flex-1">
 
-                                <div className="flex items-center gap-1">
-                                    {index === 0 && !["COMPLETED", "CLOSED"].includes(listState.materialRequisitionStatus?.toUpperCase()) && (
+                                    <div>
+                                        <div className="text-sm text-gray-500">
+                                            Payment Mode
+                                        </div>
 
-                                        <Button
-                                            onClick={(e) => {
-                                                e.preventDefault();
-                                                e.stopPropagation();
-                                                handleConfirmationDialogBoxOpenForPayment(item);
-                                            }}
-                                            color="transparent"
-                                            isborderRadius
-                                            size="sm"
-                                            style={{
-                                                color: canAction ? "red" : "#9CA3AF",
-                                                cursor: canAction ? "pointer" : "not-allowed",
-                                                opacity: canAction ? 1 : 0.5,
-                                            }}
-                                            title="Delete"
-                                        >
-                                            <Trash2 className="h-4 w-4" />
-                                        </Button>
+                                        <span className="inline-block mt-1 px-3 py-1 rounded-md bg-blue-50 text-blue-700 text-sm font-semibold">
+                                            {item.PaymentMode || "-"}
+                                        </span>
+                                    </div>
+
+                                    <div>
+                                        <div className="text-sm text-gray-500">
+                                            Amount Paid (₹)
+                                        </div>
+
+                                        <div className="text-md font-semibold text-green-700">
+                                            {formatCurrency(item.AmountPaid)}
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <div className="text-sm text-gray-500">
+                                            TDS Amount (₹)
+                                        </div>
+
+                                        <div className="text-md font-semibold text-gray-800">
+                                            {formatCurrency(item.TDSAmount)}
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <div className="text-sm text-gray-500">
+                                            Payment Date
+                                        </div>
+
+                                        <div className="text-sm font-medium text-gray-800 mt-1">
+                                            {formatDate_dd_MonthName_yy_hh_mm(item?.CreatedDate ?? "-")}
+                                        </div>
+                                    </div>
+
+                                </div>
+
+                                {index === 0 &&
+                                    !["COMPLETED", "CLOSED"].includes(listState.materialRequisitionStatus?.toUpperCase()) && (
+
+                                        <div onClick={(e) => e.stopPropagation()}>
+
+                                            <Button
+                                                disabled={!canAction}
+                                                onClick={(e) => {
+                                                    e.preventDefault();
+                                                    e.stopPropagation();
+                                                    handleConfirmationDialogBoxOpenForPayment(item);
+                                                }}
+                                                color="transparent"
+                                                isborderRadius
+                                                size="sm"
+                                                style={{
+                                                    color: canAction ? "red" : "#9CA3AF",
+                                                    cursor: canAction ? "pointer" : "not-allowed",
+                                                    opacity: canAction ? 1 : 0.5,
+                                                }}
+                                                title="Delete"
+                                            >
+                                                <Trash2 className="h-4 w-4" />
+                                            </Button>
+
+                                        </div>
                                     )}
+
+                            </div>
+                        }
+                        child={
+                            <div className="space-y-4">
+
+                                <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+
+                                    <h3 className="text-md font-semibold text-gray-700 border-b border-gray-200 pb-2 mb-4">
+                                        Customer Bank Details
+                                    </h3>
+
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+
+                                        {item.AccountNumber && (
+                                            <FieldItem label="Account Number" value={item.AccountNumber || "-"} />
+                                        )}
+
+                                        {item.IFSCCode && (
+                                            <FieldItem label="IFSC Code" value={item.IFSCCode || "-"} />
+                                        )}
+
+                                        {item.PaymentType && (
+                                            <FieldItem label="Payment Type" value={item.PaymentType || "-"} />
+                                        )}
+
+                                        {item.TransactionNumber && (
+                                            <FieldItem
+                                                label={
+                                                    item.PaymentMode === "Demand Draft"
+                                                        ? "DD Number"
+                                                        : item.PaymentMode === "Cheque"
+                                                            ? "Cheque Number"
+                                                            : item.PaymentMode === "UPI"
+                                                                ? "UPI Reference Number"
+                                                                : "Transaction Number"
+                                                }
+                                                urls={item.TransactionReceiptURL} value={item.TransactionNumber || "-"} isIcon />
+                                        )}
+
+                                        {item.BankName && (
+                                            <FieldItem label="Bank Name" value={item.BankName || "-"} />
+                                        )}
+
+                                        <FieldItem label="Advance" value={item.IsAdvance ? "Yes" : "No"} />
+
+                                    </div>
+
                                 </div>
-                            </div>
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                                <FieldItem label="Amount Paid (₹)" value={formatCurrency(item.AmountPaid)} isIcon={true} />
-                                <FieldItem label="TDS Amount (₹)" value={formatCurrency(item.TDSAmount)} isIcon={true} />
-                                <FieldItem label="Payment Mode" value={item.PaymentMode || "-"} />
+                                <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
 
-                                {item.AccountNumber && (<FieldItem label="Account Number" value={item.AccountNumber || "-"} />)}
-                                {item.IFSCCode && (<FieldItem label="IFSC Code" value={item.IFSCCode || "-"} />)}
-                                {item.PaymentType && (<FieldItem label="Payment Type" value={item.PaymentType ?? ''} />)}
+                                    <h3 className="text-md font-semibold text-gray-700 border-b border-gray-200 pb-2 mb-4">
+                                        Developer Bank Details
+                                    </h3>
 
-                                {item.TransactionNumber && (<FieldItem
-                                    label={`${item.PaymentMode} Number`}
-                                    urls={item.TransactionReceiptURL}
-                                    value={item.TransactionNumber || "-"}
-                                    isIcon
-                                />)}
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
 
-                                {item.BankName && (<FieldItem label="Bank" value={item.BankName || "-"} />)}
-                                {item.IsAdvance && (<FieldItem label="Advance" value={item.IsAdvance === true ? "Yes" : "No"} />)}
+                                        <FieldItem label="Account Number" value={item.ProjectAccountNumber || "-"} isRow={false} />
 
-                            </div>
-                        </div>
+                                        <FieldItem label="Bank Name" value={item.ProjectBankName || "-"} isRow={false} />
 
-                        <div className="mb-4">
-                            <h3 className="text-md font-semibold text-gray-700 border-b border-gray-200 pb-2 mb-3">
-                                Developer Bank Details
-                            </h3>
+                                        <FieldItem label="IFSC Code" value={item.ProjectIFSCCode || "-"} isRow={false} />
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                                <FieldItem label="Account Number" value={item.ProjectAccountNumber || "-"} isRow={false} />
-                                <FieldItem label="Bank Name" value={item.ProjectBankName || "-"} isRow={false} />
-                                <FieldItem label="IFSC Code" value={item.ProjectIFSCCode || "-"} isRow={false} />
+                                        <div>
+                                            <p className="text-sm font-medium text-[#1D1D1D80] pb-1">
+                                                Nature Of Account
+                                            </p>
 
-                                <div>
-                                    <p className="text-sm font-medium text-[#1D1D1D80] pb-1">
-                                        Nature Of Account
-                                    </p>
+                                            <span className="inline-block px-2 py-1 rounded text-sm font-medium bg-[#DBEAFE] text-[#1E40AF]">
+                                                {item.ProjectNatureOfAccount || "-"}
+                                            </span>
+                                        </div>
 
-                                    <span className="inline-block px-2 py-1 rounded text-sm font-medium bg-[#DBEAFE] text-[#1E40AF]">
-                                        {item.ProjectNatureOfAccount ?? "-"}
-                                    </span>
+                                        <FieldItem label="Account Type" value={item.ProjectAcType || "-"} isRow={false} />
+
+                                    </div>
+
                                 </div>
 
-                                <FieldItem label="Account Type" value={item.ProjectAcType || "-"} isRow={false} />
+                                {/* ACTION DETAILS */}
+
+                                <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+
+                                    <h3 className="text-md font-semibold text-gray-700 border-b border-gray-200 pb-2 mb-4">
+                                        Action Details
+                                    </h3>
+
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+
+                                        <FieldItem label="Created By" value={item?.CreatedBy ?? "-"} />
+
+                                        <FieldItem label="Created Date" value={formatDate_dd_MonthName_yy_hh_mm(item?.CreatedDate ?? "-")}
+                                        />
+
+                                    </div>
+
+                                </div>
 
                             </div>
-                        </div>
-
-                        <div className="mb-4">
-                            <h3 className="text-md font-semibold text-gray-700 border-b border-gray-200 pb-2 mb-3">
-                                Action Details
-                            </h3>
-
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                                <FieldItem label="Created By" value={item?.CreatedBy ?? "-"} />
-                                <FieldItem label="Created Date" value={formatDate_dd_MonthName_yy_hh_mm(item?.CreatedDate ?? "-")} />
-                            </div>
-                        </div>
-                    </div>
+                        }
+                    />
                 ))}
             </div>
+
 
 
             <ApprovalLogModal

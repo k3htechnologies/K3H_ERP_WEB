@@ -50,8 +50,6 @@ import { fetchInventoryFlatDetails, fetchPaginatedInventoryFlatDropdown } from "
 import type { EmployeeMasterData } from "@/features/employeeMaster/models/EmployeeMasterModel";
 import type { InventoryFlatData } from "@/features/inventory/models/InventoryMasterModel";
 import { fetchPaginationProjectWithEmployeeDropdown } from "@/features/projectMaster/projectWiseEmployeeDropdown";
-import { checkDuplicateField } from "@/core/utils/duplicateValidation";
-import { ChannelPartnerService } from "@/features/ChannelPartner/services/ChannelPartnerService";
 import { toUpperCase } from "fp-ts/lib/string";
 import MobileNumberInput from "@/ui/components/forms/MobileNumberInput";
 import { preSaleEnquiryService } from "@/features/preSaleEnquiry/services/PreSaleEnquiryService";
@@ -178,7 +176,7 @@ export const AddUpdatePreSaleEnquiry: React.FC = () => {
                 departmentName: "Sales"
             });
         },
-        [listState.projectId,formData.ProjectId]
+        [listState.projectId, formData.ProjectId]
     );
 
     useEffect(() => {
@@ -328,49 +326,6 @@ export const AddUpdatePreSaleEnquiry: React.FC = () => {
         );
     };
 
-    const checkDuplicateMobileNumber = async (mobileNumber: string, countryCode: string, showToast: boolean = false): Promise<boolean> => {
-
-        if (Number(formData.PreSaleEnquiryId) > 0) {
-            return false;
-        }
-
-        if (!isValidMobile(mobileNumber, countryCode)) {
-            setErrors((prev) => ({
-                ...prev,
-                MobileNumber: ""
-            }));
-            return false;
-        }
-
-        const isDuplicate = await checkDuplicateField({
-            fieldName: "MobileNumber",
-            fieldValue: mobileNumber,
-            apiCallback: preSaleEnquiryService.apiCallPullPreSaleEnquiry,
-            extraParams: {
-                MobileNumberCountryCode: countryCode || "+91",
-                ProjectId: Number(listState.projectId),
-                NotCheckFinalStage: 'LOST,BOOKING DONE,CANCELLED'
-            }
-        });
-
-        if (isDuplicate) {
-            setErrors((prev) => ({
-                ...prev,
-                MobileNumber: "Mobile number already exists"
-            }));
-
-            if (showToast) {
-                addToast({ type: "error", title: "Mobile number already exists" });
-            }
-            return true;
-        }
-
-        setErrors((prev) => ({
-            ...prev,
-            MobileNumber: ""
-        }));
-        return false;
-    };
 
     const ValidateAddUpdatePreSaleEnquiryForm = (): {
         isValid: boolean;
@@ -413,6 +368,9 @@ export const AddUpdatePreSaleEnquiry: React.FC = () => {
             if (!formData.CityOfResidence) {
                 newErrors.CityOfResidence = "City Of Residence is required";
             }
+        }
+        if (!formData.Source) {
+            newErrors.Source = "Source is required";
         }
 
         if (formData.Source?.toUpperCase() === "CHANNEL PARTNER") {
@@ -522,6 +480,12 @@ export const AddUpdatePreSaleEnquiry: React.FC = () => {
 
         }
 
+        if (!formData.Remark) {
+            newErrors.Remark = "Remark is required";
+        } else if (formData.Remark.trim().length < 25) {
+            newErrors.Remark = "Remark must be at least 25 characters";
+        }
+
         return {
             isValid: Object.keys(newErrors).length === 0,
             errors: newErrors,
@@ -607,36 +571,7 @@ export const AddUpdatePreSaleEnquiry: React.FC = () => {
             return;
         }
 
-        const isDuplicate = await checkDuplicateMobileNumber(formData.MobileNumber!, formData.MobileNumberCountryCode!, true);
-        if (isDuplicate) {
-            return;
-        }
-
-        if (formData.PreSaleEnquiryId === 0 && formData.ChannelPartnerTeamMemberMobileNumber !== "") {
-
-            const isDuplicate = await checkDuplicateField({
-                fieldName: "MobileNumber",
-                fieldValue: formData.ChannelPartnerTeamMemberMobileNumber || "",
-                extraParams: {
-                    MobileNumberCountryCode: formData.ChannelPartnerTeamMemberMobileNumberCountryCode,
-
-                },
-                apiCallback: ChannelPartnerService.apiCallPullChannelPartner,
-                setIsLoading,
-                setLoadingMessage,
-                loadingMessage: "Checking Team Member Mobile Number..."
-            });
-
-            if (isDuplicate) {
-                setErrors(prev => ({
-                    ...prev,
-                    ChannelPartnerTeamMemberMobileNumber: "Team Member Mobile number already exists"
-                }));
-
-                addToast({ type: "error", title: "Team Member Mobile number already exists" });
-                return;
-            }
-        }
+        
 
         await runApiWithLoader(
             setIsLoading,
@@ -809,11 +744,11 @@ export const AddUpdatePreSaleEnquiry: React.FC = () => {
                                     error={errors.MobileNumber}
                                     onMobileChange={async (value) => {
                                         handleFieldChange("MobileNumber", value);
-                                        await checkDuplicateMobileNumber(value, formData.MobileNumberCountryCode || "+91");
+                                        
                                     }}
                                     onCountryCodeChange={async (value) => {
                                         handleFieldChange("MobileNumberCountryCode", value)
-                                        await checkDuplicateMobileNumber(formData.MobileNumber!, value || "+91");
+                                        
                                     }}
                                 />
                             </div>
@@ -932,8 +867,10 @@ export const AddUpdatePreSaleEnquiry: React.FC = () => {
                                 <div>
                                     <SinglePageSelection
                                         label="Source"
+                                        required
                                         placeholder="Select Source"
                                         value={formData.Source ?? ""}
+                                        error={errors.Source}
                                         disabled={isDisable}
                                         onChange={(e) => {
                                             handleFieldChange("Source", e);
@@ -1626,7 +1563,6 @@ export const AddUpdatePreSaleEnquiry: React.FC = () => {
                                             value={formatDate_dd_mm_yyyy(formData.NextFollowUpDate)}
                                             onChange={(val) => handleFieldChange("NextFollowUpDate", convert_dd_mm_yyyy_To_Yyyy_mm_dd(val))}
                                             error={errors.NextFollowUpDate}
-                                            disabled={Number(formData.PreSaleEnquiryId) > 0 ? true : false}
                                         />
                                     </div>
                                 )}
@@ -1660,6 +1596,7 @@ export const AddUpdatePreSaleEnquiry: React.FC = () => {
                         <div>
                             <TextArea label="Remarks"
                                 className="thin-scroll"
+                                required
                                 value={formData.Remark ?? ""}
                                 placeholder="Enter Remarks"
                                 onChange={(e) => handleFieldChange("Remark", e.target.value)}

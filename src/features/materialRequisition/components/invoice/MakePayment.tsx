@@ -78,16 +78,21 @@ const MakePayment: React.FC<{ totalAmount?: number; editData?: any }> = ({ total
     const sanitizeAmount = (value: string) => value.replace(/[^0-9.]/g, "");
 
     const handleFieldChange = (field: string, value: any) => {
+
         setFormData(prev => {
-            const updated = {
-                ...prev, [field]: value
-            };
+            const updated = { ...prev, [field]: value };
 
             if (field === "PaymentMode") {
-                updated.BankListMasterId = 0;
-                updated.BankName = "";
-                updated.AccountNumber = "";
-                updated.IFSCCode = "";
+
+                if (!["IMPS", "NEFT", "RTGS", "Online Transfer", "Cheque", "Demand Draft"].includes(value)) {
+                    updated.BankListMasterId = 0;
+                    updated.BankName = "";
+                }
+
+                if (!["IMPS", "NEFT", "RTGS", "Online Transfer"].includes(value)) {
+                    updated.AccountNumber = "";
+                    updated.IFSCCode = "";
+                }
             }
 
             return updated;
@@ -99,9 +104,15 @@ const MakePayment: React.FC<{ totalAmount?: number; editData?: any }> = ({ total
             }));
         }
 
+        if (field === "PaymentMode" && !["IMPS", "NEFT", "RTGS", "Online Transfer", "Cheque", "Demand Draft"].includes(value)) {
+
+            setDropdownLabels(prev => ({
+                ...prev,
+                bankName: ""
+            }));
+        }
+
         setErrors({});
-
-
     };
 
     const validate = () => {

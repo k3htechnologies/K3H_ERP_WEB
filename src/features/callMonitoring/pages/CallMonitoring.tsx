@@ -71,8 +71,9 @@ export const CallMonitoring: React.FC<CallMonitoringsProps> = ({ pageName, id, p
     const [isShowCustomizeCallMonitoringsColumnsModal, setIsShowCustomizeCallMonitoringsColumnsModal] = useState(false);
 
     const [errors, setErrors] = useState<{ [k: string]: string }>({});
-    const { canExport, canAction } = useMenuPermissions(permissionPath);
+    const { canExport, canAction, canView } = useMenuPermissions(permissionPath);
 
+    
 
     useEffect(() => {
         if (!projectId) return
@@ -387,7 +388,7 @@ export const CallMonitoring: React.FC<CallMonitoringsProps> = ({ pageName, id, p
             align: 'center',
             render: (_value, row) => {
 
-                const isEditDelete = !!row.CallStatus?.trim();
+                const isEditDelete = !(canView && canAction) || !!row.CallStatus?.trim();
 
                 return (
                     <div className="flex items-center justify-center">
@@ -435,8 +436,8 @@ export const CallMonitoring: React.FC<CallMonitoringsProps> = ({ pageName, id, p
             }
         },
 
-    ], [canAction, handleEditCallMonitoring, handleConfirmationDialogBoxOpen])
-
+    ], [canAction,canView, handleEditCallMonitoring, handleConfirmationDialogBoxOpen])
+    
     const requiredCallMonitoringColumnKeys: string[] = ['Name', 'Actions'];
 
     const allCallMonitoringColumnKeys: string[] = CallMonitoringColumn.map(c => c.key);

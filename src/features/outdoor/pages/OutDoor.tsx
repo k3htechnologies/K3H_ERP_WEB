@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState, useMemo } from 'react';
+import React, { useCallback, useEffect, useState, } from 'react';
 import { usePagination } from '@/core/hooks/usePagination';
 import { runApiWithLoader } from '@/core/utils';
 import * as E from 'fp-ts/Either';
@@ -14,56 +14,49 @@ import { useNavigate } from 'react-router-dom';
 import type { FilterInfo } from '@/ui/components/DataTable/DataTable';
 import { useMenuPermissions } from '@/features/menu/hooks/useMenuPermissions';
 import { useOutDoorListState } from '@/features/outdoor/context/OutDoorListStateContext';
-import { Modal } from '@/ui/components/Modal/Modal';
 import { Button } from '@/ui/components/forms';
-import { TextArea } from '@/ui/components/forms/Textarea';
 import {
-  Clock,
-  ClipboardCheck,
+  Edit,
+  Trash2,
 } from "lucide-react";
 
 import { parseDocumentUrls } from "@/core/utils/documentUtils";
 import { MultiImageViewer } from "@/ui/components/ImageViewer/ImageViewer";
-import { ExpandableCard } from "@/ui/components/Card/ExpandableCard";
-import TooltipText from "@/ui/components/Tooltip/TooltipText";
-import { Pagination, type PaginationInfo } from "@/ui/components/Pagination/Pagination";
 import { handleExportFile } from '@/core/utils/exportFile';
 import { getSortByParam } from '@/core/constants/sortingColumnDetails';
-import { DateRangeWithActions } from '@/ui/components/DateRangeWithActions';
 import NoDataView from '@/ui/components/NoDataView/NoDataView';
 import { FieldItem } from '@/ui/components/forms/FieldItem';
-import { updateFiltersWithDates } from '@/core/helpers/dateFilterHelper';
-import { isEditDisabled } from '../helpers/dateFilterHelper';
+import TableActionToolbar from '@/ui/components/TableAction/TableActionToolbar';
 
 export const OutDoor: React.FC = () => {
-  //#region STATE
+
   const [outDoorList, setOutDoorList] = useState<OutDoorMasterData[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [loadingMessage, setLoadingMessage] = useState('');
   const navigate = useNavigate();
-
   const { pagination, setPagination } = usePagination(10);
-
   const { addToast } = useToast();
-
   const [, setTempFilters] = useState<FilterInfo>({});
-
-  const [conclusionModalOpen, setConclusionModalOpen] = useState(false);
-  const [selectedOutdoorItem, setSelectedOutdoorItem] = useState<OutDoorMasterData | null>(null);
-  const [conclusionText, setConclusionText] = useState("");
-  const [isConclusionEditMode, setIsConclusionEditMode] = useState(false);
-
   const { canAction, canExport } = useMenuPermissions();
-  //#endregion
-
-
-  //#region OUTDOOR LIST STATE CONTEXT
   const { listState, updateListState, clearOutDoorContext } = useOutDoorListState();
-
   const { page, filters, sortInfo } = listState;
-  //#endregion
+  const [selectedOutdoorId, setSelectedOutdoorId] = useState<number | null>(null);
 
-  //#region DATA LOAD OUTDOOR
+  const selectedOutdoor = outDoorList.find(item => item.OutdoorId === selectedOutdoorId) ?? outDoorList[0];
+
+  useEffect(() => {
+    if (outDoorList.length > 0) {
+      const isSelectedAvailable = outDoorList.some(
+        item => item.OutdoorId === selectedOutdoorId
+      );
+
+      if (!isSelectedAvailable) {
+        setSelectedOutdoorId(outDoorList[0].OutdoorId);
+      }
+    } else {
+      setSelectedOutdoorId(null);
+    }
+  }, [outDoorList, selectedOutdoorId]);
 
   const loadOutDoors = async (pageNum: number, filterParams: FilterInfo, sortInfo?: any) => {
     await runApiWithLoader(
@@ -108,9 +101,7 @@ export const OutDoor: React.FC = () => {
     );
   };
 
-  //#endregion
 
-  //#region INIT
   useEffect(() => {
 
     clearOutDoorContext();
@@ -131,9 +122,7 @@ export const OutDoor: React.FC = () => {
   useEffect(() => {
     setTempFilters(filters);
   }, [filters]);
-  //#endregion
 
-  //#region EXPORT EXCEL | PDF
   const handleExportOutDoors = async (exportType: 'Excel' | 'PDF') => {
     await runApiWithLoader(
       setIsLoading,
@@ -169,325 +158,216 @@ export const OutDoor: React.FC = () => {
   const handleExportOutDoorExcel = () => handleExportOutDoors('Excel');
   const handleExportOutDoorPdf = () => handleExportOutDoors('PDF');
 
-  //#endregion
-
-  //#region CONCLUSION HANDLERS
-  const handleOpenConclusionModal = useCallback((item: OutDoorMasterData) => {
-    setSelectedOutdoorItem(item);
-    setConclusionText(item.Conclusion || "");
-    setIsConclusionEditMode(false);
-    setConclusionModalOpen(true);
-  }, []);
-
-  const handleCloseConclusionModal = useCallback(() => {
-    setConclusionModalOpen(false);
-    setSelectedOutdoorItem(null);
-    setConclusionText("");
-    setIsConclusionEditMode(false);
-  }, []);
-
-  const handleEnableConclusionEdit = useCallback(() => {
-    setIsConclusionEditMode(true);
-  }, []);
-
-  const handleSaveConclusion = useCallback(async () => {
-    if (!selectedOutdoorItem) return;
-
-    await runApiWithLoader(
-      setIsLoading,
-      setLoadingMessage,
-      async () => {
-        const response = await outDoorService.apiCallAddUpdateConclusion({
-          OutdoorId: selectedOutdoorItem.OutdoorId,
-          Conclusion: conclusionText
-        });
-
-        if (E.isRight(response)) {
-          addToast({ type: "success", title: response.right.SuccessMessage[0] });
-
-          // Update the local state with the new conclusion
-          setOutDoorList(prevList =>
-            prevList.map(item =>
-              item.OutdoorId === selectedOutdoorItem.OutdoorId
-                ? { ...item, Conclusion: conclusionText }
-                : item
-            )
-          );
-
-          // Close the modal
-          setConclusionModalOpen(false);
-          setSelectedOutdoorItem(null);
-          setConclusionText("");
-          setIsConclusionEditMode(false);
-
-        } else {
-          addToast({
-            type: "error", title: response.left.message
-          });
-        }
-      },
-      undefined,
-      (error: any) => {
-        addToast({
-          type: "error", title: error.message
-        });
-      },
-      undefined,
-      'Saving conclusion'
-    );
-  }, [selectedOutdoorItem, conclusionText, addToast]);
-
-  const handleConclusionSubmit = useCallback((e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedOutdoorItem?.Conclusion || isConclusionEditMode) {
-      handleSaveConclusion();
-    } else {
-      handleEnableConclusionEdit();
-    }
-  }, [selectedOutdoorItem, isConclusionEditMode, handleSaveConclusion, handleEnableConclusionEdit]);
-  //#endregion
-
-  //#region ADD OUTDOOR THEN NAVIGATE
   const handleAddOutdoor = useCallback(() => {
     navigate("/outdoor/add");
   }, [navigate]);
-  //#endregion
 
-  //#region DATE RANGE HANDLERS
-  const handleBothDatesChange = useCallback((fromDate: string | null, toDate: string | null) => {
-    updateFiltersWithDates(
-      filters,
-      { StartDate: fromDate, EndDate: toDate },
-      updateListState,
-      setTempFilters,
-      !!(fromDate && toDate)
-    );
-  }, [filters, updateListState]);
+  const handleEditOutdoor = useCallback((row: OutDoorMasterData) => {
+    updateListState({
+      outdoorId: row.OutdoorId
+    })
+    navigate(`/outdoor/add${row.OutdoorId}`);
+  }, [navigate, updateListState]);
 
-  const handleFromDateChange = useCallback((date: string | null) => {
-    updateFiltersWithDates(
-      filters,
-      { StartDate: date },
-      updateListState,
-      setTempFilters
-    );
-  }, [filters, updateListState]);
-
-  const handleToDateChange = useCallback((date: string | null) => {
-    updateFiltersWithDates(
-      filters,
-      { EndDate: date },
-      updateListState,
-      setTempFilters
-    );
-  }, [filters, updateListState]);
-  //#endregion
-
-  //#region PAGINATION CONFIG
-  const handlePageChange = useCallback((newPage: number) => {
-    updateListState({ page: newPage });
-  }, [updateListState]);
-
-  const outDoorPaginationInfo: PaginationInfo = useMemo(
-    () => ({
-      currentPage: pagination.currentPage,
-      totalPages: pagination.totalPages,
-      totalRecords: pagination.totalRecords,
-      pageSize: pagination.pageSize,
-      onPageChange: handlePageChange
-    }),
-    [pagination.currentPage, pagination.totalPages, pagination.totalRecords, pagination.pageSize, handlePageChange]
-  );
-  //#endregion
+  const accompaniedByList = (selectedOutdoor?.AccompaniedByName ?? "")
+    .split(",")
+    .map((name, index) => ({
+      id: (selectedOutdoor?.AccompaniedById ?? "").split(",")[index]?.trim(),
+      name: name.trim(),
+    }))
+    .filter(item => item.name);
 
   return (
     <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-5">
       <Loader loading={isLoading} title={loadingMessage}> </Loader>
 
-      <DateRangeWithActions
-        fromDate={filters.StartDate ?? null}
-        toDate={filters.EndDate ?? null}
-        onBothDatesChange={handleBothDatesChange}
-        onFromDateChange={handleFromDateChange}
-        onToDateChange={handleToDateChange}
-        canAction={canAction}
-        canExport={canExport}
+      <TableActionToolbar
+        searchPlaceholder="Search By Outdoor ID"
+        isShowAddButton={canAction}
         addTitle="Add"
         onAdd={handleAddOutdoor}
-        hasData={outDoorList.length > 0}
+
+        isShowExportButton={canExport && outDoorList.length > 0}
         onExportExcel={handleExportOutDoorExcel}
         onExportPdf={handleExportOutDoorPdf}
         exportLoading={isLoading}
       />
 
-      <>
+      <div className="grid grid-cols-12 gap-4">
 
-        {outDoorList.length === 0 ? (
-          <NoDataView message='No outdoor records found'></NoDataView>
-        ) : (
+        <div className="col-span-5">
 
-          <div className="grid grid-cols-1 gap-5">
-            {outDoorList.map((item) => {
-              return (
-                <ExpandableCard
-                  key={item.OutdoorId}
-                  expandedheight={320}
-                  title={
-                    <div className="flex items-center justify-between w-full gap-4">
-                      <div className="flex-1 min-w-0">
-                        <h3 className="text-sm font-medium text-gray-900 mb-1 flex items-center gap-2">
+          {outDoorList.length === 0 ? (
+            <div>
+              <NoDataView />
+            </div>
+          ) : (
+            <div className="mb-4 ">
+              {outDoorList.map((item) => {
 
-                          {formatDate_dd_MonthName_yy(item.OutDoorDate)}
-                        </h3>
-                        <div className="flex items-center gap-3">
-                          <span className="text-xs text-gray-600 flex items-center gap-1">
-                            <Clock className="w-3.5 h-3.5" />
-                            {formatTimeFromDateTime(item.OutDoorTime) || '-'}
-                          </span>
-                        </div>
-                      </div>
+                const isSelected = selectedOutdoorId === item.OutdoorId;
 
-                    </div>
-                  }
-                  showline={true}
-                  customizedIcon={
-                    <div className="flex items-center gap-2 flex-shrink-0">
-                      {/* Conclusion Button */}
-                      {(
-                        <Button
-                          color='transparent'
-                          disabled={isEditDisabled(item.CreatedDate)}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleOpenConclusionModal(item);
-                          }}
-                          className="p-1.5 rounded-lg hover:bg-white/50 transition-colors"
-                          title={isEditDisabled(item.CreatedDate) ? "Conclusion can only be edited within 2 days" : item.Conclusion ? "Edit Conclusion" : "Add Conclusion"}
-                        >
-                          <ClipboardCheck
-                            className={`w-5 h-5 ${item.Conclusion ? 'text-purple-600' : 'text-gray-600'}`}
-                          />
-                        </Button>
-                      )}
+                return (
+                  <button
+                    type="button"
+                    key={item.OutdoorId}
+                    onClick={() => setSelectedOutdoorId(item.OutdoorId)}
+                    aria-pressed={isSelected}
+                    className={`w-full text-left rounded-lg border p-4 mb-2 transition-all duration-200
+        ${isSelected
+                        ? "bg-blue-50 border-blue-600 ring-1 ring-blue-500"
+                        : "bg-white border-gray-300 hover:bg-gray-50 hover:border-blue-300"
+                      }`}
+                  >
+                    <span className={`text-sm font-bold rounded-lg px-2 py-1 inline-block
+        ${isSelected ? "text-blue-700 bg-blue-100" : "text-gray-600 bg-gray-100"}`}
+                    >
+                      {item.Outdoorcode ?? "-"}
+                    </span>
 
+                    <h3 className={`text-md font-semibold mt-2
+        ${isSelected ? "text-blue-700" : "text-gray-700"}`}
+                    >
+                      {item.CompanyName ?? "-"}
+                    </h3>
 
+                    <span className="text-sm text-gray-500">
+                      {formatDate_dd_MonthName_yy(item.OutDoorDate ?? "-")}
+                      {" · "}
+                      {formatTimeFromDateTime(item.OutDoorTime) || '-'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
-                    </div>
-
-                  }
-                  child={
-                    <div className="space-y-6">
-                      <div className="space-y-0 p-2">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2 border-b border-gray-200 pb-2">
-                          <FieldItem label="Company Name" value={item.CompanyName || '-'} isRow={false} />
-                          <FieldItem label="Department" value={item.DepartmentName || '-'} isRow={false} />
-                        </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2 border-b border-gray-200 pb-2 pt-2">
-                          <FieldItem label="Company Address" value={item.CompanyAddress || '-'} isRow={false} />
-                          <FieldItem label="Accompanied By" value={item.AccompaniedByName || '-'} isRow={false} />
-                        </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2 border-b border-gray-200 pb-2 pt-2">
-                          <FieldItem label="Purpose" value={<TooltipText text={item.Purpose || '-'} maxWidth="300px" tooltipThreshold={30} />} isRow={false} />
-                          <FieldItem label="Requested By" value={item.CreatedBy || '-'} isRow={false} />
-                        </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2 pt-2">
-                          <FieldItem label="Visiting Card"
-                            value={
-                              item.VisitingCardURL ? (() => {
-                                const cardUrls = parseDocumentUrls(item.VisitingCardURL);
-                                return (
-                                  <MultiImageViewer
-                                    images={cardUrls}
-                                    title="Visiting Card"
-                                    isIcon={true}
-                                    triggerLabel={
-                                      <span className="flex items-center gap-2 text-sm font-medium">
-                                        {cardUrls.length > 1 ? `View ${cardUrls.length} Cards` : 'View Card'}
-                                      </span>
-                                    }
-                                  />
-                                );
-                              })() : (
-                                <span className="text-gray-400 italic">Not Uploaded</span>
-                              )
-                            }
-                            isRow={false}
-                          />
-                        </div>
-
-                        <div className="flex items-start gap-2.5 pt-2">
-                          <div className="flex-1 flex justify-end">
-                            {canAction && (
-                              <Button
-                                disabled={isEditDisabled(item.CreatedDate)}
-                                onClick={() => navigate(`/outdoor/add/${item.OutdoorId}`)}
-                                color="blue"
-                                size="sm"
-                                variant="solid"
-                              >
-                                Edit
-                              </Button>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-
-
-                    </div>
-                  }
-                />
-              );
-            })}
-          </div>
-        )}
-
-        <Pagination pagination={outDoorPaginationInfo} className="mt-4" />
-      </>
-
-
-      <Modal
-        isOpen={conclusionModalOpen}
-        onClose={handleCloseConclusionModal}
-        title={
-          selectedOutdoorItem?.Conclusion
-            ? isConclusionEditMode
-              ? "Edit Conclusion"
-              : "View Conclusion"
-            : "Add Conclusion"
-        }
-        size="md"
-        onSubmit={handleConclusionSubmit}
-        saveText={
-          selectedOutdoorItem?.Conclusion && !isConclusionEditMode
-            ? "Edit"
-            : selectedOutdoorItem?.Conclusion
-              ? "Save"
-              : "Add"
-        }
-        loading={isLoading}
-      >
-        <div className='-mt-2'>
-          <TextArea
-
-            label="Conclusion"
-            value={conclusionText}
-            onChange={(e) => setConclusionText(e.target.value)}
-            placeholder="Enter conclusion about the outdoor visit"
-            rows={6}
-            autoResize
-            disabled={selectedOutdoorItem?.Conclusion ? !isConclusionEditMode : false}
-          />
         </div>
 
-      </Modal>
+        <div className="col-span-7">
 
+          <div className="border border-[#33333321] rounded-lg overflow-hidden">
 
+            <div className="bg-[#F3F0FF] px-4 py-2 border-b border-[#DDD6FE] flex justify-between">
 
+              <div>
+                {selectedOutdoor?.Outdoorcode}
 
-    </div>
+                <h4 className="text-sm font-semibold text-[#7C3AED]">
+                  {selectedOutdoor?.CompanyName}
+                </h4>
+              </div>
+
+              <div className="flex justify-between">
+                <Button
+                  color="transparent"
+                  isborderRadius
+                  size="sm"
+                  title="Edit OutDoor"
+                  onClick={() => selectedOutdoor && handleEditOutdoor(selectedOutdoor)}
+                  leftIcon={<Edit className="h-4 w-4" />}
+                />
+
+                <Button
+                  color="transparent"
+                  isborderRadius
+                  size="sm"
+                  style={{ color: "red" }}
+                  title="Delete OutDoor"
+                  leftIcon={<Trash2 className="h-4 w-4" />}
+                />
+
+              </div>
+
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 p-4">
+              <FieldItem label="Outdoor Date" value={formatDate_dd_MonthName_yy(selectedOutdoor?.OutDoorDate)} />
+              <FieldItem label="Outdoor Time" value={formatTimeFromDateTime(selectedOutdoor?.OutDoorTime ?? "-")} />
+              <FieldItem label="Department" value={selectedOutdoor?.DepartmentName ?? "-"} />
+            </div>
+
+            <div className="border-t border-gray-400 mx-4" />
+
+            <div className="grid grid-cols-1 md:grid-cols-1 lg:grid-cols-1 gap-4 p-4">
+              <FieldItem label="Company Address" value={selectedOutdoor?.CompanyAddress ?? "-"} />
+            </div>
+
+            <div className="px-4 pb-3">
+
+              <p className="text-sm text-gray-500 mb-2">
+                Accompanied By
+              </p>
+
+              <div className="space-y-1.5">
+
+                {accompaniedByList.length > 0 ? (
+                  accompaniedByList.map((employee, i) => (
+                    <div
+                      key={employee.id || i}
+                      className="flex items-center justify-between gap-3 bg-[#F5F3FF] border border-[#DDD6FE] rounded-md px-3 py-2"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div className="w-6 h-6 rounded-full bg-[#E9D5FF] flex items-center justify-center text-[#7C3AED] text-xs font-semibold shrink-0">
+                          {employee.name.charAt(0).toUpperCase()}
+                        </div>
+
+                        <span className="text-xs font-semibold text-gray-800 truncate">
+                          {employee.name}
+                        </span>
+                      </div>
+
+                      <span className="text-xs text-gray-500 shrink-0">
+                        {selectedOutdoor.DepartmentName}
+                      </span>
+
+                      <span className="text-xs text-gray-500 shrink-0">
+                        {selectedOutdoor.DepartmentName}
+                      </span>
+
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-xs text-gray-400">-</p>
+                )}
+              </div>
+            </div>
+
+            <div className="border-t border-gray-400 mx-4"></div>
+
+            <div className="grid grid-cols-1 md:grid-cols-1 lg:grid-cols-1 gap-4 p-4">
+              <FieldItem label="Visit Purpose" value={selectedOutdoor?.Purpose ?? "-"} />
+            </div>
+
+            <div className="border-t border-gray-400 mx-4"></div>
+
+            <div className="grid grid-cols-1 md:grid-cols-1 lg:grid-cols-1 gap-4 p-4">
+              <FieldItem label="Created By / Date" value={selectedOutdoor?.CreatedBy ?? "-"} />
+            </div>
+
+            <div className="border-t border-gray-400 mx-4"></div>
+
+            <div className='p-2'>
+              {selectedOutdoor?.VisitingCardURL && (
+                <div className="inline-flex items-end gap-1 px-2 py-2 border border-blue-500 text-blue-600 rounded mt-2 text-sm font-medium cursor-pointer hover:bg-blue-50 transition">
+                  <p className="break-all whitespace-normal max-w-full"> Visiting Card Document</p>
+                  <MultiImageViewer
+                    images={parseDocumentUrls(selectedOutdoor?.VisitingCardURL)}
+                    title="Visiting Card Document"
+                    isIcon={false}
+                    triggerLabel="Visiting Card Document"
+                  />
+                </div>
+              )}
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div >
   );
 };
 

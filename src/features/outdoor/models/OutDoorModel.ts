@@ -19,6 +19,7 @@ export interface FilterWithPaginationOutDoor {
 export interface OutDoorMasterData {
   OutdoorId: number;
   Uniquekey: string;
+  Outdoorcode: string;
   OutDoorDate: string;
   OutDoorTime: string;
   AccompaniedById: string;

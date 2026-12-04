@@ -40,8 +40,15 @@ export interface LeaveData {
   ModifiedDate: string | null
   LastModifiedBy?: string
   LastModifiedDate?: string | null
+  LeaveBalanceData: LeaveBalanceData[]
 }
 
+export interface LeaveBalanceData {
+  LeaveId: number;
+  LeaveName: string | null;
+  AssignedLeave: number;
+  UsedLeave: number;
+}
 export interface AddUpdateLeaveRequest {
   LeaveId?: number
   Uniquekey?: string

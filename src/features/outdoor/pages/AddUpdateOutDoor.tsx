@@ -4,13 +4,9 @@ import { Input } from "@/ui/components/forms/Input";
 import { Loader } from "@/core/utils/loader";
 import { useToast } from "@/core/hooks/useToast";
 import { outDoorService } from "@/features/outdoor/services/OutDoorDataService";
-import type { AddUpdateOutDoor, FilterWithPaginationOutDoor } from "../models/OutDoorModel";
+import type { AddUpdateOutDoor, FilterWithPaginationOutDoor, OutDoorMasterData } from "../models/OutDoorModel";
 import * as E from "fp-ts/Either";
 import { DatePickerInput } from "@/ui/components/forms/Datepicker";
-import { TimePicker } from "@/ui/components/TimePicker/TimePicker";
-import SingleSelectDropdownWithPagination from "@/ui/components/DropDown/SingleSelectDropdownWithPagination";
-import { fetchDepartmentMasterDropdown } from "@/features/departmentMaster/departmentMasterDropdown";
-import { createDropdownInitialValue } from "@/core/utils/createDropdownInitialValue";
 import { MultiFilePicker, type FileValue } from "@/ui/components/ImagePicker/MultiFilePicker";
 import MultiSelectPagination from "@/ui/components/DropDown/Multiselectpagination";
 import { fetchEmployeeMasterDropdown } from "@/features/employeeMaster/employeeMasterDropDown";
@@ -21,8 +17,10 @@ import { useMultiSelectDropdown } from '@/core/hooks/useMultiSelectDropdown';
 import BottomActionBar from "@/ui/components/forms/BottomActionBar";
 import { useMenuPermissions } from "@/features/menu/hooks/useMenuPermissions";
 import { TextArea } from "@/ui/components/forms/Textarea";
-import type { DropdownItem } from "@/core/types/DropdownItem";
 import { getCurrentTime } from "@/core/utils/comman";
+import { Modal } from "@/ui/components/Modal/Modal";
+import { Clock, Info } from "lucide-react";
+import { TimePickerCustomize } from "@/ui/components/TimePicker/TimePickerCustomize";
 
 const initialFormState = (): AddUpdateOutDoor => ({
   OutdoorId: 0,
@@ -44,21 +42,17 @@ const initialFormState = (): AddUpdateOutDoor => ({
 });
 
 export const AddUpdateOutDoorPage: React.FC = () => {
-  //#region STATE MANAGEMENT
+
   const [outdoorFormData, setOutdoorFormData] = useState<AddUpdateOutDoor>(() => initialFormState());
   const [isLoading, setIsLoading] = useState(false);
   const [loadingMessage, setLoadingMessage] = useState('');
 
-  // NAVIGATE
   const navigate = useNavigate();
 
-  //GET VALUE FROM URL :ID
   const { outdoorId } = useParams<{ outdoorId?: string }>();
 
-  // TOAST
   const { addToast } = useToast();
 
-  //ERROR SET UP
   const [errors, setErrors] = useState<{ [k: string]: string }>({});
 
   const [selectedTime, setSelectedTime] = useState<string>(getCurrentTime);
@@ -66,16 +60,20 @@ export const AddUpdateOutDoorPage: React.FC = () => {
   const [removedVisitingCardUrls, setRemovedVisitingCardUrls] = useState<string[]>([]);
   const [visitingCardURL, setVisitingCardURL] = useState<string>("");
   const initialVisitingCardUrlsRef = useRef<string[]>([]);
-  const [dropdownLabels, setDropdownLabels] = useState<{ departmentName?: string; }>({});
   const [selectedDepartmentName, setSelectedDepartmentName] = useState<string>("");
   const [selectedAccompaniedValues, setSelectedAccompaniedValues] = useState<string | number | null>(null);
-  //#endregion
 
-  //#region MENU PERMISSIONS
+  const [conclusionModalOpen, setConclusionModalOpen] = useState(false);
+  const [selectedOutdoorItem, setSelectedOutdoorItem] = useState<OutDoorMasterData | null>(null);
+  const [conclusionText, setConclusionText] = useState("");
+  const [isConclusionEditMode, setIsConclusionEditMode] = useState(false);
+
   const { canAction } = useMenuPermissions('/outdoor');
-  //#endregion
 
-  //#region HANDLE FILED CHNAGE EVENT
+  const [timePickerField, setTimePickerField] = useState<{ field: keyof AddUpdateOutDoor; value: string; } | null>(null);
+  const [isTimePickerOpen, setIsTimePickerOpen] = useState(false);
+  const isDateSelected = Boolean(outdoorFormData.OutDoorTime && outdoorFormData.OutDoorTime.trim() !== "");
+
   const handleFieldChange = (field: keyof AddUpdateOutDoor, value: string | number) => {
 
     setOutdoorFormData((prev) => ({ ...prev, [field]: value }));
@@ -84,9 +82,6 @@ export const AddUpdateOutDoorPage: React.FC = () => {
       setErrors((prev) => ({ ...prev, [field]: "" }));
     }
   };
-  //#endregion 
-
-  //#region INITIALIZATION
 
   useEffect(() => {
     if (outdoorId) {
@@ -98,7 +93,6 @@ export const AddUpdateOutDoorPage: React.FC = () => {
     setSelectedTime(getCurrentTime);
     setSelectedDepartmentName("");
     setSelectedAccompaniedValues(null);
-    setDropdownLabels({});
     setVisitingCardFiles([]);
     setVisitingCardURL("");
     initialVisitingCardUrlsRef.current = [];
@@ -107,9 +101,7 @@ export const AddUpdateOutDoorPage: React.FC = () => {
 
   }, [outdoorId]);
 
-  //#endregion
 
-  //#region FETCH OUTDOOR DETAILS
   const fetchOutDoorData = async () => {
     await runApiWithLoader(
       setIsLoading,
@@ -131,15 +123,6 @@ export const AddUpdateOutDoorPage: React.FC = () => {
           if (e) {
             const parsedDate = convert_yy_mm_dd_tt_mm_To_Yyyy_mm_dd(e.OutDoorDate || "") || "";
             const parsedTime = parseTimeFromISO(e.OutDoorTime || "");
-
-            if (e.DepartmentId && e.DepartmentName) {
-              const departmentName = e.DepartmentName;
-              setSelectedDepartmentName(departmentName);
-              setDropdownLabels(prev => ({
-                ...prev,
-                departmentName: departmentName,
-              }));
-            }
 
             setOutdoorFormData(prev => ({
               ...prev,
@@ -186,10 +169,7 @@ export const AddUpdateOutDoorPage: React.FC = () => {
       'Loading Outdoor'
     )
   }
-  //#endregion
 
-
-  //#region FETCH EMPLOYEE DROPDOWN WITH DEPARTMENT
   const fetchEmployeeMasterDropdownWithDepartment = useCallback(
     async (pageNumber: number, params?: { value?: string }) => {
       return fetchEmployeeMasterDropdown(pageNumber, {
@@ -199,9 +179,7 @@ export const AddUpdateOutDoorPage: React.FC = () => {
     },
     [selectedDepartmentName]
   );
-  //#endregion
 
-  // Memoize fetchParams to prevent unnecessary re-renders and API loops
   const fetchParams = useMemo(() => ({
     departmentName: selectedDepartmentName || ""
   }), [selectedDepartmentName]);
@@ -213,34 +191,6 @@ export const AddUpdateOutDoorPage: React.FC = () => {
     autoFetchOptions: true,
   });
 
-
-  //#region HANDLE DEPARTMENT SELECTED
-  const handleDepartmentSelected = useCallback((item: DropdownItem | null) => {
-
-    const departmentId = item?.value ? Number(item.value) : 0;
-
-    const departmentName = item?.label || "";
-
-    handleFieldChange("DepartmentId", departmentId);
-    setSelectedDepartmentName(departmentName);
-
-    setDropdownLabels(prev => ({
-      ...prev,
-      departmentName: departmentName,
-    }));
-
-    setOutdoorFormData(prev => {
-      if (prev.AccompaniedById) {
-        return { ...prev, AccompaniedById: "" };
-      }
-      return prev;
-    });
-    setSelectedAccompaniedValues(null);
-  }, [handleFieldChange]);
-  //#endregion
-
-  //#region OUTDOOR VALIDATION | ADD | UPDATE ACTION
-  // ============================================================= [VALIDATION FUNCTION] =============================================================================================
   const validateForm = (): {
     isValid: boolean
     errors: { [key: string]: string }
@@ -366,8 +316,69 @@ export const AddUpdateOutDoorPage: React.FC = () => {
 
   };
 
-  //#endregion
+  const handleOpenConclusionModal = useCallback((item: OutDoorMasterData) => {
+    setSelectedOutdoorItem(item);
+    setConclusionText(item.Conclusion || "");
+    setIsConclusionEditMode(false);
+    setConclusionModalOpen(true);
+  }, []);
 
+  const handleCloseConclusionModal = useCallback(() => {
+    setConclusionModalOpen(false);
+    setSelectedOutdoorItem(null);
+    setConclusionText("");
+    setIsConclusionEditMode(false);
+  }, []);
+
+  const handleEnableConclusionEdit = useCallback(() => {
+    setIsConclusionEditMode(true);
+  }, []);
+
+  const handleSaveConclusion = useCallback(async () => {
+    if (!selectedOutdoorItem) return;
+
+    await runApiWithLoader(
+      setIsLoading,
+      setLoadingMessage,
+      async () => {
+        const response = await outDoorService.apiCallAddUpdateConclusion({
+          OutdoorId: selectedOutdoorItem.OutdoorId,
+          Conclusion: conclusionText
+        });
+
+        if (E.isRight(response)) {
+          addToast({ type: "success", title: response.right.SuccessMessage[0] });
+
+          setConclusionModalOpen(false);
+          setSelectedOutdoorItem(null);
+          setConclusionText("");
+          setIsConclusionEditMode(false);
+
+        } else {
+          addToast({
+            type: "error", title: response.left.message
+          });
+        }
+      },
+      undefined,
+      (error: any) => {
+        addToast({
+          type: "error", title: error.message
+        });
+      },
+      undefined,
+      'Saving conclusion'
+    );
+  }, [selectedOutdoorItem, conclusionText, addToast]);
+
+  const handleConclusionSubmit = useCallback((e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedOutdoorItem?.Conclusion || isConclusionEditMode) {
+      handleSaveConclusion();
+    } else {
+      handleEnableConclusionEdit();
+    }
+  }, [selectedOutdoorItem, isConclusionEditMode, handleSaveConclusion, handleEnableConclusionEdit]);
 
   return (
     <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-5">
@@ -375,11 +386,11 @@ export const AddUpdateOutDoorPage: React.FC = () => {
 
       <div className="flex-1 space-y-2 px-6 py-3">
         <form onSubmit={handleSubmit}>
-          {/* ============================================================= [OUTDOOR DETAILS] ============================================================================================= */}
-          <div className="space-y-4 pb-3">
-            <h3 className="text-lg font-semibold text-gray-900 border-b border-gray-500 pb-2">Outdoor Details</h3>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="space-y-4 pb-3">
+            <h3 className="text-lg font-semibold text-gray-900 border-b border-gray-500 pb-2">Schedule Visit</h3>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
               <div>
                 <DatePickerInput
                   label="Outdoor Date"
@@ -392,98 +403,119 @@ export const AddUpdateOutDoorPage: React.FC = () => {
               </div>
 
               <div>
-                <TimePicker
-                  label="Meeting Time"
-                  required
-                  size="sm"
-                  format={24}
-                  value={selectedTime}
-                  onChange={(val) => {
-                    setSelectedTime(val);
-                    handleFieldChange("OutDoorTime", val);
-                  }}
-                  disabled={!!outdoorFormData.Conclusion}
-                  error={errors.OutDoorTime}
-                />
-              </div>
-
-              <div>
-                <SingleSelectDropdownWithPagination
-                  label="Department"
-                  title="Select Department"
-                  size="md"
-                  dataFetchCallBack={fetchDepartmentMasterDropdown}
-                  onSelected={handleDepartmentSelected}
-                  initialValue={createDropdownInitialValue(outdoorFormData.DepartmentId, dropdownLabels.departmentName)}
-                  error={errors.DepartmentId}
-                  required
-                  disabled={!!outdoorFormData.Conclusion}
-                />
-              </div>
-
-              <div className="space-y-1">
-
-                <MultiSelectPagination
-                  label="Accompanied By"
-                  required
-                  dataFetchCallBack={fetchEmployeeMasterDropdownWithDepartment}
-                  selectedValues={accompaniedDropdown.selectedValues}
-                  options={accompaniedDropdown.initialOptions}
-                  onChange={(values) => {
-                    const { idsString } = accompaniedDropdown.handleChange(values);
-                    setSelectedAccompaniedValues(idsString || null);
-                    handleFieldChange("AccompaniedById", idsString);
-                    if (errors.AccompaniedById) {
-                      setErrors((prev) => ({ ...prev, AccompaniedById: '' }));
-                    }
-                  }}
-                  error={errors.AccompaniedById}
-                  disabled={!!outdoorFormData.Conclusion || !outdoorFormData.DepartmentId || outdoorFormData.DepartmentId === 0}
-                />
-
-              </div>
-
-
-              <div>
                 <Input
-                  label="Company Name"
+                  label="Meeting Time"
+                  disabled={!isDateSelected}
+                  readOnly
                   required
-                  size="md"
-                  placeholder="Enter Company Name"
-                  value={outdoorFormData.CompanyName}
-                  onChange={(e) => handleFieldChange('CompanyName', e.target.value)}
-                  error={errors.CompanyName}
-                  disabled={!!outdoorFormData.Conclusion}
+                  error={errors.OutDoorTime}
+                  value={
+                    outdoorFormData.OutDoorTime && outdoorFormData.OutDoorTime.length >= 16 ? outdoorFormData.OutDoorTime.substring(11, 16) : "00:00"
+                  }
+                  onClick={() => {
+                    if (!isDateSelected) return;
+
+                    setTimePickerField({
+                      field: "OutDoorTime",
+                      value: outdoorFormData.OutDoorTime || "",
+                    });
+
+                    setIsTimePickerOpen(true);
+                  }}
+                  rightIcon={<Clock className={`h-8 w-8 ${!isDateSelected ? 'opacity-50' : ''}`} />}
                 />
-              </div>
-              <div>
-                <MultiFilePicker
-                  label="Upload visiting card"
-                  placeholder="Select files"
-                  value={visitingCardFiles}
-                  onChange={setVisitingCardFiles}
-                  availableFilesURL={visitingCardURL ?? ""}
-                  allowedTypes={["image/jpeg", "image/png", "application/pdf"]}
-                  maxFiles={2}
-                  onRemoveExisting={(url) => {
-                    setRemovedVisitingCardUrls((prev) => [...prev, url]);
+
+                <TimePickerCustomize
+                  isOpen={isTimePickerOpen}
+                  title={"Select Appointment Time"}
+                  value={
+                    timePickerField?.value && timePickerField.value.length >= 16 ? timePickerField.value.substring(11, 16) : "00:00"
+                  }
+                  onClose={() => {
+                    setIsTimePickerOpen(false);
+                    setTimePickerField(null);
+                  }}
+                  onConfirm={(time) => {
+
+                    if (timePickerField) {
+
+                      const existingDate = outdoorFormData.OutDoorTime ? outdoorFormData.OutDoorTime.substring(0, 10) : '';
+                      const updatedDateTime = `${existingDate}T${time}:00`;
+                      handleFieldChange(timePickerField.field, updatedDateTime);
+                    }
+
+                    setIsTimePickerOpen(false);
+                    setTimePickerField(null);
                   }}
                 />
               </div>
+
             </div>
 
-            <div className="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <TextArea
-                  label="Company Address"
-                  required
-                  placeholder="Enter Company Address"
-                  value={outdoorFormData.CompanyAddress}
-                  disabled={!!outdoorFormData.Conclusion}
-                  onChange={(e) => handleFieldChange("CompanyAddress", e.target.value)}
-                  error={errors.CompanyAddress}
-                />
-              </div>
+            <div className="grid grid-cols-1 md:grid-cols-1 lg:grid-cols-1 gap-6">
+              <MultiSelectPagination
+                label="Accompanied By"
+                required
+                dataFetchCallBack={fetchEmployeeMasterDropdown}
+                selectedValues={accompaniedDropdown.selectedValues}
+                options={accompaniedDropdown.initialOptions}
+                onChange={(values) => {
+                  const { idsString } = accompaniedDropdown.handleChange(values);
+                  setSelectedAccompaniedValues(idsString || null);
+                  handleFieldChange("AccompaniedById", idsString);
+                  if (errors.AccompaniedById) {
+                    setErrors((prev) => ({ ...prev, AccompaniedById: '' }));
+                  }
+                }}
+                error={errors.AccompaniedById}
+              />
+            </div>
+
+            <h3 className="text-lg font-semibold text-gray-900 border-b border-gray-500 pb-2">Company Details</h3>
+
+            <div>
+              <Input
+                label="Company Name"
+                required
+                size="md"
+                placeholder="Enter Company Name"
+                value={outdoorFormData.CompanyName}
+                onChange={(e) => handleFieldChange('CompanyName', e.target.value)}
+                error={errors.CompanyName}
+                disabled={!!outdoorFormData.Conclusion}
+              />
+            </div>
+
+            <div>
+              <TextArea
+                label="Company Address"
+                required
+                placeholder="Enter Company Address"
+                value={outdoorFormData.CompanyAddress}
+                disabled={!!outdoorFormData.Conclusion}
+                onChange={(e) => handleFieldChange("CompanyAddress", e.target.value)}
+                error={errors.CompanyAddress}
+              />
+            </div>
+
+            <div>
+              <MultiFilePicker
+                label="Visiting card"
+                placeholder="Select files"
+                value={visitingCardFiles}
+                onChange={setVisitingCardFiles}
+                availableFilesURL={visitingCardURL ?? ""}
+                allowedTypes={["image/jpeg", "image/png", "application/pdf"]}
+                maxFiles={2}
+                onRemoveExisting={(url) => {
+                  setRemovedVisitingCardUrls((prev) => [...prev, url]);
+                }}
+              />
+            </div>
+
+            <h3 className="text-lg font-semibold text-gray-900 border-b border-gray-500 pb-2">Visit Purpose & Conclusion</h3>
+
+            <div className="lg:col-span-2 grid grid-cols-1 md:grid-cols-1 gap-6">
 
               <div>
                 <TextArea
@@ -497,10 +529,62 @@ export const AddUpdateOutDoorPage: React.FC = () => {
               </div>
             </div>
 
+            <div className="bg-[#135BEC38] rounded-lg inline-block py-1 px-2"
+              onClick={() => handleOpenConclusionModal}
+            >
+
+              <div className="flex items-center gap-1">
+                <Info className="h-3 w-3" />
+
+                <p className="text-[#135BEC] text-sm"
+                >
+                  Terms & Conditions For Outdoor
+                </p>
+              </div>
+
+            </div>
 
           </div>
         </form>
       </div>
+
+      <Modal
+        isOpen={conclusionModalOpen}
+        onClose={handleCloseConclusionModal}
+        title={
+          selectedOutdoorItem?.Conclusion
+            ? isConclusionEditMode
+              ? "Edit Conclusion"
+              : "View Conclusion"
+            : "Add Conclusion"
+        }
+        size="md"
+        onSubmit={handleConclusionSubmit}
+        saveText={
+          selectedOutdoorItem?.Conclusion && !isConclusionEditMode
+            ? "Edit"
+            : selectedOutdoorItem?.Conclusion
+              ? "Save"
+              : "Add"
+        }
+        loading={isLoading}
+      >
+        <div className='-mt-2'>
+          <TextArea
+
+            label="Conclusion"
+            value={conclusionText}
+            onChange={(e) => setConclusionText(e.target.value)}
+            placeholder="Enter conclusion about the outdoor visit"
+            rows={6}
+            autoResize
+            disabled={selectedOutdoorItem?.Conclusion ? !isConclusionEditMode : false}
+          />
+        </div>
+
+      </Modal>
+
+
 
       <BottomActionBar
         cancelText="Cancel"
@@ -515,3 +599,4 @@ export const AddUpdateOutDoorPage: React.FC = () => {
     </div>
   );
 };
+export default AddUpdateOutDoorPage;

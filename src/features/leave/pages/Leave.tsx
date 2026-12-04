@@ -5,6 +5,7 @@ import { runApiWithLoader } from '@/core/utils';
 import * as E from 'fp-ts/Either';
 import { useToast } from '@/core/hooks/useToast';
 import type {
+  AddUpdateLeaveRequest,
   FilterWithPaginationLeaveRequest,
   LeaveData,
 } from '@/features/leave/models/LeaveModel';
@@ -28,6 +29,27 @@ import { useLeaveListState } from '@/features/leave/context/LeaveListStateContex
 import { DeleteDialog } from '@/ui/components/forms/DeleteDialog';
 import DatePickerInput from '@/ui/components/forms/Datepicker';
 import { getSortByParam } from '@/core/constants/sortingColumnDetails';
+import { DataTableWithOutBorder } from '@/ui/components/DataTable/DataTableWithoutBorder';
+import LeaveCategories from '../utils/LeaveCategories';
+import { fetchLeaveConfiguredDropdown } from '../utils/LeaveConfiguredDropdown';
+import { createDropdownInitialValue } from '@/core/utils/createDropdownInitialValue';
+import { SingleSelectDropdownWithPagination } from '@/ui/components/DropDown/SingleSelectDropdownWithPagination';
+import { TextArea } from '@/ui/components/forms/Textarea';
+import { MultiFilePicker } from '@/ui/components/ImagePicker/MultiFilePicker';
+import Tabs from '@/ui/components/Tab/Tab';
+
+const initialFormState = (): AddUpdateLeaveRequest => ({
+  LeaveId: 0,
+  Uniquekey: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
+  LeaveTypeMasterId: 0,
+  StartDate: null,
+  EndDate: null,
+  StartDateLeaveDuration: '',
+  EndDateLeaveDuration: '',
+  Reason: '',
+  LeaveDocumentFiles: [],
+  RemoveLeaveURL: '',
+});
 
 export const Leave: React.FC = () => {
   //#region STATE
@@ -51,6 +73,21 @@ export const Leave: React.FC = () => {
   const [deleteLeaveData, setDeleteLeaveData] = useState<LeaveData | null>(null)
 
   const { canAction, canExport } = useMenuPermissions()
+  const [isAddUpdateLeaveModalOpen, setIsAddUpdateLeaveModalOpen] = useState(false);
+  const [formData, setFormData] = useState<AddUpdateLeaveRequest>(() => initialFormState());
+  const [dropdownLabels, setDropdownLabels] = useState<{ leaveTypeName?: string }>({});
+  const [errors, setErrors] = useState<{ [k: string]: string }>({});
+  const [leaveDocumentFiles, setLeaveDocumentFiles] = useState<(File | string)[]>([]);
+  const [removedLeaveUrls, setRemovedLeaveUrls] = useState<string[]>([]);
+  const [leaveDocumentURL, setLeaveDocumentURL] = useState<string>("");
+
+  const DurationType = [
+    { id: "Full Day", label: "Full Day" },
+    { id: "Multiple Days", label: "Multiple Days" },
+    { id: "Half Day", label: "Half Day" },
+  ];
+
+  const [duration, setDuration] = useState<"Full Day" | "Multiple Days" | "Half Day">("Full Day")
 
   //#endregion
 
@@ -82,9 +119,8 @@ export const Leave: React.FC = () => {
       {
         key: 'LeaveType',
         label: 'Leave Type',
-        width: '25',
-        sortable: true,
-        fixed: 'left',
+        width: '20',
+        sortable: false,
         align: 'left',
         render: (value, row) => (
           <div className="flex items-center justify-start">
@@ -99,40 +135,24 @@ export const Leave: React.FC = () => {
       },
       {
         key: 'StartDate',
-        label: 'Start Date',
-        width: '18',
-        sortable: true,
+        label: 'Date Range',
+        width: '15',
+        sortable: false,
         align: 'center',
-        render: (value) => (
-          <div className="flex items-center justify-center">
-            {value ? formatDate_dd_MonthName_yy(value as string) : '-'}
-          </div>
-        )
-      },
-      {
-        key: 'EndDate',
-        label: 'End Date',
-        width: '18',
-        sortable: true,
-        align: 'center',
-        render: (value) => (
-          <div className="flex items-center justify-center">
-            {value ? formatDate_dd_MonthName_yy(value as string) : '-'}
-          </div>
-        )
+        render: (value, row) => formatDate_dd_MonthName_yy(value) + ' - ' + formatDate_dd_MonthName_yy(row.EndDate) || '-'
       },
       {
         key: 'NoOfDays',
-        label: 'No Of Days',
-        width: '10',
+        label: 'Duration',
+        width: '15',
         sortable: false,
         align: 'center',
         render: (value) => value || '-'
       },
       {
         key: 'Reason',
-        label: 'Reason',
-        width: '35',
+        label: 'Reason / Notes',
+        width: '15',
         sortable: false,
         align: 'left',
         render: (value) => (
@@ -144,10 +164,17 @@ export const Leave: React.FC = () => {
         )
       },
       {
+        key: 'Status',
+        label: 'Status',
+        width: '15',
+        sortable: false,
+        align: 'center',
+        render: (value) => value || '-'
+      },
+      {
         key: 'actions',
         label: 'Actions',
         width: '12',
-        fixed: 'right',
         align: 'center',
         render: (_value, row) => (
           canAction ? (
@@ -435,48 +462,48 @@ export const Leave: React.FC = () => {
   };
   //#endregion
 
-  //#region CUSTOMIZE COLUMNS
+  // //#region CUSTOMIZE COLUMNS
 
-  const requiredLeaveColumnKeys: string[] = ['LeaveType', 'actions'];
+  // const requiredLeaveColumnKeys: string[] = ['LeaveType', 'actions'];
 
-  const [selectedLeaveColumnKeys, setSelectedLeaveColumnKeys] = useState<string[]>([]);
+  // const [selectedLeaveColumnKeys, setSelectedLeaveColumnKeys] = useState<string[]>([]);
 
-  useEffect(() => {
+  // useEffect(() => {
 
-    if (leaveColumns.length === 0) return;
+  //   if (leaveColumns.length === 0) return;
 
-    try {
-      const saved = LocalStorageHelper.getLeaveTableColumns();
-      if (saved) {
-        const parsed: string[] = JSON.parse(saved);
-        const filtered = parsed.filter(k =>
-          leaveColumns.some(col => col.key === k)
-        );
-        const final = Array.from(
-          new Set([
-            ...filtered,
-            ...requiredLeaveColumnKeys,
-          ])
-        );
-        setSelectedLeaveColumnKeys(final);
-        return;
-      }
-    } catch { }
+  //   try {
+  //     const saved = LocalStorageHelper.getLeaveTableColumns();
+  //     if (saved) {
+  //       const parsed: string[] = JSON.parse(saved);
+  //       const filtered = parsed.filter(k =>
+  //         leaveColumns.some(col => col.key === k)
+  //       );
+  //       const final = Array.from(
+  //         new Set([
+  //           ...filtered,
+  //           ...requiredLeaveColumnKeys,
+  //         ])
+  //       );
+  //       setSelectedLeaveColumnKeys(final);
+  //       return;
+  //     }
+  //   } catch { }
 
-    const allKeys = leaveColumns.map(c => c.key);
-    const final = Array.from(
-      new Set([...allKeys, ...requiredLeaveColumnKeys])
-    );
-    setSelectedLeaveColumnKeys(final);
-  }, [leaveColumns]);
+  //   const allKeys = leaveColumns.map(c => c.key);
+  //   const final = Array.from(
+  //     new Set([...allKeys, ...requiredLeaveColumnKeys])
+  //   );
+  //   setSelectedLeaveColumnKeys(final);
+  // }, [leaveColumns]);
 
-  const visibleLeaveColumns = useMemo(
-    () => leaveColumns.filter(col =>
-      selectedLeaveColumnKeys.includes(col.key)
-    ),
-    [leaveColumns, selectedLeaveColumnKeys]
-  );
-  //#endregion
+  // const visibleLeaveColumns = useMemo(
+  //   () => leaveColumns.filter(col =>
+  //     selectedLeaveColumnKeys.includes(col.key)
+  //   ),
+  //   [leaveColumns, selectedLeaveColumnKeys]
+  // );
+  // //#endregion
 
   //#region FILTER HELPERS
   const applyFilters = () => {
@@ -499,12 +526,141 @@ export const Leave: React.FC = () => {
 
   //#region ADD LEAVE THEN NAVIGATE
   const handleAddLeaveModal = () => {
-    navigate('/leave/add');
+    setIsAddUpdateLeaveModalOpen(true);
   };
   //#endregion
 
-  return (
+  const handleFieldChange = (field: keyof AddUpdateLeaveRequest, value: any) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
 
+    if (errors[field]) {
+      setErrors((prev) => ({ ...prev, [field]: "" }));
+    }
+  };
+
+
+  const validateLeaveForm = (): {
+    isValid: boolean;
+    errors: { [key: string]: string };
+
+  } => {
+
+    const newErrors: { [k: string]: string } = {};
+    if (!formData.LeaveTypeMasterId) newErrors.LeaveTypeMasterId = 'Leave Type is required';
+    const finalStart = formData.StartDate;
+    const finalEnd = formData.EndDate;
+    if (!finalStart) newErrors.StartDate = 'Start Date is required';
+    if (!finalEnd) newErrors.EndDate = 'End Date is required';
+    if (!formData.StartDateLeaveDuration) newErrors.StartDateLeaveDuration = 'Start duration required';
+    if (!formData.Reason || formData.Reason.trim() === '') newErrors.Reason = 'Reason is required';
+    if (formData.StartDate === formData.EndDate && formData.StartDateLeaveDuration === 'HalfSecond' && formData.EndDateLeaveDuration === 'HalfFirst') newErrors.EndDateLeaveDuration = 'Invalid half-day combination';
+
+    return {
+      isValid: Object.keys(newErrors).length === 0,
+      errors: newErrors
+    };
+  };
+
+  const buildLeaveFormData = (): FormData => {
+    const form = new FormData();
+    form.append('LeaveId', String(formData.LeaveId ?? 0));
+    form.append('Uniquekey', formData.Uniquekey ?? '');
+    form.append('LeaveTypeMasterId', String(formData.LeaveTypeMasterId ?? 0));
+    form.append('StartDate', formData.StartDate ?? '');
+    form.append('EndDate', formData.EndDate ?? '');
+    form.append('StartDateLeaveDuration', formData.StartDateLeaveDuration ?? '');
+    form.append('EndDateLeaveDuration', formData.EndDateLeaveDuration ?? '');
+    form.append('Reason', formData.Reason ?? '');
+
+    leaveDocumentFiles.forEach((file) => {
+      if (file instanceof File) {
+        form.append('LeaveDocumentURL', file);
+      }
+    });
+
+    const existingUrls = leaveDocumentFiles
+      .filter((file): file is string => typeof file === 'string' && file.trim().length > 0)
+      .join(',');
+
+    if (existingUrls) {
+      form.append('LeaveDocumentURL', existingUrls);
+    }
+
+    form.append('RemoveLeaveURL', removedLeaveUrls.join(','));
+
+    return form;
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    setErrors({});
+
+    const validation = validateLeaveForm();
+
+    if (!validation.isValid) {
+      setErrors(validation.errors);
+      return;
+    }
+
+    await runApiWithLoader(
+      setIsLoading,
+      setLoadingMessage,
+      async () => {
+
+        const payload = buildLeaveFormData();
+
+        const response = await LeaveService.apiCallAddUpdateLeave(payload);
+
+        if (E.isRight(response)) {
+
+          setIsAddUpdateLeaveModalOpen(false);
+
+          const isAdd = formData.LeaveId === 0;
+
+          if (isAdd) {
+
+            const newRecord = response.right.Data?.[0] as LeaveData;
+            setLeaveList(prevData => [newRecord, ...prevData]);
+
+            setPagination({
+              currentPage: pagination.currentPage,
+              totalRecords: pagination.totalRecords + 1,
+              totalPages: Math.ceil((pagination.totalRecords + 1) / pagination.pageSize)
+            });
+            addToast({ type: 'success', title: response.right.SuccessMessage[0] })
+
+          }
+          else {
+            const updatedRecord = response.right.Data[0] as LeaveData;
+
+            setLeaveList(prevData =>
+              prevData.map(item =>
+                item.LeaveId === formData.LeaveId
+                  ? updatedRecord
+                  : item
+              )
+            )
+            addToast({ type: 'success', title: response.right.SuccessMessage[0] })
+          }
+          setFormData(initialFormState())
+        } else {
+
+          addToast({ type: "error", title: response.left?.message });
+        }
+
+        return response;
+      },
+      undefined,
+      (error: any) => {
+        addToast({ type: 'error', title: error.message })
+      },
+      undefined,
+      ' Leave Added Successfully'
+    )
+  }
+
+  return (
     <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-5">
       <Loader loading={isLoading} title={loadingMessage}>  <div></div> </Loader>
 
@@ -540,19 +696,90 @@ export const Leave: React.FC = () => {
         exportLoading={isLoading}
       />
 
-      <DataTable
-        data={leaveListForTable}
-        columns={visibleLeaveColumns}
-        pagination={leavePaginationInfo}
-        emptyMessage="No leave found"
-        fixedHeight={true}
-        recordsPerPage={20}
-        className="flex-1"
-        sortInfo={sortInfo}
-        onSort={handleSortColumn}
+      <div className="bg-white rounded-lg border border-gray-100  space-y-4 p-4 h-[220px] " style={{ boxShadow: "0px 1px 2px rgba(0,0,0,0.05)" }}>
+        <DataTableWithOutBorder
+          data={leaveListForTable}
+          columns={leaveColumns}
+          emptyMessage="No leave found"
+          fixedHeight={true}
+          recordsPerPage={20}
+          className="flex-1"
+          sortInfo={sortInfo}
+          onSort={handleSortColumn}
+        />
+      </div>
+
+      <div className="bg-[#16275E] rounded-xl border border-gray-100  space-y-4 p-4 mt-4 ">
+
+        <div className="flex justify-between">
+          <h4 className="text-white text-md">
+            Leave Balance . {leaveList[0]?.StartDate && leaveList[0]?.EndDate ? formatDate_dd_MonthName_yy(leaveList[0]?.StartDate) + ' - ' + formatDate_dd_MonthName_yy(leaveList[0]?.EndDate) : ''}
+          </h4>
+
+          <p className="text-white text-md">
+            {leaveList[0]?.LeaveType} <span className="text-white text-xs">Days Available</span>
+          </p>
+        </div>
+
+        <div className="border-t border-gray-50"></div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 pt-3">
+
+          <div className="bg-[#FFFFFF0D] rounded-2xl shadow-sm p-5" >
+
+            <div className="flex justify-between">
+              <span className="text-white text-md">
+                Total Granted
+              </span>
+
+              <p className="text-white text-md">
+                {leaveList[0]?.LeaveTypeCode || 0} days
+              </p>
+            </div>
+
+          </div>
+
+          <div className="bg-[#FFFFFF0D] rounded-2xl shadow-sm p-5" >
+
+            <div className="flex justify-between">
+              <span className="text-white text-md">
+                Consumed
+              </span>
+
+              <p className="text-white text-md">
+                {leaveList[0]?.LeaveTypeCode || 0} days
+              </p>
+            </div>
+
+          </div>
+
+          <div className="bg-[#FFFFFF0D] rounded-2xl shadow-sm p-5" >
+
+            <div className="flex justify-between">
+              <span className="text-white text-md">
+                Upcoming Planned
+              </span>
+
+              <p className="text-white text-md">
+                {leaveList[0]?.LeaveTypeCode || 0} days
+              </p>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <h3 className='text-gray-400 font-semibold pt-4'>
+        Leave Categories
+      </h3>
+
+      <LeaveCategories
+        leaveData={leaveList[0]?.LeaveBalanceData || []}
       />
 
-      <CustomizeColumnsModal
+      {/* <CustomizeColumnsModal
         isOpen={isShowCustomizeLeaveColumnsModal}
         onClose={() => setIsShowCustomizeLeaveColumnsModal(false)}
         onApply={(keys) => {
@@ -569,7 +796,7 @@ export const Leave: React.FC = () => {
         selectedKeys={selectedLeaveColumnKeys}
         requiredKeys={requiredLeaveColumnKeys}
         title="Customize Table Columns"
-      />
+      /> */}
 
       <Modal
         isOpen={showFilterPopup}
@@ -616,6 +843,138 @@ export const Leave: React.FC = () => {
 
           </div>
         </div>
+      </Modal>
+
+      <Modal
+        isOpen={isAddUpdateLeaveModalOpen}
+        onClose={() => setIsAddUpdateLeaveModalOpen(false)}
+        saveText="Apply "
+        cancelText="Clear"
+        onCancel={() => setIsAddUpdateLeaveModalOpen(false)}
+        onSubmit={handleSave}
+        title="Apply For Leave"
+      >
+        <div className="space-y-4">
+
+          <div className="grid grid-cols-1 md:grid-cols-1 gap-4">
+            <SingleSelectDropdownWithPagination
+              label="Leave Type"
+              title="Select Leave Type"
+              size="md"
+              required
+              dataFetchCallBack={async (pageNumber: number, params?: { value?: string }) =>
+                fetchLeaveConfiguredDropdown(pageNumber, params)
+              }
+              onSelected={(item) => {
+                setFormData((prev) => ({ ...prev, LeaveTypeMasterId: Number(item?.value) }));
+                setDropdownLabels((prev) => ({ ...prev, leaveTypeName: item?.label }));
+              }}
+              initialValue={createDropdownInitialValue(
+                formData.LeaveTypeMasterId ? String(formData.LeaveTypeMasterId) : null,
+                dropdownLabels.leaveTypeName,
+              )}
+              error={errors.LeaveTypeMasterId}
+            />
+          </div>
+
+          <p className="text-sm font-medium text-gray-500 text-montserrat">Duration</p>
+          <Tabs
+            tabs={DurationType}
+            defaultActive={duration}
+            islarge={true}
+            istoggleTab={true}
+            onTabChange={(tab) => {
+              setDuration(tab.id as any);
+              if (tab.id !== "Full Day") {
+              }
+            }}
+          />
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+            <div>
+              <DatePickerInput
+                label="Start Date"
+                value={formatDate_dd_mm_yyyy(formData.StartDate)}
+                onChange={(val) => handleFieldChange('StartDate', convert_dd_mm_yyyy_To_Yyyy_mm_dd(val))}
+                required
+                error={errors.StartDate}
+              />
+            </div>
+
+            <div>
+              <DatePickerInput
+                label="End Date"
+                value={formatDate_dd_mm_yyyy(formData.EndDate)}
+                onChange={(val) => handleFieldChange('EndDate', convert_dd_mm_yyyy_To_Yyyy_mm_dd(val))}
+                required
+                error={errors.EndDate}
+              />
+            </div>
+          </div>
+
+          <div className="bg-[#DCE1FF66] rounded-lg shadow-sm p-5" >
+
+            <div className="flex justify-between">
+              <span className="text-sm font-medium text-gray-500 text-montserrat">
+                Total Requested
+              </span>
+
+              <p className="text-sm font-medium text-gray-500 text-montserrat">
+                {formData.Reason}Days
+              </p>
+            </div>
+
+            <div className="border-t border-gray-400 mt-2 mb-2"></div>
+
+            <div className="flex justify-between">
+              <span className="text-sm font-medium text-gray-500 text-montserrat">
+                Remaining after request:
+              </span>
+
+              <p className="text-sm font-medium text-gray-500 text-montserrat">
+                {formData.Reason}Days
+              </p>
+
+            </div>
+
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-1 gap-4">
+            <div>
+              <MultiFilePicker
+                label="Leave Documents"
+                placeholder="Select files"
+                value={leaveDocumentFiles}
+                onChange={setLeaveDocumentFiles}
+                availableFilesURL={leaveDocumentURL ?? ""}
+                allowedTypes={["image/jpeg", "image/png", "application/pdf"]}
+                maxFiles={5}
+                onRemoveExisting={(url) => {
+                  setRemovedLeaveUrls((prev) => [...prev, url]);
+                }}
+              />
+            </div>
+
+            <div>
+              <TextArea
+                label="Reason"
+                required
+                value={formData.Reason || ''}
+                onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
+                  setFormData((prev) => ({ ...prev, Reason: e.target.value }))
+                }
+                error={errors.Reason}
+                placeholder="Enter reason"
+                rows={3}
+              />
+            </div>
+
+
+          </div>
+
+        </div>
+
       </Modal>
 
       <DeleteDialog

@@ -12,7 +12,6 @@ import type {
     AddUpdateConclusionRequest,
     OutDoorConclusionResponse
 } from '@/features/outdoor/models/OutDoorModel'
-
 export abstract class OutDoorDatasource {
     abstract pullOutDoor(params: FilterWithPaginationOutDoor, signal?: AbortSignal): Promise<OutDoorDataListResponse>;
     abstract addUpdateOutDoor(data: FormData): Promise<OutDoorSaveResponse>;
@@ -20,12 +19,10 @@ export abstract class OutDoorDatasource {
     abstract punchIn(params: PunchInOutRequest): Promise<OutDoorPunchInOutResponse>;
     abstract addUpdateConclusion(params: AddUpdateConclusionRequest): Promise<OutDoorConclusionResponse>;
 }
-
 export class OutDoorDataSourceImpl implements OutDoorDatasource {
     private get k3hHttpClient() {
         return baseClient
     }
-
 
     async pullOutDoor(params: FilterWithPaginationOutDoor, signal?: AbortSignal): Promise<OutDoorDataListResponse> {
         try {
@@ -35,6 +32,7 @@ export class OutDoorDataSourceImpl implements OutDoorDatasource {
             })
 
             if (params.OutdoorId) queryParams.append('OutdoorId', params.OutdoorId.toString());
+            if (params.OutdoorCode) queryParams.append('OutdoorCode', params.OutdoorCode);
             if (params.StartDate) queryParams.append("StartDate", params.StartDate.trim());
             if (params.EndDate) queryParams.append("EndDate", params.EndDate.trim());
             if (params.CompanyName?.trim()) queryParams.append('CompanyName', params.CompanyName.trim());
@@ -46,25 +44,23 @@ export class OutDoorDataSourceImpl implements OutDoorDatasource {
             if (params.CanApprove !== undefined) queryParams.append('CanApprove', params.CanApprove.toString())
             if (params.ExportType) queryParams.append('ExportType', params.ExportType);
 
-            const response = await this.k3hHttpClient.getRequestWithAuthentication(`${OutDoorApi.PULL}?${queryParams.toString()}`, { signal })
+            const response = await this.k3hHttpClient.getRequestWithAuthentication(`${OutDoorApi.PULL}?${queryParams.toString()}`, { signal });
+
             return response;
         } catch (error: any) {
 
             console.error('Error: Pull OUTDOOR:', error);
 
-           if (error instanceof TokenExpiredException) {
+            if (error instanceof TokenExpiredException) {
 
-               return await this.pullOutDoor(params);
+                return await this.pullOutDoor(params);
             }
-
             throw error
         }
     }
 
     async addUpdateOutDoor(payload: FormData): Promise<OutDoorSaveResponse> {
-
         try {
-
             const response = await this.k3hHttpClient.multipartRequestWithAuthentication(
                 OutDoorApi.ADD_UPDATE,
                 payload
@@ -77,7 +73,7 @@ export class OutDoorDataSourceImpl implements OutDoorDatasource {
 
             if (error instanceof TokenExpiredException) {
 
-              return await this.addUpdateOutDoor(payload);
+                return await this.addUpdateOutDoor(payload);
             }
             throw error
         }
@@ -85,51 +81,44 @@ export class OutDoorDataSourceImpl implements OutDoorDatasource {
 
     async deleteOutDoor(params: DeleteOutDoorRequest): Promise<OutDoorDeleteResponse> {
         try {
-
             const response = await this.k3hHttpClient.postRequestWithAuthentication(
                 OutDoorApi.DELETE,
                 params
             )
-
             return response
 
         } catch (error) {
 
             console.error('ERRPR : DELETE OUTDOOR:', error)
 
-           if (error instanceof TokenExpiredException) {
-               return await this.deleteOutDoor(params);
+            if (error instanceof TokenExpiredException) {
+                return await this.deleteOutDoor(params);
             }
-
             throw error
         }
     }
 
     async punchIn(params: PunchInOutRequest): Promise<OutDoorPunchInOutResponse> {
-
         try {
 
             const response = await this.k3hHttpClient.postRequestWithAuthentication(
                 OutDoorApi.PUNCH_IN,
                 params
             )
-
             return response
         } catch (error) {
 
             console.error('Error: PUNCH IN OUTDOOR:', error)
 
             if (error instanceof TokenExpiredException) {
-               return await this.punchIn(params);
+                return await this.punchIn(params);
             }
             throw error
         }
     }
 
     async addUpdateConclusion(params: AddUpdateConclusionRequest): Promise<OutDoorConclusionResponse> {
-
         try {
-
             const response = await this.k3hHttpClient.postRequestWithAuthentication(
                 OutDoorApi.ADD_UPDATE_CONCLUSION,
                 params
@@ -141,11 +130,9 @@ export class OutDoorDataSourceImpl implements OutDoorDatasource {
             console.error('Error: Add Update CONCLUSION:', error)
 
             if (error instanceof TokenExpiredException) {
-               return await this.addUpdateConclusion(params);
+                return await this.addUpdateConclusion(params);
             }
             throw error
         }
     }
-
-
 }

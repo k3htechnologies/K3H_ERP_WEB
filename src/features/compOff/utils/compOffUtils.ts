@@ -1,4 +1,4 @@
-import type { AddUpdateCompOff } from '@/features/compOff/models/compOff';
+import type { AddUpdateCompOff } from '@/features/compOff/models/compOffModel';
 import { INITIAL_FORM_STATE } from '@/features/compOff/constants/compOffConstants';
 
 export const resetFormData = (): AddUpdateCompOff => ({

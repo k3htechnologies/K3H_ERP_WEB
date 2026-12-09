@@ -1,4 +1,4 @@
-import type { AddUpdateCompOff } from '@/features/compOff/models/compOff';
+import type { AddUpdateCompOff } from '@/features/compOff/models/compOffModel';
 import type { TableColumn } from '@/ui/components/DataTable/DataTable';
 import TooltipText from '@/ui/components/Tooltip/TooltipText';
 import { formatDate_dd_mm_yyyy } from '@/core/utils/dateFormat';

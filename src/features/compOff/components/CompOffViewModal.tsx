@@ -6,7 +6,7 @@ import {
     formatDate_dd_MonthName_yy_hh_mm,
     formatDate_dd_mm_yyyy,
 } from '@/core/utils/dateFormat';
-import type { CompOffData } from '@/features/compOff/models/compOff';
+import type { CompOffData } from '@/features/compOff/models/compOffModel';
 
 interface CompOffViewModalProps {
     isOpen: boolean;

@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { DataTable, type PaginationInfo, type SortInfo, type TableColumn } from '@/ui/components/DataTable/DataTable';
 import { Trash2 } from 'lucide-react';
 import { Button } from '@/ui/components/forms';
-import type { CompOffData } from '@/features/compOff/models/compOff';
+import type { CompOffData } from '@/features/compOff/models/compOffModel';
 
 interface CompOffTableProps {
     data: CompOffData[];
@@ -27,7 +27,7 @@ export const CompOffTable: React.FC<CompOffTableProps> = ({
 }) => {
     const tableColumns = useMemo<TableColumn[]>(() => {
         // Ensure onDelete is defined
-        const handleDelete = onDelete || (() => {});
+        const handleDelete = onDelete || (() => { });
         const hasCanAction = Boolean(canAction);
 
         const mappedColumns = columns.map(col => {

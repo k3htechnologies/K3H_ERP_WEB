@@ -7,6 +7,8 @@ export interface FilterWithPaginationOutDoor {
   StartDate?: string | null
   EndDate?: string | null
   CompanyName?: string
+  OutdoorCode?: string
+  DepartmentName?: string
   Status?: string
   EmployeeId?: number
   EmployeeName?: string
@@ -24,6 +26,8 @@ export interface OutDoorMasterData {
   OutDoorTime: string;
   AccompaniedById: string;
   AccompaniedByName: string;
+  AccompaniedByDepartmentName: string;
+  AccompaniedByMobileNumber: string;
   DepartmentId: number;
   DepartmentName: string;
   CompanyName: string;

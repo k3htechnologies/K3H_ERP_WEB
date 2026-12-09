@@ -10,7 +10,7 @@ import type {
     CompOffDeleteResponse,
     CompOffDatesResponse,
     PullCompOffDatesRequest,
-} from '@/features/compOff/models/compOff'
+} from '@/features/compOff/models/compOffModel'
 
 export abstract class CompOffDatasource {
 

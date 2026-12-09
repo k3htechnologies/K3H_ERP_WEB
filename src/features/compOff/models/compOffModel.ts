@@ -6,6 +6,7 @@ export interface CompOffData {
   CompOffDate: string;
   WorkingDate: string;
   Reason: string;
+  Status: string
   IsReport?: boolean;
   CreatedById: number | 0;
   CreatedBy: string | "";
@@ -54,7 +55,7 @@ export interface PullCompOffDatesRequest {
 }
 
 export interface CompOffDateItem {
-  AttendanceDate: string; // ISO format: "2026-01-06T00:00:00"
+  AttendanceDate: string;
 }
 
 export type CompOffListResponse = ApiResponse<CompOffData[]>;

@@ -8,7 +8,7 @@ import type {
     CompOffDeleteResponse,
     CompOffDatesResponse,
     PullCompOffDatesRequest,
-} from '@/features/compOff/models/compOff';
+} from '@/features/compOff/models/compOffModel';
 
 import * as E from 'fp-ts/Either';
 import { CompOffDatasourceImpl } from '../datasources/CompOffDatasources';

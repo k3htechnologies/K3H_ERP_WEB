@@ -1,4 +1,5 @@
 export const OutDoorApi = {
+
     PULL: '/Outdoor/PullOutdoor',
     ADD_UPDATE: '/Outdoor/AddUpdateOutdoor',
     DELETE: '/Outdoor/DeleteOutdoor',

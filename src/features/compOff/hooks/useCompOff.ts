@@ -9,7 +9,7 @@ import type {
     FilterWithPaginationCompOff,
     AddUpdateCompOff,
     DeleteCompOffRequest,
-} from '@/features/compOff/models/compOff';
+} from '@/features/compOff/models/compOffModel';
 import { compOffService } from '@/features/compOff/services/CompOffServices';
 import { useMenuPermissions } from '@/features/menu/hooks/useMenuPermissions';
 import { LocalStorageHelper } from '@/core/utils/localStorageHelper';

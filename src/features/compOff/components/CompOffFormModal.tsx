@@ -7,7 +7,7 @@ import {
     formatDate_dd_mm_yyyy,
     convert_yy_mm_dd_tt_mm_To_Yyyy_mm_dd,
 } from '@/core/utils/dateFormat';
-import type { AddUpdateCompOff, PullCompOffDatesRequest } from '@/features/compOff/models/compOff';
+import type { AddUpdateCompOff, PullCompOffDatesRequest } from '@/features/compOff/models/compOffModel';
 import { compOffService } from '@/features/compOff/services/CompOffServices';
 import { LocalStorageHelper } from '@/core/utils/localStorageHelper';
 import * as E from 'fp-ts/Either';

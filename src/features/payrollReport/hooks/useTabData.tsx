@@ -15,7 +15,7 @@ import { LeaveService } from "@/features/leave/services/LeaveService";
 import { outDoorService } from "@/features/outdoor/services/OutDoorDataService";
 import type { EmployeeResignationData, FilterWithPaginationEmployeeResignationRequest } from "@/features/resignation/models/EmployeeResignationModel";
 import type { AttendanceData, AttendanceRegularizationData, FilterWithPaginationAttendanceRequest, FilterWithPaginationAttendanceRegularizationRequest } from "@/features/attendanceCalendar/models/AttendanceModel";
-import type { CompOffData, FilterWithPaginationCompOff } from "@/features/compOff/models/compOff";
+import type { CompOffData, FilterWithPaginationCompOff } from "@/features/compOff/models/compOffModel";
 import type { LeaveData, FilterWithPaginationLeaveRequest } from "@/features/leave/models/LeaveModel";
 import type { OutDoorMasterData, FilterWithPaginationOutDoor } from "@/features/outdoor/models/OutDoorModel";
 import { type SubTabId, type TabId, EXPORT_LABELS, getDefaultFilters } from "../constants/tabConfig";

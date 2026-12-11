@@ -98,7 +98,6 @@ import Bank from '@/features/projectMaster/pages/Bank';
 import Employee from '@/features/projectMaster/pages/Employee';
 import EmployeeDocument from '@/features/employeeMaster/pages/EmployeeDocument';
 import AttendanceCalendar from '@/features/attendanceCalendar/pages/AttendanceCalendar';
-import CompOff from '@/features/compOff/pages/compoff';
 import LeaveCreditConfiguration from '@/features/leaveCreditConfiguration/pages/LeaveCreditConfiguration';
 import AddUpdateLeaveCreditConfiguration from '@/features/leaveCreditConfiguration/pages/AddUpdateLeaveCreditConfiguration';
 import ViewLeaveCreditConfiguration from '@/features/leaveCreditConfiguration/pages/ViewLeaveCreditConfiguration';
@@ -258,6 +257,7 @@ import AddUpdatePreSaleEnquiry from '@/features/preSaleEnquiry/pages/AddUpdatePr
 import ModuleApprovalReport from '@/features/moduleApprovalReport/pages/ModuleApprovalReport';
 import { ModuleApprovalReportListStateProvider } from '@/features/moduleApprovalReport/context/ModuleApprovalReportListStateContext';
 import ViewModuleApprovalReport from '@/features/moduleApprovalReport/pages/ViewModuleApprovalReport';
+import CompOff from '@/features/compOff/pages/compoff';
 
 // Loading component for Suspense fallback 
 const LoadingSpinner = () => (

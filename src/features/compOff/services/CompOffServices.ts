@@ -7,7 +7,7 @@ import type {
     CompOffSaveResponse,
     CompOffDeleteResponse,
     CompOffDatesResponse,
-    PullCompOffDatesRequest,
+    FilterWithPaginationCompOffDatesRequest,
 } from '@/features/compOff/models/compOffModel';
 
 import * as E from 'fp-ts/Either';
@@ -18,8 +18,8 @@ const compOffDatasource = new CompOffDatasourceImpl();
 export const compOffService = {
 
     apiCallPullCompOff: async (params: FilterWithPaginationCompOff, options?: { signal?: AbortSignal }): Promise<E.Either<Failure, CompOffListResponse>> => {
-        try {
 
+        try {
             return E.right(await compOffDatasource.pullCompOff(params, options?.signal));
 
         } catch (error: any) {
@@ -30,6 +30,7 @@ export const compOffService = {
     },
 
     apiCallAddUpdateCompOff: async (params: AddUpdateCompOff): Promise<E.Either<Failure, CompOffSaveResponse>> => {
+
         try {
 
             return E.right(await compOffDatasource.addUpdateCompOff(params));
@@ -42,6 +43,7 @@ export const compOffService = {
     },
 
     apiCallDeleteCompOff: async (params: DeleteCompOffRequest): Promise<E.Either<Failure, CompOffDeleteResponse>> => {
+
         try {
 
             return E.right(await compOffDatasource.deleteCompOff(params));
@@ -53,7 +55,8 @@ export const compOffService = {
         }
     },
 
-    apiCallPullCompOffDates: async (params: PullCompOffDatesRequest, options?: { signal?: AbortSignal }): Promise<E.Either<Failure, CompOffDatesResponse>> => {
+    apiCallPullCompOffDates: async (params: FilterWithPaginationCompOffDatesRequest, options?: { signal?: AbortSignal }): Promise<E.Either<Failure, CompOffDatesResponse>> => {
+
         try {
 
             return E.right(await compOffDatasource.pullCompOffDates(params, options?.signal));

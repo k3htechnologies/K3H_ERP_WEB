@@ -1,12 +1,33 @@
 import type { ApiResponse } from "@/core/api/ApiResponse";
-
+export interface FilterWithPaginationCompOff {
+  PageSize: number;
+  PageNumber: number;
+  CompOffId?: number;
+  StartDate?: string;
+  EndDate?: string;
+  Reason?: string;
+  Status?: string;
+  EmployeeId?: number;
+  EmployeeName?: string;
+  IsReport?: boolean;
+  CanApprove?: boolean
+  ExportType?: "Excel" | "PDF";
+  SortBy?: string;
+}
 export interface CompOffData {
-  CompOffId: number;
-  Uniquekey: string;
-  CompOffDate: string;
-  WorkingDate: string;
-  Reason: string;
-  Status: string
+  CompOffId: number | 0;
+  Uniquekey: string | null;
+  CompOffDate: string | null;
+  WorkingDate: string | null;
+  WorkedOnDay: string | null
+  WorkingHours: string | null
+  AvailableCompOff: string | null
+  UsedCompOff: string | null
+  EarnedCompOff: string | null
+  PendingApprovalCompOff: string | null
+  Month: string | null
+  Reason: string | null;
+  Status: string | null
   IsReport?: boolean;
   CreatedById: number | 0;
   CreatedBy: string | "";
@@ -14,46 +35,28 @@ export interface CompOffData {
   ModifiedById: number | 0;
   ModifiedBy: string | "";
   ModifiedDate: string | null;
-  LastModifiedBy: string | "";
-  LastModifiedDate: string | null;
 }
-
 export interface AddUpdateCompOff {
-  CompOffId?: number | null;
+  CompOffId?: number | 0;
   Uniquekey?: string | null;
   CompOffDate?: string | null;
   WorkingDate?: string | null;
+  WorkedOnDay: string | null
+  WorkingHours: string | null
   Reason?: string | null;
 }
-export interface FilterWithPaginationCompOff {
-  PageSize: number;
-  PageNumber: number;
-  CompOffId?: number;
-  StartDate?: string | null;
-  EndDate?: string | null;
-  Reason?: string;
-  Status?: string;
-  EmployeeId?: number;
-  EmployeeName?: string;
-  SortBy?: string;
-  IsReport?: boolean;
-  CanApprove?: boolean
-  ExportType?: "Excel" | "PDF";
-}
-
 export interface DeleteCompOffRequest {
-  CompOffId?: number | null;
-  Uniquekey?: string | null;
+  CompOffId: number | 0;
+  Uniquekey: string | null;
 }
-
-export interface PullCompOffDatesRequest {
+export interface FilterWithPaginationCompOffDatesRequest {
   PageSize: number;
   PageNumber: number;
   EmployeeId?: number;
   StartDate?: string;
   EndDate?: string;
+  ExportType?: "Excel" | "PDF";
 }
-
 export interface CompOffDateItem {
   AttendanceDate: string;
 }

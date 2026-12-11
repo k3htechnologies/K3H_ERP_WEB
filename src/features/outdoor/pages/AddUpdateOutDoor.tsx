@@ -520,7 +520,7 @@ export const AddUpdateOutDoorPage: React.FC = () => {
         size="xl"
         loading={isLoading}
       >
-        <div className="-mt-2">
+        <div className="mt-2">
 
         </div>
       </Modal>

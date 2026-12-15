@@ -225,7 +225,7 @@ export const ClientLoanReport: React.FC = () => {
                 width: "15",
                 align: "left",
 
-               render: (value?: string) => value ? formatDate_dd_MonthName_yy(value) : "-"
+                render: (value?: string) => value ? formatDate_dd_MonthName_yy(value) : "-"
             },
             {
                 key: "BankName",

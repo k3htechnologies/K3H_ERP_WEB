@@ -1125,6 +1125,7 @@ export const InwardOutward: React.FC = () => {
                 pageName="Inward Outward"
             />
         </div>
+
     )
 }
 export default InwardOutward;

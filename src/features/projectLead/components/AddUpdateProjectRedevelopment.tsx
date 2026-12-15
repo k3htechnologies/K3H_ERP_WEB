@@ -794,7 +794,7 @@ export const AddUpdateProjectRedevelopment: React.FC = () => {
                             value={RedevelopmentformData.ContactPersonEmail ?? ""}
                             onChange={(e) => handleFieldChange("ContactPersonEmail", e.target.value)}
                             placeholder="Enter Contact Person E-Mail ID"
-                            maxLength={250}
+                             
                             error={errors.ContactPersonEmail}
                         />
                     </div>

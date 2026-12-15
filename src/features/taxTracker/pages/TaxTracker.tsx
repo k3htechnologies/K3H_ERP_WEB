@@ -444,7 +444,9 @@ export const TaxTracker: React.FC = () => {
                             row?.TaxTrackerDocumentDetailsData?.[0]?.RequestType === "Notice" ||
                             row?.TaxTrackerDocumentDetailsData?.[0]?.RequestType === "");
 
-                    const isDeleteDisabled = row?.IsDelete || !isRowInitialNotice;
+                    // const isDeleteDisabled = !row?.IsDelete || !isRowInitialNotice;
+
+                    const isDeleteDisabled = !isRowInitialNotice
 
                     let deleteTitle = 'Delete Tax Notice';
                     if (row?.IsDelete) {

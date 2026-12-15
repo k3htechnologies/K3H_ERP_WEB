@@ -265,6 +265,9 @@ import ViewCompanyMasterWithBank from '@/features/companyMaster/pages/ViewCompan
 import { DarAllocation } from '@/features/darAllocation/pages/DarAllocation';
 import VendorManagementDashboard from '@/features/vendorManagementDashboard/pages/VendorManagementDashboard';
 import ClientLoanReport from '@/features/clientLoanReport/pages/ClientLoanReport';
+import LoanApplication from '@/features/loanApplications/pages/LoanApplication';
+import { LoanApplicationListStateProvider } from '@/features/loanApplications/context/LoanApplicationListStateContext';
+import ViewLoanApplicationDetails from '@/features/loanApplications/components/ViewLoanApplicationDetails';
 
 // Loading component for Suspense fallback
 const LoadingSpinner = () => (
@@ -435,6 +438,10 @@ function App() {
             <Route path='costToCompany' element={<CostToCompanyListStateProvider><CostToCompany /></CostToCompanyListStateProvider>} />
             <Route path='costToCompany/add/:CostToCompanyId?' element={<CostToCompanyListStateProvider><AddUpdateCostToCompany /></CostToCompanyListStateProvider>} />
             <Route path='costToCompany/view' element={<CostToCompanyListStateProvider><ViewCostToCompany /></CostToCompanyListStateProvider>} />
+
+            {/* Need to add the loan application context provider */}
+            <Route path='loanApplication' element={<LoanApplicationListStateProvider><LoanApplication /></LoanApplicationListStateProvider>} />
+            <Route path='loanApplication/view' element={<LoanApplicationListStateProvider><ViewLoanApplicationDetails /></LoanApplicationListStateProvider>} />
 
 
             {/* INVENTORY */}

@@ -204,7 +204,7 @@ export function SignIn() {
                 {/* Main Centered Container */}
                 <div className="relative z-10 w-full max-w-8xl mx-auto px-6 py-4 flex flex-col md:flex-row justify-center items-center gap-20 md:gap-34 lg:gap-44 xl:gap-64">
                     {/* Left Element */}
-                    <div className="w-full md:w-auto flex justify-center">
+                    <div className="hidden md:flex w-full md:w-auto justify-center">
                         <div>
                             <OrbitShowcase logo={appLogo} />
                         </div>
@@ -316,8 +316,6 @@ export function SignIn() {
                                                 setOtp(value);
                                             }}
                                         />
-
-
 
                                         <Button
                                             data-testid="verify-otp-btn"

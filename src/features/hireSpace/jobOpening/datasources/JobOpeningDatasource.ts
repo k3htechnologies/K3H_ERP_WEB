@@ -34,7 +34,7 @@ export class JobOpeningDatasourceImpl implements JobOpeningDatasource {
             if (params.JobRoleMasterId) queryParams.append('JobRoleMasterId', params.JobRoleMasterId.toString())
             if (params.WorkMode?.trim()) queryParams.append('WorkMode', params.WorkMode.trim())
             if (params.EmploymentType?.trim()) queryParams.append('EmploymentType', params.EmploymentType.trim())
-            if (params.ExperienceYears) queryParams.append('ExperienceYears', params.ExperienceYears.toString())
+            if (params.ExperienceYears?.trim()) queryParams.append('ExperienceYears', params.ExperienceYears.trim())
             if (params.RoleName?.trim()) queryParams.append('RoleName', params.RoleName.trim())
             if (params.ShowAll !== undefined) queryParams.append('ShowAll', params.ShowAll.toString())
             if (params.JobRoleStatus !== undefined) queryParams.append('JobRoleStatus', params.JobRoleStatus.toString())
@@ -50,7 +50,7 @@ export class JobOpeningDatasourceImpl implements JobOpeningDatasource {
             console.error('ERROR: PULL JOB OPENING :', error)
 
             if (error instanceof TokenExpiredException) {
-                return await this.pullJobOpening(params)
+                return await this.pullJobOpening(params, signal)
             }
             throw error
         }

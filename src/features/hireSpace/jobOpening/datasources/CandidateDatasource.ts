@@ -36,6 +36,10 @@ export class CandidateDatasourceImpl implements CandidateDatasource {
             if (params.JobOpeningId !== undefined) queryParams.append('JobOpeningId', params.JobOpeningId.toString())
             if (params.ApplicationStatus?.trim()) queryParams.append('ApplicationStatus', params.ApplicationStatus.trim())
             if (params.FullName?.trim()) queryParams.append('FullName', params.FullName.trim())
+            if (params.Stage?.trim()) queryParams.append('Stage', params.Stage.trim())
+            if (params.IsCheckPermission !== undefined) queryParams.append('IsCheckPermission', params.IsCheckPermission.toString())
+
+            if (params.KeepHistory !== undefined) queryParams.append('KeepHistory', params.KeepHistory.toString())
 
             const response = await this.k3hHttpClient.getRequestWithAuthentication(
                 `${CandidateApi.PULL}?${queryParams.toString()}`,
@@ -47,7 +51,7 @@ export class CandidateDatasourceImpl implements CandidateDatasource {
             console.error('ERROR: PULL CANDIDATE :', error)
 
             if (error instanceof TokenExpiredException) {
-                return await this.pullCandidate(params)
+                return await this.pullCandidate(params, signal)
             }
             throw error
         }
@@ -88,7 +92,7 @@ export class CandidateDatasourceImpl implements CandidateDatasource {
             console.error('ERROR: PULL CANDIDATE REMARK :', error)
 
             if (error instanceof TokenExpiredException) {
-                return await this.pullCandidateRemark(params)
+                return await this.pullCandidateRemark(params, signal)
             }
             throw error
         }

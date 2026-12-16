@@ -28,6 +28,7 @@ import { SinglePageSelection } from '@/ui/components/DropDown/SinglePageSelectio
 import { PROJECT_SCHEME, PROJECT_STATUS_OPTIONS, PROJECT_SUB_SCHEME_BMC, PROJECT_SUB_SCHEME_MHADA, PROJECT_SUB_SCHEME_SRA } from '@/core/constants';
 import ToggleSwitch from '@/ui/components/forms/ToggleSwitch';
 import { getStatusColor } from '../utils/Status';
+import { getNameInitials } from '@/core/utils/getNameInitials';
 
 export const ProjectMaster: React.FC = () => {
 
@@ -75,7 +76,7 @@ export const ProjectMaster: React.FC = () => {
       debouncedSearch.cancel?.()
     }
   }, [debouncedSearch])
-  
+
   const fetchProjectList = async (page: number = pagination.currentPage, sort?: SortInfo) => {
     return await loadProjects(page, filters, sort ?? sortInfo);
   }
@@ -141,7 +142,7 @@ export const ProjectMaster: React.FC = () => {
     updateListState({ searchTerm: searchValue, page: 1 });
     await loadProjects(1, filters, sortInfo, searchValue);
   }
-  
+
   const clearsearchProjects = () => {
     updateListState({ searchTerm: '', filters: {}, page: 1 });
 
@@ -192,7 +193,7 @@ export const ProjectMaster: React.FC = () => {
 
   const handleExportProjectExcel = () => handleExportProjects('Excel')
   const handleExportProjectPdf = () => handleExportProjects('PDF')
-  
+
   const handlePageChange = useCallback((page: number) => {
     updateListState({ page });
   }, [sortInfo, updateListState],
@@ -225,24 +226,25 @@ export const ProjectMaster: React.FC = () => {
     updateListState({ projectId: row.ProjectId, projectName: row.ProjectName, uniquekey: row.Uniquekey });
     navigate('/projectMaster/bank');
   }, [navigate, updateListState]);
-  
+
   const handleViewProjectEmployee = useCallback((row: ProjectMasterData) => {
     updateListState({ projectId: row.ProjectId, projectName: row.ProjectName, uniquekey: row.Uniquekey });
     navigate('/projectMaster/employee');
   }, [navigate, updateListState]);
-  
+
   const handleViewProjectCompany = useCallback((row: ProjectMasterData) => {
     updateListState({ projectId: row.ProjectId, projectName: row.ProjectName, uniquekey: row.Uniquekey });
     navigate('/projectMaster/company');
   }, [navigate, updateListState]);
-  
+
   const handleViewProjectApproval = useCallback((row: ProjectMasterData) => {
     updateListState({ projectId: row.ProjectId, projectName: row.ProjectName, uniquekey: row.Uniquekey });
     navigate('/projectMaster/approval');
   }, [navigate, updateListState]);
-  
+
   const projectMasterColumns = useMemo<TableColumn[]>(
     () => [
+
       {
         key: 'ProjectName',
         label: 'Project Name',
@@ -250,16 +252,45 @@ export const ProjectMaster: React.FC = () => {
         sortable: true,
         fixed: 'left',
         align: 'left',
-        render: (value, row) => (
-          <div className="flex items-center justify-start">
-            <TooltipText
-              text={value || '-'}
-              maxWidth="250px"
-              tooltipThreshold={25}
-              onClick={() => handleViewProjectDetails(row)}
-            />
-          </div>
-        )
+        render: (value, row) => {
+          const projectName = (row?.ProjectName ?? "").trim();
+
+          const initials = getNameInitials(projectName);
+
+          const projectPhotoURL = row?.ProjectPhotoURL;
+
+          const hasProfile = projectPhotoURL && projectPhotoURL !== "" && projectPhotoURL !== "—";
+
+          return (
+            <div className={`flex items-center justify-between gap-3`}>
+              <div className="flex items-center gap-3">
+                {hasProfile ? (
+                  <img src={projectPhotoURL} alt={projectName} className="w-7 h-7 rounded-full object-cover border border-gray-300" />
+                ) : (
+                  <div
+                    className="w-7 h-7 rounded-full
+                             bg-blue-200 
+                             flex items-center justify-center
+                             text-gray-800 font-medium text-xs
+                             border border-gray-300"
+                    title={projectName || "-"}
+                  >
+                    {initials}
+                  </div>
+                )}
+
+                <div className="min-w-0">
+                  <TooltipText
+                    text={value || row.ProjectName || "-"}
+                    maxWidth="230px"
+                    tooltipThreshold={22}
+                    onClick={() => handleViewProjectDetails(row)}
+                  />
+                </div>
+              </div>
+            </div>
+          );
+        },
       },
       {
         key: 'IsRedevelopment',
@@ -267,7 +298,15 @@ export const ProjectMaster: React.FC = () => {
         width: '15',
         sortable: false,
         align: 'center',
-        render: (value) => value == 1 ? 'Yes' : 'No'
+        render: (value) => {
+          const flag = value == 1 ? 'Yes' : 'No';
+          return (
+            <span className="inline-flex items-center rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700 whitespace-nowrap">
+              {flag}
+            </span>
+          );
+        }
+       
       },
       {
         key: 'ProjectLocation',
@@ -570,7 +609,7 @@ export const ProjectMaster: React.FC = () => {
   const handleAddProjectMasterModal = () => {
     navigate('/projectMaster/add');
   };
-  
+
 
   return (
 
@@ -608,7 +647,7 @@ export const ProjectMaster: React.FC = () => {
         onExportPdf={handleExportProjectPdf}
         exportLoading={isLoading}
       />
-      
+
       <DataTable
         data={projectListForTable}
         columns={visibleProjectMasterColumns}

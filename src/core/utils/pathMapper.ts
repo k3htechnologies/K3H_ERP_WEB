@@ -151,6 +151,8 @@ export const mapPathToRoute = (apiPath: string): string => {
         //  HIRESPACE & JON OPENING
         '/jobrolemaster': '/jobRoleMaster',
         '/jobopenings': '/jobOpenings',
+        '/interviewmanagement': '/InterviewManagement',
+        '/interviewmanagement/evaluation': '/InterviewManagement/evaluation',
 
         // PURCHASE MATERIAL REQUISITION
         '/materialrequisition': '/materialRequisition',
@@ -180,7 +182,7 @@ export const mapPathToRoute = (apiPath: string): string => {
 
         // MANAGEMENT REPORT
         '/moduleapprovalreport': '/moduleApprovalReport',
-        
+
 
 
 

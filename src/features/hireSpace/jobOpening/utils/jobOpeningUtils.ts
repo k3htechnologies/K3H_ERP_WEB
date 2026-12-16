@@ -11,23 +11,27 @@ const getExperienceRangeCeiling = (name: string): number => {
   return Number(parts[parts.length - 1]);
 };
 
-export const getExperienceRangeValue = (years?: number | null): string => {
-  if (years == null || years <= 0) return '';
+export const getExperienceRangeValue = (years?: string | number | null): string => {
+  if (years == null || years === '') return '';
 
-  const match = EXPERIENCE_RANGE_OPTIONS.find((opt) => years <= getExperienceRangeCeiling(opt.name));
-  return match?.id ?? EXPERIENCE_RANGE_OPTIONS[EXPERIENCE_RANGE_OPTIONS.length - 1].id;
+  const str = String(years).trim();
+  const directMatch = EXPERIENCE_RANGE_OPTIONS.find((opt) => opt.id === str || opt.name === str);
+  if (directMatch) return directMatch.id;
+
+  const num = Number(str);
+  if (!isNaN(num) && num > 0) {
+    const match = EXPERIENCE_RANGE_OPTIONS.find((opt) => num <= getExperienceRangeCeiling(opt.name));
+    return match?.id ?? EXPERIENCE_RANGE_OPTIONS[EXPERIENCE_RANGE_OPTIONS.length - 1].id;
+  }
+
+  return '';
 };
 
-export const getExperienceRangeLabel = (years?: number | null): string => {
+export const getExperienceRangeLabel = (years?: string | number | null): string => {
   const value = getExperienceRangeValue(years);
   if (!value) return '-';
 
-  return EXPERIENCE_RANGE_OPTIONS.find((opt) => opt.id === value)?.name ?? '-';
-};
-
-export const getExperienceYearsFromRange = (rangeId: string): number => {
-  const option = EXPERIENCE_RANGE_OPTIONS.find((opt) => opt.id === rangeId);
-  return option ? getExperienceRangeCeiling(option.name) : 0;
+  return EXPERIENCE_RANGE_OPTIONS.find((opt) => opt.id === value)?.name ?? value;
 };
 
 export const getCalendarViewDateRange = (date: Date, view: InterviewCalendarView) => {
@@ -52,7 +56,7 @@ export const parseSkills = (skills?: string | string[] | null): string[] => {
   if (!skills?.trim()) return [];
 
   return skills
-    .split(/[,\s]+/)
+    .split(',')
     .map((skill) => skill.trim())
     .filter(Boolean);
 };

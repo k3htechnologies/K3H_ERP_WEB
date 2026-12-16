@@ -4,7 +4,10 @@ import { CandidateInterviewApi } from "@/features/hireSpace/jobOpening/api/Candi
 import type {
     FilterWithPaginationCandidateInterviewRequest,
     CandidateInterviewListResponse,
-    CandidateInterviewSaveResponse
+    CandidateInterviewSaveResponse,
+    AddUpdateCandidateInterviewRequest,
+    AddUpdateInterviewerReviewRequest,
+    AddUpdateInterviewerReviewResponse,
 } from '@/features/hireSpace/jobOpening/models/CandidateInterviewModel'
 import type {
     CandidateApplicationStageListResponse,
@@ -16,9 +19,10 @@ import type {
 export abstract class CandidateInterviewDatasource {
 
     abstract pullCandidateInterview(params: FilterWithPaginationCandidateInterviewRequest, signal?: AbortSignal): Promise<CandidateInterviewListResponse>
-    abstract addUpdateCandidateInterview(data: FormData): Promise<CandidateInterviewSaveResponse>
+    abstract addUpdateCandidateInterview(data: AddUpdateCandidateInterviewRequest): Promise<CandidateInterviewSaveResponse>
     abstract pullCandidateApplicationStage(params: FilterWithPaginationCandidateApplicationStageRequest, signal?: AbortSignal): Promise<CandidateApplicationStageListResponse>
     abstract pullCandidateApplicationTimeline(params: FilterWithPaginationCandidateApplicationTimelineRequest, signal?: AbortSignal): Promise<CandidateApplicationTimelineListResponse>
+    abstract addUpdateInterviewerReview(params: AddUpdateInterviewerReviewRequest): Promise<AddUpdateInterviewerReviewResponse>
 }
 
 export class CandidateInterviewDatasourceImpl implements CandidateInterviewDatasource {
@@ -37,8 +41,14 @@ export class CandidateInterviewDatasourceImpl implements CandidateInterviewDatas
             if (params.InterviewDate) queryParams.append('InterviewDate', params.InterviewDate.toString())
             if (params.Month) queryParams.append('Month', params.Month.toString())
             if (params.Year) queryParams.append('Year', params.Year.toString())
+            if (params.Type?.trim()) queryParams.append('Type', params.Type.trim())
             if (params.CandidateName?.trim()) queryParams.append('CandidateName', params.CandidateName.trim())
+            if (params.JobRoleName?.trim()) queryParams.append('JobRoleName', params.JobRoleName.trim())
             if (params.Stage?.trim()) queryParams.append('Stage', params.Stage.trim())
+            if (params.InterviewerName?.trim()) queryParams.append('InterviewerName', params.InterviewerName.trim())
+            if (params.FromDate) queryParams.append('FromDate', params.FromDate)
+            if (params.ToDate) queryParams.append('ToDate', params.ToDate)
+            if (params.ExportType) queryParams.append('ExportType', params.ExportType)
 
             const response = await this.k3hHttpClient.getRequestWithAuthentication(
                 `${CandidateInterviewApi.PULL}?${queryParams.toString()}`,
@@ -50,15 +60,15 @@ export class CandidateInterviewDatasourceImpl implements CandidateInterviewDatas
             console.error('ERROR: PULL CANDIDATE INTERVIEW :', error)
 
             if (error instanceof TokenExpiredException) {
-                return await this.pullCandidateInterview(params)
+                return await this.pullCandidateInterview(params, signal)
             }
             throw error
         }
     }
 
-    async addUpdateCandidateInterview(params: FormData): Promise<CandidateInterviewSaveResponse> {
+    async addUpdateCandidateInterview(params: AddUpdateCandidateInterviewRequest): Promise<CandidateInterviewSaveResponse> {
         try {
-            const response = await this.k3hHttpClient.multipartRequestWithAuthentication(
+            const response = await this.k3hHttpClient.postRequestWithAuthentication(
                 CandidateInterviewApi.ADD_UPDATE,
                 params
             )
@@ -116,6 +126,24 @@ export class CandidateInterviewDatasourceImpl implements CandidateInterviewDatas
 
             if (error instanceof TokenExpiredException) {
                 return await this.pullCandidateApplicationTimeline(params, signal)
+            }
+            throw error
+        }
+    }
+
+    async addUpdateInterviewerReview(params: AddUpdateInterviewerReviewRequest): Promise<AddUpdateInterviewerReviewResponse> {
+        try {
+            const response = await this.k3hHttpClient.postRequestWithAuthentication(
+                CandidateInterviewApi.ADD_UPDATE_INTERVIEWER_REVIEW,
+                params
+            )
+
+            return response;
+        } catch (error: any) {
+            console.error('ERROR: ADD UPDATE INTERVIEWER REVIEW :', error)
+
+            if (error instanceof TokenExpiredException) {
+                return await this.addUpdateInterviewerReview(params)
             }
             throw error
         }

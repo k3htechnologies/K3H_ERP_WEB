@@ -372,8 +372,16 @@ const AddUpdateInvoice: React.FC = () => {
                 align: "left",
                 width: "30",
                 render: (value, row) => {
-                    return isDirect ? `${value ?? 0} ${row.Level4SubMaterialUomCode ?? ""}`.trim() : `${value ?? 0} ${row.UomCode ?? ""}`.trim() ?? 0;
+                    const quantity = value ?? 0;
+                    const unit = isDirect ? row.Level4SubMaterialUomCode : row.UomCode;
+
+                    return (
+                        <span className="inline-flex items-center rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700 whitespace-nowrap">
+                            {quantity} {unit || ""}
+                        </span>
+                    );
                 }
+
             },
             {
                 key: 'TotalReceivedMaterialQuantity',
@@ -382,7 +390,14 @@ const AddUpdateInvoice: React.FC = () => {
                 sortable: false,
                 align: 'left',
                 render: (value, row) => {
-                    return isDirect ? `${value ?? 0} ${row.Level4SubMaterialUomCode ?? ""}`.trim() : `${value ?? 0} ${row.UomCode ?? ""}`.trim() ?? 0;
+                    const quantity = value ?? 0;
+                    const unit = isDirect ? row.Level4SubMaterialUomCode : row.UomCode;
+
+                    return (
+                        <span className="inline-flex items-center rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700 whitespace-nowrap">
+                            {quantity} {unit || ""}
+                        </span>
+                    );
                 }
             },
         );

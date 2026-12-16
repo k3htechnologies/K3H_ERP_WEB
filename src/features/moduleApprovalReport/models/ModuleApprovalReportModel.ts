@@ -11,6 +11,7 @@ export interface ModuleApprovalReportData {
     EmployeeId: number | 0
     EmployeeName: string | null
     EmailId: string | null
+    OfficeEmailId: string | null
     MobileNumber: string | null
     MyApprovalCount: number | 0
 }

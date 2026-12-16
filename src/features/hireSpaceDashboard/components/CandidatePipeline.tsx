@@ -6,7 +6,7 @@ interface Props {
   pipelineData: Table1[];
 }
 
-const COLORS = ["#22C55E", "#2563EB", "#EAB308", "#F97316", "#EF4444", "#6B7280"];
+const COLORS = ["#22C55E", "#2563EB", "#EAB308", "#F97316", "#EF4444", "#8B5CF6", "#6B7280"];
 
 export default function CandidatePipeline({ pipelineData }: Props) {
   const total = pipelineData.reduce((sum, item) => sum + (item.CandidateCount ?? 0), 0);
@@ -14,7 +14,7 @@ export default function CandidatePipeline({ pipelineData }: Props) {
   return (
     <div className="pt-5">
       <div
-        className="bg-white p-4 rounded-xl border border-gray-100 flex flex-col h-[315px]"
+        className="bg-white p-4 rounded-xl border border-gray-100 flex flex-col h-[370px]"
         style={{ boxShadow: "0px 1px 2px rgba(0,0,0,0.05)" }}
       >
         <h3 className="font-semibold text-gray-500">Candidate Pipeline</h3>
@@ -57,7 +57,7 @@ export default function CandidatePipeline({ pipelineData }: Props) {
         <div className="w-full flex-1 space-y-3 overflow-y-auto thin-scroll pr-2">
           {pipelineData.map((item, i) => (
             <div key={i} className="flex items-center justify-between gap-4 pr-2 py-1">
-              <div className="flex items-center gap-10">
+              <div className="flex items-center gap-3">
                 <div
                   className="w-3 h-3 shrink-0 rounded-full"
                   style={{ backgroundColor: COLORS[i % COLORS.length] }}

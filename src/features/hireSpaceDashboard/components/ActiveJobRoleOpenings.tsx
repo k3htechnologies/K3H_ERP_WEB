@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { type TableColumn } from '@/ui/components/DataTable/DataTableWithoutBorder';
 import { DataTableWithHeaderRowDivider } from '@/ui/components/DataTable/DataTableWithHeaderRowDivider';
@@ -10,11 +10,11 @@ interface Props {
 }
 
 export default function ActiveJobRoleOpenings({ openingsData }: Props) {
-    const [tableData, setTableData] = useState<any[]>([]);
     const navigate = useNavigate();
     const { updateListState } = useJobOpeningListState();
 
     const handleViewJobOpening = useCallback((row: Table3) => {
+        if (!row.Applications || Number(row.Applications) <= 0) return;
         updateListState({
             departmentName: row.Department || '',
             jobOpeningMasterId: row.JobOpeningMasterId,
@@ -22,10 +22,6 @@ export default function ActiveJobRoleOpenings({ openingsData }: Props) {
         });
         navigate('/jobOpenings/JobApplicationDetails');
     }, [navigate, updateListState]);
-
-    useEffect(() => {
-        setTableData(openingsData || []);
-    }, [openingsData]);
 
     const columns: TableColumn[] = [
         {
@@ -72,14 +68,26 @@ export default function ActiveJobRoleOpenings({ openingsData }: Props) {
             key: 'JobOpeningMasterId',
             label: 'Action',
             align: 'center',
-            render: (_value, row) => (
-                <span
-                    className="cursor-pointer text-blue-600 hover:underline"
-                    onClick={() => handleViewJobOpening(row)}
-                >
-                    View Role →
-                </span>
-            ),
+            render: (_value, row: Table3) => {
+                const hasApplications = Number(row?.Applications ?? 0) > 0;
+
+                if (!hasApplications) {
+                    return (
+                        <span className="text-gray-400 cursor-not-allowed select-none">
+                            View Role →
+                        </span>
+                    );
+                }
+
+                return (
+                    <span
+                        className="cursor-pointer text-blue-600 hover:underline"
+                        onClick={() => handleViewJobOpening(row)}
+                    >
+                        View Role →
+                    </span>
+                );
+            },
         },
     ];
 
@@ -89,14 +97,14 @@ export default function ActiveJobRoleOpenings({ openingsData }: Props) {
                 <h3 className="font-semibold text-gray-500">
                     Active Job Role Openings{' '}
                     <span className="text-sm font-normal text-gray-500">
-                        ({tableData.length} Records)
+                        ({openingsData.length} Records)
                     </span>
                 </h3>
 
                 <div className="pt-5">
                     <DataTableWithHeaderRowDivider
                         columns={columns}
-                        data={tableData}
+                        data={openingsData}
                         emptyMessage="No records Found"
                         fixedHeight={true}
                     />

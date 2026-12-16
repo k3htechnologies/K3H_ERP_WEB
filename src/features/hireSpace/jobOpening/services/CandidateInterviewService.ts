@@ -3,7 +3,10 @@ import { CandidateInterviewDatasourceImpl } from '@/features/hireSpace/jobOpenin
 import type {
     FilterWithPaginationCandidateInterviewRequest,
     CandidateInterviewListResponse,
-    CandidateInterviewSaveResponse
+    CandidateInterviewSaveResponse,
+    AddUpdateCandidateInterviewRequest,
+    AddUpdateInterviewerReviewRequest,
+    AddUpdateInterviewerReviewResponse,
 } from '@/features/hireSpace/jobOpening/models/CandidateInterviewModel'
 import type {
     CandidateApplicationStageListResponse,
@@ -29,7 +32,7 @@ export const CandidateInterviewService = {
         }
     },
 
-    apiCallAddUpdateCandidateInterview: async (params: FormData): Promise<E.Either<Failure, CandidateInterviewSaveResponse>> => {
+    apiCallAddUpdateCandidateInterview: async (params: AddUpdateCandidateInterviewRequest): Promise<E.Either<Failure, CandidateInterviewSaveResponse>> => {
         try {
 
             return E.right(await candidateInterviewDatasource.addUpdateCandidateInterview(params))
@@ -68,6 +71,16 @@ export const CandidateInterviewService = {
 
             return E.left({ message: error.message, code: error.code })
 
+        }
+    },
+
+    apiCallAddUpdateInterviewerReview: async (
+        params: AddUpdateInterviewerReviewRequest
+    ): Promise<E.Either<Failure, AddUpdateInterviewerReviewResponse>> => {
+        try {
+            return E.right(await candidateInterviewDatasource.addUpdateInterviewerReview(params))
+        } catch (error: any) {
+            return E.left({ message: error.message, code: error.code })
         }
     },
 }

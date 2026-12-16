@@ -10,6 +10,22 @@ export interface FilterWithPaginationCandidateApplicationStageRequest {
     JobOpeningId?: number
 }
 
+export interface CandidateRoundDetailData {
+    CandidateInterviewId?: number | null
+    CandidateId?: number | null
+    InterviewStage?: string | null
+    InterviewerName?: string | null
+    IsReviewSubmitted?: boolean | null
+    CanSubmitReview?: boolean | null
+    Recommend?: number | null
+    Recommendation?: string | null
+    Remark?: string | null
+    InterviewReviewBy?: string | null
+    InterviewReviewDate?: string | null
+    InterviewDate?: string | null
+    InterviewTime?: string | null
+}
+
 export interface CandidateData {
     CandidateId: number
     UniqueKey: string
@@ -19,9 +35,12 @@ export interface CandidateData {
     Photograph?: string | null
     ResumeUrl?: string | null
     Skills?: string | null
-    WorkLocation?: string | null
-    SourceId?: number | null
+    Address?: string | null
+    JobOpeningMasterId?: number | null
+    SourceId?: string | number | null
     HighestQualification?: string | null
+    IsReviewSubmitted?: boolean | null
+    CanSubmitReview?: boolean | null
     UniversityInstitution?: string | null
     GraduationYear?: number | null
     PercentageCgpa?: number | null
@@ -29,10 +48,22 @@ export interface CandidateData {
     CurrentRole?: string | null
     YearsOfExperience?: number | null
     ReasonForChange?: string | null
-    CurrentSalary?: number | null
-    ExpectedSalary?: number | null
+    CurrentSalary?: string | number | null
+    ExpectedSalary?: string | number | null
     NoticePeriod?: number | null
     ApplicationStatus?: string | null
+    JobRoleName?: string | null
+    DepartmentName?: string | null
+    IsKeepHistory?: boolean | null
+    CandidateRoundDetails?: CandidateRoundDetailData[] | null
+    Recommend?: number | null
+    Recommendation?: string | null
+    Remark?: string | null
+    InterviewReviewBy?: string | null
+    InterviewReviewDate?: string | null
+    InterviewerName?: string | null
+    InterviewDate?: string | null
+    InterviewTime?: string | null
     IsActive?: boolean | null
     IsDeleted?: boolean | null
     CreatedById?: number | null
@@ -77,6 +108,9 @@ export interface FilterWithPaginationCandidateRequest {
     JobRoleMasterId?: number
     CareerId?: number
     JobOpeningId?: number
+    IsCheckPermission?: boolean
+    KeepHistory?: boolean
+    Stage?: string
 }
 
 export interface AddUpdateCandidateRemarkRequest {

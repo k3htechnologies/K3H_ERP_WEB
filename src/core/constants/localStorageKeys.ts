@@ -189,6 +189,7 @@ export const LOCAL_STORAGE_FOR_STATE_KEYS = {
     PROCESS_SALARY: 'processSalary.listState',
     PRE_SALE_ENQUIRY: 'customerInfo.listState',
     MODULE_APPROVAL_REPORT: 'moduleApprovalReport.listState',
+    INTERVIEWER: 'interviewer.listState',
 
 
 

@@ -1,18 +1,20 @@
+import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Input } from '@/ui/components/forms';
 import * as E from 'fp-ts/Either';
-import { runApiWithLoader } from '@/core/utils';
+
 import { useToast } from '@/core/hooks/useToast';
+import { runApiWithLoader } from '@/core/utils';
 import { Loader } from '@/core/utils/loader';
-import { useEffect, useState } from 'react';
-import React from 'react';
+import { useJobRoleMasterListState } from '@/features/hireSpace/JobRoleMaster/context/JobRoleMasterListStateContext';
 import type {
   AddUpdateJobRoleMasterRequest,
   FilterWithPaginationJobRoleMasterRequest,
 } from '@/features/hireSpace/JobRoleMaster/models/JobRoleMasterModel';
-import { jobRoleMasterService } from '@/features/hireSpace/JobRoleMaster/services/JobRoleMasterService';
-import { useJobRoleMasterListState } from '@/features/hireSpace/JobRoleMaster/context/JobRoleMasterListStateContext';
+import { JobRoleMasterService } from '@/features/hireSpace/JobRoleMaster/services/JobRoleMasterService';
+import { fetchJobOpeningDepartmentDropdown } from '@/features/hireSpace/jobOpening/jobOpeningDropDown';
 import { useMenuPermissions } from '@/features/menu/hooks/useMenuPermissions';
+import { SinglePageSelection } from '@/ui/components/DropDown/SinglePageSelection';
+import { Input } from '@/ui/components/forms';
 import BottomActionBar from '@/ui/components/forms/BottomActionBar';
 import HeaderActionBar from '@/ui/components/forms/HeaderActionBar';
 import { TextArea } from '@/ui/components/forms/Textarea';
@@ -31,10 +33,17 @@ const initialFormState = (): AddUpdateJobRoleMasterRequest => ({
 });
 
 export const AddUpdateJobRoleMaster: React.FC = () => {
-
+  const navigate = useNavigate();
+  const { jobRoleId } = useParams<{ jobRoleId?: string }>();
+  const { addToast } = useToast();
+  const { canAction } = useMenuPermissions('/jobRoleMaster');
   const { listState } = useJobRoleMasterListState();
+
   const departmentId = listState.departmentId;
-  const departmentName = listState.departmentName;
+  const departmentName = departmentId > 0 ? listState.departmentName : '';
+  const JobRoleId = jobRoleId ? Number(jobRoleId) : 0;
+  const isAddMode = JobRoleId === 0;
+  const isDepartmentSelectable = isAddMode && departmentId === 0;
 
   const [formData, setFormData] = useState<AddUpdateJobRoleMasterRequest>(() => ({
     ...initialFormState(),
@@ -42,19 +51,12 @@ export const AddUpdateJobRoleMaster: React.FC = () => {
   }));
   const [isLoading, setIsLoading] = useState(false);
   const [loadingMessage, setLoadingMessage] = useState('');
-  
-  const navigate = useNavigate();
-
-  const { jobRoleId } = useParams<{ jobRoleId?: string }>();
-  const JobRoleId = jobRoleId ? Number(jobRoleId) : 0;
-  const isAddMode = JobRoleId === 0;
-  
-  const { addToast } = useToast();
-
-  const { canAction } = useMenuPermissions('/jobRoleMaster');
-  
   const [errors, setErrors] = useState<{ [k: string]: string }>({});
-  
+  const [departments, setDepartments] = useState<{ id: string; label: string; count: number }[]>([]);
+  const [dropdownLabels, setDropdownLabels] = useState<{ departmentName?: string }>({
+    departmentName,
+  });
+
   const handleFieldChange = (field: keyof AddUpdateJobRoleMasterRequest, value: any) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
 
@@ -63,14 +65,37 @@ export const AddUpdateJobRoleMaster: React.FC = () => {
     }
   };
 
-  
+
+  const fetchDepartments = async () => {
+    await runApiWithLoader(
+      setIsLoading,
+      setLoadingMessage,
+      async () => {
+        const result = await fetchJobOpeningDepartmentDropdown();
+        setDepartments(result.itemList);
+        return result;
+      },
+      undefined,
+      (error: any) => {
+        addToast({ type: 'error', title: error.message });
+      },
+      undefined,
+      'Loading Departments',
+    );
+  };
+
+  useEffect(() => {
+    if (isDepartmentSelectable) {
+      fetchDepartments();
+    }
+  }, []);
+
   useEffect(() => {
     if (!isAddMode) {
       fetchJobRoleMasterDetails();
     }
   }, [JobRoleId]);
-  
-  
+
   const fetchJobRoleMasterDetails = async () => {
     await runApiWithLoader(
       setIsLoading,
@@ -82,25 +107,28 @@ export const AddUpdateJobRoleMaster: React.FC = () => {
           JobRoleId: JobRoleId,
         };
 
-        const response = await jobRoleMasterService.apiCallPullJobRoleMaster(params);
+        const response = await JobRoleMasterService.apiCallPullJobRoleMaster(params);
 
         if (E.isRight(response)) {
           const e = response.right.Data?.[0];
 
           if (e) {
-            setFormData((prev) => ({
-              ...prev,
-              JobRoleId: e.JobRoleId ?? prev.JobRoleId,
-              UniqueKey: e.UniqueKey ?? prev.UniqueKey,
-              DepartmentId: e.DepartmentId ?? prev.DepartmentId,
-              RoleName: e.RoleName ?? prev.RoleName,
-              RoleDescription: e.RoleDescription ?? prev.RoleDescription,
-              RoleQualification: e.RoleQualification ?? prev.RoleQualification,
-              RoleResponsibility: e.RoleResponsibility ?? prev.RoleResponsibility,
-              JobRequirement: e.JobRequirement ?? prev.JobRequirement,
-              RoleSkills: e.RoleSkills ?? prev.RoleSkills,
-              IsCopy: e.IsCopy ?? prev.IsCopy,
-            }));
+            setFormData({
+              JobRoleId: e.JobRoleId,
+              UniqueKey: e.UniqueKey,
+              DepartmentId: e.DepartmentId,
+              RoleName: e.RoleName || '',
+              RoleDescription: e.RoleDescription || '',
+              RoleQualification: e.RoleQualification || '',
+              RoleResponsibility: e.RoleResponsibility || '',
+              JobRequirement: e.JobRequirement || '',
+              RoleSkills: e.RoleSkills || '',
+              IsCopy: e.IsCopy || '0',
+            });
+
+            setDropdownLabels({
+              departmentName: e.DepartmentName || '',
+            });
           }
         } else {
           addToast({ type: 'error', title: response.left.message });
@@ -116,7 +144,7 @@ export const AddUpdateJobRoleMaster: React.FC = () => {
       'Loading Job Role',
     );
   };
-  
+
 
   const validateAddJobRoleMasterForm = (): {
     isValid: boolean;
@@ -124,12 +152,16 @@ export const AddUpdateJobRoleMaster: React.FC = () => {
   } => {
     const newErrors: { [key: string]: string } = {};
 
+    if (!formData.DepartmentId || formData.DepartmentId <= 0) {
+      newErrors.DepartmentId = 'Department is required.';
+    }
+
     if (!formData.RoleName?.trim()) {
       newErrors.RoleName = 'Role Name is required.';
     }
 
     if (!formData.RoleSkills?.trim()) {
-      newErrors.RoleSkills = 'Required Skills are required.';
+      newErrors.RoleSkills = 'Skills are required.';
     }
 
     if (!formData.RoleDescription?.trim()) {
@@ -153,22 +185,7 @@ export const AddUpdateJobRoleMaster: React.FC = () => {
       errors: newErrors,
     };
   };
-  
-  const PushJobRoleMasterFormData = (): AddUpdateJobRoleMasterRequest => {
-    return {
-      JobRoleId: formData.JobRoleId,
-      UniqueKey: formData.UniqueKey,
-      DepartmentId: formData.DepartmentId,
-      RoleName: formData.RoleName,
-      RoleDescription: formData.RoleDescription,
-      RoleQualification: formData.RoleQualification,
-      RoleResponsibility: formData.RoleResponsibility,
-      JobRequirement: formData.JobRequirement,
-      RoleSkills: formData.RoleSkills,
-      IsCopy: formData.IsCopy,
-    };
-  };
-  
+
   const handleAddUpdateJobRoleMaster = async () => {
     setErrors({});
 
@@ -183,9 +200,17 @@ export const AddUpdateJobRoleMaster: React.FC = () => {
       setIsLoading,
       setLoadingMessage,
       async () => {
-        const payload = PushJobRoleMasterFormData();
+        const payload: AddUpdateJobRoleMasterRequest = {
+          ...formData,
+          RoleName: formData.RoleName.trim(),
+          RoleSkills: formData.RoleSkills.trim(),
+          RoleDescription: formData.RoleDescription.trim(),
+          RoleResponsibility: formData.RoleResponsibility.trim(),
+          JobRequirement: formData.JobRequirement.trim(),
+          RoleQualification: formData.RoleQualification.trim(),
+        };
 
-        const response = await jobRoleMasterService.apiCallAddUpdateJobRoleMaster(payload);
+        const response = await JobRoleMasterService.apiCallAddUpdateJobRoleMaster(payload);
 
         if (E.isRight(response)) {
           addToast({ type: 'success', title: response.right.SuccessMessage[0] });
@@ -204,12 +229,11 @@ export const AddUpdateJobRoleMaster: React.FC = () => {
       isAddMode ? 'Add Job Role' : 'Update Job Role',
     );
   };
-  
 
   return (
     <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-5">
       <Loader loading={isLoading} title={loadingMessage}>
-        <div></div>
+        <div />
       </Loader>
 
       <div className="flex-1 space-y-2 px-6 py-3 overflow-y-auto thin-scroll">
@@ -221,17 +245,45 @@ export const AddUpdateJobRoleMaster: React.FC = () => {
           />
         </div>
 
-        <form onSubmit={handleAddUpdateJobRoleMaster}>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleAddUpdateJobRoleMaster();
+          }}
+        >
           <div className="space-y-4 pb-3 pt-2">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               <div>
-                <Input
-                  label="Department Name"
-                  placeholder="Enter Department Name"
-                  value={departmentName}
-                  required
-                  disabled
-                />
+                {isDepartmentSelectable ? (
+                  <SinglePageSelection
+                    label="Department"
+                    placeholder="Select Department"
+                    value={formData.DepartmentId ? String(formData.DepartmentId) : ''}
+                    valueKey="id"
+                    onChange={(e) => {
+                      const nextDepartmentId = Number(e) || 0;
+                      if (nextDepartmentId !== formData.DepartmentId) {
+                        setFormData({
+                          ...initialFormState(),
+                          DepartmentId: nextDepartmentId,
+                        });
+                        setErrors({});
+                      }
+                    }}
+                    options={departments}
+                    error={errors.DepartmentId}
+                    required
+                  />
+                ) : (
+                  <Input
+                    label="Department Name"
+                    placeholder="Enter Department Name"
+                    value={dropdownLabels.departmentName || ''}
+                    error={errors.DepartmentId}
+                    required
+                    disabled
+                  />
+                )}
               </div>
 
               <div>
@@ -240,6 +292,7 @@ export const AddUpdateJobRoleMaster: React.FC = () => {
                   placeholder="Enter Role Name"
                   value={formData.RoleName}
                   onChange={(event) => handleFieldChange('RoleName', event.target.value)}
+                  maxLength={50}
                   error={errors.RoleName}
                   required
                 />
@@ -247,11 +300,10 @@ export const AddUpdateJobRoleMaster: React.FC = () => {
 
               <div>
                 <Input
-                  label="Required Skills"
-                  placeholder="Enter skills"
+                  label="Skills"
+                  placeholder="Enter skills comma-separated"
                   value={formData.RoleSkills}
                   onChange={(event) => handleFieldChange('RoleSkills', event.target.value)}
-                  maxLength={250}
                   error={errors.RoleSkills}
                   required
                 />
@@ -265,7 +317,6 @@ export const AddUpdateJobRoleMaster: React.FC = () => {
                   placeholder="Enter Role Description"
                   value={formData.RoleDescription}
                   onChange={(event) => handleFieldChange('RoleDescription', event.target.value)}
-                  maxLength={500}
                   error={errors.RoleDescription}
                   rows={6}
                   required
@@ -278,7 +329,6 @@ export const AddUpdateJobRoleMaster: React.FC = () => {
                   placeholder="Enter Responsibilities"
                   value={formData.RoleResponsibility}
                   onChange={(event) => handleFieldChange('RoleResponsibility', event.target.value)}
-                  maxLength={500}
                   error={errors.RoleResponsibility}
                   rows={6}
                   required
@@ -291,20 +341,18 @@ export const AddUpdateJobRoleMaster: React.FC = () => {
                   placeholder="Enter Job Requirements"
                   value={formData.JobRequirement}
                   onChange={(event) => handleFieldChange('JobRequirement', event.target.value)}
-                  maxLength={500}
                   error={errors.JobRequirement}
                   rows={6}
                   required
                 />
               </div>
-              
+
               <div>
                 <TextArea
-                  label="Education & Qualifications"
+                  label="Qualifications"
                   placeholder="Enter Qualifications"
                   value={formData.RoleQualification}
                   onChange={(event) => handleFieldChange('RoleQualification', event.target.value)}
-                  maxLength={500}
                   error={errors.RoleQualification}
                   rows={6}
                   required

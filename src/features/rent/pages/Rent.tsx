@@ -26,6 +26,7 @@ import { useNavigate } from "react-router-dom";
 import { useRentListState } from "@/features/rent/context/RentListStateContext";
 import { getSortByParam } from "@/core/constants/sortingColumnDetails";
 import type { DropdownItem } from "@/core/types/DropdownItem";
+import { filterNumbersWithDecimal } from "@/core/utils/fileValidation";
 
 type PivotRentRow = {
   FlatNumber?: string;
@@ -707,6 +708,15 @@ export const Rent: React.FC = () => {
                 value={tempFilters.FlatType || ""}
                 onChange={(e) => handleFilterChange("FlatType", e.target.value)}
                 placeholder="Enter Existing Unit Type"
+              />
+            </div>
+            <div>
+              <Input
+                label="Existing Carpet Area (SqFt)"
+                type="text"
+                value={tempFilters.FlatCarpetAreaSqFt || ""}
+                onChange={(e) => handleFilterChange('FlatCarpetAreaSqFt', filterNumbersWithDecimal(e.target.value))}
+                placeholder="Enter Existing Carpet Area (SqFt)"
               />
             </div>
           </div>

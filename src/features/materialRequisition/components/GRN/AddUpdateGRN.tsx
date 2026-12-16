@@ -706,30 +706,30 @@ export const AddUpdateGRN = () => {
                     />
 
                     <div className="flex min-w-0 flex-1 items-start gap-2 pt-5">
-                    
-                                                    <Info size={15} className="mt-0.5 shrink-0 text-blue-500" />
-                    
-                                                    <div className="text-xs leading-5 text-slate-600">
-                    
-                                                        <span className="font-semibold text-slate-700">
-                                                            Notes:
-                                                        </span>
-                    
-                                                        <ol className="list-decimal pt-3 space-y-1">
-                                                            <li>
-                                                                Please ensure that only one Purchase Order (PO) material is received at a time. Multiple PO materials should not be received simultaneously. Kindly complete the receipt of one PO material before proceeding with the next.
-                                                            </li>
 
-                                                             <li>
-                                                                The “Proof of Document” field is meant for uploading evidence of material receipt. Please upload supporting photographs, such as photos of material loading and unloading, as proof of receipt. Ensure the relevant photographs are uploaded while completing the material receipt entry in the ERP.
-                                                            </li>
-                    
-                                                            
-                                                        </ol>
-                    
-                                                    </div>
-                    
-                                                </div>
+                        <Info size={15} className="mt-0.5 shrink-0 text-blue-500" />
+
+                        <div className="text-xs leading-5 text-slate-600">
+
+                            <span className="font-semibold text-slate-700">
+                                Notes:
+                            </span>
+
+                            <ol className="list-decimal pt-3 space-y-1">
+                                <li>
+                                    Please ensure that only one Purchase Order (PO) material is received at a time. Multiple PO materials should not be received simultaneously. Kindly complete the receipt of one PO material before proceeding with the next.
+                                </li>
+
+                                <li>
+                                    The “Proof of Document” field is meant for uploading evidence of material receipt. Please upload supporting photographs, such as photos of material loading and unloading, as proof of receipt. Ensure the relevant photographs are uploaded while completing the material receipt entry in the ERP.
+                                </li>
+
+
+                            </ol>
+
+                        </div>
+
+                    </div>
 
                     <div className="space-y-6 pt-5">
 

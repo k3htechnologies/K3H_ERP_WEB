@@ -1,6 +1,11 @@
 import React from 'react';
 import { Edit } from 'lucide-react';
-import { convert_hh_mm_ss_to_hh_mm } from '@/core/utils/dateFormat';
+import { getCurrentTime } from '@/core/utils/comman';
+import {
+  convert_hh_mm_ss_to_hh_mm,
+  convert_yy_mm_dd_tt_mm_To_Yyyy_mm_dd,
+  formatDate_yyyy_mm_dd,
+} from '@/core/utils/dateFormat';
 import { getNameInitials } from '@/core/utils/getNameInitials';
 import NoDataView from '@/ui/components/NoDataView/NoDataView';
 import TooltipText from '@/ui/components/Tooltip/TooltipText';
@@ -26,6 +31,9 @@ export const InterviewDetailsPanel: React.FC<InterviewDetailsPanelProps> = ({
   onEdit,
   className = '',
 }) => {
+  const todayKey = formatDate_yyyy_mm_dd(new Date());
+  const currentTime = getCurrentTime();
+
   return (
     <section className={`flex h-[89vh] min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border border-gray-200 bg-white p-4 ${className}`}>
       <div className="mb-4 flex shrink-0 items-center justify-between gap-3">
@@ -35,14 +43,26 @@ export const InterviewDetailsPanel: React.FC<InterviewDetailsPanelProps> = ({
         </span>
       </div>
 
-      <div className="thin-scroll min-h-0 flex-1 space-y-3 overflow-y-auto !overflow-x-hidden pr-1">
+      <div
+        className={`thin-scroll min-h-0 flex-1 overflow-y-auto !overflow-x-hidden pr-1 ${
+          interviews.length === 0 ? 'flex items-center justify-center' : 'space-y-3'
+        }`}
+      >
         {interviews.length === 0 ? (
           <NoDataView message={emptyMessage} />
         ) : (
           interviews.map((interview) => {
-            const candidateName = interview.CandidateName || '-';
-            const roleName = interview.RoleName || '-';
-            const interviewerName = interview.InterviewPanelName || '-';
+            const interviewDateKey = interview.InterviewDate
+              ? convert_yy_mm_dd_tt_mm_To_Yyyy_mm_dd(interview.InterviewDate)
+              : '';
+            const isPastInterview = Boolean(
+              interviewDateKey &&
+                (interviewDateKey < todayKey ||
+                  (interviewDateKey === todayKey &&
+                    (interview.InterviewTime || '').slice(0, 5) <= currentTime)),
+            );
+            const isInterviewCompleted = Boolean(interview.IsInterviewCompleted);
+            const isEditDisabled = isPastInterview || isInterviewCompleted;
 
             return (
               <div
@@ -59,10 +79,17 @@ export const InterviewDetailsPanel: React.FC<InterviewDetailsPanelProps> = ({
                       size="xs"
                       defineWidth
                       isborderRadius
-                      title="Edit"
+                      disabled={isEditDisabled}
+                      title={
+                        isInterviewCompleted
+                          ? 'Interview already completed'
+                          : isPastInterview
+                            ? 'Interview time has passed'
+                            : 'Edit'
+                      }
                       onClick={() => onEdit(interview)}
                     >
-                      <Edit className="h-4 w-4 text-blue-700" />
+                      <Edit className={`h-4 w-4 ${isEditDisabled ? 'text-gray-400' : 'text-blue-700'}`} />
                     </Button>
                   )}
                 </div>
@@ -72,23 +99,23 @@ export const InterviewDetailsPanel: React.FC<InterviewDetailsPanelProps> = ({
                     {interview.Photograph ? (
                       <img
                         src={interview.Photograph}
-                        alt={candidateName}
+                        alt={interview.CandidateName || '-'}
                         className="h-full w-full object-cover"
                       />
                     ) : (
-                      getNameInitials(candidateName)
+                      getNameInitials(interview.CandidateName || '-')
                     )}
                   </span>
                   <div className="min-w-0">
                     <TooltipText
-                      text={candidateName}
+                      text={interview.CandidateName || '-'}
                       maxWidth="100%"
                       tooltipThreshold={22}
                       isApplyBgTextColor
                       tooltipClassName="text-base font-semibold text-gray-900"
                     />
                     <TooltipText
-                      text={roleName}
+                      text={interview.RoleName || '-'}
                       maxWidth="100%"
                       tooltipThreshold={28}
                       tooltipClassName="text-sm text-gray-500"
@@ -98,10 +125,10 @@ export const InterviewDetailsPanel: React.FC<InterviewDetailsPanelProps> = ({
 
                 <div className="mt-3 flex items-center gap-2">
                   <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-600 text-xs font-semibold text-white">
-                    {getNameInitials(interviewerName)}
+                    {getNameInitials(interview.InterviewPanelName || '-')}
                   </div>
                   <span className="text-sm text-gray-500">
-                    Interviewer: <span className="text-gray-600">{interviewerName}</span>
+                    Interviewer: <span className="text-gray-600">{interview.InterviewPanelName || '-'}</span>
                   </span>
                 </div>
               </div>

@@ -487,7 +487,7 @@ export const FinalizedVendor: React.FC<FinalizedVendorProps> = ({ onload }) => {
                                 </div>
                                 <div className="flex items-center justify-between gap-2">
                                     <span className="text-slate-400">Delivery Days</span>
-                                    <span className="text-slate-600"> {vendorQuotation.ExpectedDeliveryInDays}% </span>
+                                    <span className="text-slate-600"> {vendorQuotation.ExpectedDeliveryInDays} </span>
                                 </div>
 
                             </div>

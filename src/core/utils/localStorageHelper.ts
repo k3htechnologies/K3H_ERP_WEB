@@ -1946,6 +1946,7 @@ export const LocalStorageHelper = {
       localStorage.removeItem(LOCAL_STORAGE_FOR_STATE_KEYS.PROCESS_SALARY);
       localStorage.removeItem(LOCAL_STORAGE_FOR_STATE_KEYS.PRE_SALE_ENQUIRY);
       localStorage.removeItem(LOCAL_STORAGE_FOR_STATE_KEYS.MODULE_APPROVAL_REPORT);
+      localStorage.removeItem(LOCAL_STORAGE_FOR_STATE_KEYS.INTERVIEWER);
 
 
 

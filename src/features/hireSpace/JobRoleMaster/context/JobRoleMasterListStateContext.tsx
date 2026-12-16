@@ -18,7 +18,7 @@ const getInitialState = (): JobRoleMasterListState => {
       return {
         searchTerm: parsed.searchTerm || '',
         departmentId: parsed.departmentId || 0,
-        departmentName: parsed.departmentName || '',
+        departmentName: parsed.departmentName || (parsed.departmentId === 0 ? 'All Roles' : ''),
       };
     }
   } catch (error) {
@@ -28,7 +28,7 @@ const getInitialState = (): JobRoleMasterListState => {
   return {
     searchTerm: '',
     departmentId: 0,
-    departmentName: '',
+    departmentName: 'All Roles',
   };
 };
 

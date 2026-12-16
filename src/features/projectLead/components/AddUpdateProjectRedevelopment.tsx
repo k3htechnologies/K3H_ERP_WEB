@@ -1,4 +1,4 @@
-import { BUSINESS_CATEGORY, CONSTRUCTION_TYPE_OPTIONS, LAND_TENURE_TYPE_OPTIONS, PLOT_SHAPE_OPTIONS, ROAD_WIDTH } from "@/core/constants";
+import { BUSINESS_CATEGORY, CONSTRUCTION_TYPE_OPTIONS, LAND_TENURE_TYPE_OPTIONS, PLOT_SHAPE_OPTIONS, PROJECT_CATEGORY, ROAD_WIDTH } from "@/core/constants";
 import { SinglePageSelection } from "@/ui/components/DropDown/SinglePageSelection";
 import { Input } from "@/ui/components/forms";
 import Checkbox from "@/ui/components/forms/Checkbox";
@@ -14,9 +14,17 @@ import { projectRedevelopmentService } from "@/features/projectLead/services/Pro
 import * as E from "fp-ts/Either";
 import { Loader } from "@/core/utils/loader";
 import BottomActionBar from "@/ui/components/forms/BottomActionBar";
-import { allowPercentage, filterGoogleMapsUrl, filterMobile, filterNumbers, filterNumbersWithDecimal, hasAnyDocumentFile, isValidEmail, isValidGoogleMapsUrl, isValidMobile } from "@/core/utils/fileValidation";
+import { allowPercentage, filterGoogleMapsUrl, filterLetters, filterMobile, filterNumbers, filterNumbersWithDecimal, isValidEmail, isValidGoogleMapsUrl, isValidMobile } from "@/core/utils/fileValidation";
 import MultiFilePicker from "@/ui/components/ImagePicker/MultiFilePicker";
 import { Phone } from "lucide-react";
+import { convert_date_yy_mm_dd_To_dd_mm_yyyy, convert_dd_mm_yyyy_To_Yyyy_mm_dd, formatDate_dd_mm_yyyy } from "@/core/utils/dateFormat";
+import { isToDateGreaterOrEqualFromDate } from "@/core/utils/comman";
+import DatePickerInput from "@/ui/components/forms/Datepicker";
+import SingleSelectDropdownWithPagination from "@/ui/components/DropDown/SingleSelectDropdownWithPagination";
+import { fetchEmployeeMasterById, fetchEmployeeMasterDropdown } from "@/features/employeeMaster/employeeMasterDropDown";
+import type { EmployeeMasterData } from "@/features/employeeMaster/models/EmployeeMasterModel";
+import { createDropdownInitialValue } from "@/core/utils/createDropdownInitialValue";
+import { FieldItem } from "@/ui/components/forms/FieldItem";
 
 const initialRedevelopmentFormState = (): AddUpdateProjectRedevelopmentData => ({
     ProjectRedevelopmentId: 0,
@@ -59,11 +67,27 @@ const initialRedevelopmentFormState = (): AddUpdateProjectRedevelopmentData => (
     PhotoURL: "",
     RemovePhotoURL: "",
     IsConveyanceDeed: false,
+
+    Category: "",
+    TenderAmount: 0,
+    TenderPurchaseStartDate: null,
+    TenderPurchaseEndDate: null,
+    TenderEMDAmount: 0,
+    TenderPaperCutoutURL: null,
+    RemoveTenderPaperCutoutURL: "",
+
+    NumberOfResidentialUnits: 0,
+    TotalAreaUtlizedByResidentialUnits: 0,
+    NumberOfCommercialUnits: 0,
+    TotalAreaUtlizedByCommercialUnits: 0,
+
+    ResponsibleEmployeeId: 0,
 });
 
 export const AddUpdateProjectRedevelopment: React.FC = () => {
 
     const [RedevelopmentformData, setRedevelopmentFormData] = useState<AddUpdateProjectRedevelopmentData>(() => initialRedevelopmentFormState());
+    const [employeeDetails, setEmployeeDetails] = useState<EmployeeMasterData | null>(null);
     const [errors, setErrors] = useState<{ [k: string]: string }>({});
     const [isLoading, setIsLoading] = useState(false);
     const [loadingMessage, setLoadingMessage] = useState('');
@@ -78,6 +102,14 @@ export const AddUpdateProjectRedevelopment: React.FC = () => {
     const [photoURLFiles, setPhotoURLFiles] = useState<(File | string)[]>([]);
     const [removePhotoUrls, SetRemovePhotoUrls] = useState<string[]>([]);
     const [photoURL, setPhotoURL] = useState<string>();
+
+    const [tenderPaperCutoutURLFiles, setTenderPaperCutoutURLFiles] = useState<(File | string)[]>([]);
+    const [removeTenderPaperCutoutUrls, setRemoveTenderPaperCutoutUrls] = useState<string[]>([]);
+    const [tenderPaperCutoutURL, setTenderPaperCutoutURL] = useState<string>();
+
+    const [dropdownLabels, setDropdownLabels] = useState<{
+        reportPersonName?: string;
+    }>({});
 
     const {
         isLoading: isLocationLoading,
@@ -185,7 +217,21 @@ export const AddUpdateProjectRedevelopment: React.FC = () => {
                             PhotoURL: e.PhotoURL ?? prev.PhotoURL,
                             Remarks: e.Remarks ?? prev.Remarks,
                             IsConveyanceDeed: e.IsConveyanceDeed ?? prev.IsConveyanceDeed,
+
+                            Category: e.Category ?? prev.Category,
+                            TenderAmount: e.TenderAmount ?? prev.TenderAmount,
+                            TenderPurchaseStartDate: e.TenderPurchaseStartDate ?? prev.TenderPurchaseStartDate,
+                            TenderPurchaseEndDate: e.TenderPurchaseEndDate ?? prev.TenderPurchaseEndDate,
+                            TenderEMDAmount: e.TenderEMDAmount ?? prev.TenderEMDAmount,
+
+                            NumberOfResidentialUnits: e.NumberOfResidentialUnits ?? prev.NumberOfResidentialUnits,
+                            TotalAreaUtlizedByResidentialUnits: e.TotalAreaUtlizedByResidentialUnits ?? prev.TotalAreaUtlizedByResidentialUnits,
+                            NumberOfCommercialUnits: e.NumberOfCommercialUnits ?? prev.NumberOfCommercialUnits,
+                            TotalAreaUtlizedByCommercialUnits: e.TotalAreaUtlizedByCommercialUnits ?? prev.TotalAreaUtlizedByCommercialUnits,
+                            ResponsibleEmployeeId: e.ResponsibleEmployeeId ?? prev.ResponsibleEmployeeId,
+
                         }));
+
                         setSelectedCountryId(e.CountryMasterId ?? null);
                         setSelectedStateId(e.StateMasterId ?? null);
                         setSelectedDistrictId(e.DistrictMasterId ?? null);
@@ -194,11 +240,30 @@ export const AddUpdateProjectRedevelopment: React.FC = () => {
                     setPhotoURL(e.PhotoURL ?? "")
                     setPhotoURLFiles([])
                     SetRemovePhotoUrls([]);
+
+                    setTenderPaperCutoutURL(e.TenderPaperCutoutURL ?? "")
+                    setTenderPaperCutoutURLFiles([])
+                    setRemoveTenderPaperCutoutUrls([]);
+
+                    setDropdownLabels({
+                        reportPersonName: e.ResponsibleEmployeeName || "",
+                    });
+
+                    if (e.ResponsibleEmployeeId) {
+                        fetchEmployeeMasterById(e.ResponsibleEmployeeId).then((employee) => {
+                            if (!employee) return;
+                            setEmployeeDetails(employee);
+                        });
+                    }
+
                 } else {
                     setPhotoURL('')
                     setPhotoURLFiles([])
                     SetRemovePhotoUrls([]);
-                    addToast({ type: 'error', title: response.left.message });
+
+                    setTenderPaperCutoutURL('');
+                    setTenderPaperCutoutURLFiles([]);
+                    setRemoveTenderPaperCutoutUrls([]);
                 }
                 return response;
             },
@@ -245,21 +310,38 @@ export const AddUpdateProjectRedevelopment: React.FC = () => {
         if (!RedevelopmentformData.PlotNumber_CTSNumber_SurveyNumber_SubdivisionNumber?.trim()) {
             newErrors.PlotNumber_CTSNumber_SurveyNumber_SubdivisionNumber = "Plot / CTS / Survey / Subdivision Number is required.";
         }
+
+        if (!RedevelopmentformData.Category?.trim()) {
+            newErrors.Category = "Category is required.";
+        }
+
+        if (RedevelopmentformData.Category?.trim().toUpperCase() === "TENDER") {
+
+            if (!RedevelopmentformData.TenderAmount) {
+                newErrors.TenderAmount = "Amount is required.";
+            }
+
+            if (!RedevelopmentformData.TenderPurchaseStartDate) {
+                newErrors.TenderPurchaseStartDate = "Purchase Start Date is required.";
+            }
+
+            if (!RedevelopmentformData.TenderPurchaseEndDate) {
+                newErrors.TenderPurchaseEndDate = "Purchase End Date is required.";
+            }
+
+            const purchaseStartDate = convert_date_yy_mm_dd_To_dd_mm_yyyy(RedevelopmentformData.TenderPurchaseStartDate ? new Date(RedevelopmentformData.TenderPurchaseStartDate) : undefined);
+            const purchaseEndDate = convert_date_yy_mm_dd_To_dd_mm_yyyy(RedevelopmentformData.TenderPurchaseEndDate ? new Date(RedevelopmentformData.TenderPurchaseEndDate) : undefined);
+
+            if (RedevelopmentformData?.TenderPurchaseStartDate && RedevelopmentformData.TenderPurchaseEndDate && !isToDateGreaterOrEqualFromDate(purchaseStartDate, purchaseEndDate)) {
+                newErrors.TenderPurchaseEndDate = "Purchase End Date must be greater than or equal to Purchase Start Date";
+            }
+
+        }
+
         if (!RedevelopmentformData.TotalPlotAreaSqM) {
             newErrors.TotalPlotAreaSqM = "Total Plot Area is required.";
         }
-        if (!RedevelopmentformData.YearOfOriginalConstruction) {
-            newErrors.YearOfOriginalConstruction = "Year of Original Construction is required.";
-        }
-        if (!RedevelopmentformData.ExistingBuildingType) {
-            newErrors.ExistingBuildingType = "Existing Building Type is required.";
-        }
-        if (!RedevelopmentformData.NumberOfExistingFloors) {
-            newErrors.NumberOfExistingFloors = "Number of Existing Floors is required.";
-        }
-        if (!RedevelopmentformData.TotalNumberExistingFlatsUnits) {
-            newErrors.TotalNumberExistingFlatsUnits = "Total Number of Existing Flats / Units is required.";
-        }
+
         if (!RedevelopmentformData.IdentificationLocation?.trim()) {
             newErrors.IdentificationLocation = "Identification And Location is required.";
         } else if (!isValidGoogleMapsUrl(RedevelopmentformData.IdentificationLocation.trim())) {
@@ -272,51 +354,25 @@ export const AddUpdateProjectRedevelopment: React.FC = () => {
         } else if (RedevelopmentformData.ContactPersonName.trim().length > 50) {
             newErrors.ContactPersonName = "Contact Person Name must be at most 50 characters";
         }
+
         if (RedevelopmentformData.ContactPersonEmail && !isValidEmail(RedevelopmentformData.ContactPersonEmail)) {
             newErrors.ContactPersonEmail = "Enter a Valid E-mail Id";
         }
+
         if (!RedevelopmentformData.ContactPersonMobile?.trim()) {
             newErrors.ContactPersonMobile = "Contact Person Mobile Number is required.";
         } else if (!isValidMobile(RedevelopmentformData.ContactPersonMobile)) {
             newErrors.ContactPersonMobile = "Enter a valid 10-digit mobile number";
         }
-        if (!RedevelopmentformData.PercentageMemberInFavor) {
-            newErrors.PercentageMemberInFavor = "Percentage of Member in Favor is required.";
-        }
-        if (!RedevelopmentformData.TypeOfLandTenure) {
-            newErrors.TypeOfLandTenure = "Type Of Land Tenure is required.";
-        }
-        if (!RedevelopmentformData.PlotShape) {
-            newErrors.PlotShape = "Plot Shape is required.";
-        }
-        if (!RedevelopmentformData.PlotDepth) {
-            newErrors.PlotDepth = "Depth Of The Plot is required.";
-        }
+
         if (!RedevelopmentformData.RoadWidth) {
-            newErrors.RoadWidth = "Road Width In Front Of Plot is required.";
+            newErrors.RoadWidth = "Road Width is required.";
         }
-        if (!RedevelopmentformData.NumberOfExistingBuildingsWings) {
-            newErrors.NumberOfExistingBuildingsWings = "Number Of Existing Building / Wings is required.";
-        }
-        if (!RedevelopmentformData.NumberOfFloorsPerWing) {
-            newErrors.NumberOfFloorsPerWing = "Number Of Floors Per Wing is required.";
-        }
-        if (!RedevelopmentformData.TotalBuildUpArea) {
-            newErrors.TotalBuildUpArea = "Total Build-Up Area is required.";
-        }
+
         if (!RedevelopmentformData.TotalCarpetArea) {
             newErrors.TotalCarpetArea = "Total Carpet Area is required.";
         }
-        if (!RedevelopmentformData.TotalCommonArea) {
-            newErrors.TotalCommonArea = "Total Common Area is required.";
-        }
-        if (!RedevelopmentformData.ConstructionType) {
-            newErrors.ConstructionType = "Construction Type is required.";
-        }
 
-        if (!hasAnyDocumentFile(photoURLFiles, photoURL, removePhotoUrls)) {
-            newErrors.PhotoURL = "Building Photo is required.";
-        }
         return {
             isValid: Object.keys(newErrors).length === 0,
             errors: newErrors,
@@ -324,6 +380,8 @@ export const AddUpdateProjectRedevelopment: React.FC = () => {
     };
 
     const PushAddUpdateProjectRedevelopment = (): FormData => {
+
+        const isTender = RedevelopmentformData.Category.toUpperCase() === "TENDER";
 
         const fd = new FormData();
 
@@ -365,6 +423,19 @@ export const AddUpdateProjectRedevelopment: React.FC = () => {
         fd.append("ConstructionType", RedevelopmentformData.ConstructionType ?? "");
         fd.append("Remarks", RedevelopmentformData.Remarks ?? "");
         fd.append("IsConveyanceDeed", String(RedevelopmentformData.IsConveyanceDeed ?? false));
+        fd.append("Category", RedevelopmentformData.Category ?? "");
+
+        fd.append("TenderAmount", isTender ? String(RedevelopmentformData.TenderAmount ?? 0) : "0");
+        fd.append("TenderPurchaseStartDate", isTender ? (RedevelopmentformData.TenderPurchaseStartDate ?? "") : "");
+        fd.append("TenderPurchaseEndDate", isTender ? (RedevelopmentformData.TenderPurchaseEndDate ?? "") : "");
+        fd.append("TenderEMDAmount", isTender ? String(RedevelopmentformData.TenderEMDAmount ?? 0) : "0");
+
+        fd.append("NumberOfResidentialUnits", String(RedevelopmentformData.NumberOfResidentialUnits ?? 0));
+        fd.append("TotalAreaUtlizedByResidentialUnits", String(RedevelopmentformData.TotalAreaUtlizedByResidentialUnits ?? 0));
+        fd.append("NumberOfCommercialUnits", String(RedevelopmentformData.NumberOfCommercialUnits ?? 0));
+        fd.append("TotalAreaUtlizedByCommercialUnits", String(RedevelopmentformData.TotalAreaUtlizedByCommercialUnits ?? 0));
+
+        fd.append("ResponsibleEmployeeId", String(RedevelopmentformData.ResponsibleEmployeeId ?? 0));
 
         photoURLFiles.forEach((file) => {
             if (file instanceof File) {
@@ -373,6 +444,14 @@ export const AddUpdateProjectRedevelopment: React.FC = () => {
         });
 
         fd.append("RemovePhotoURL", removePhotoUrls.join(","));
+
+        tenderPaperCutoutURLFiles.forEach((file) => {
+            if (file instanceof File) {
+                fd.append("TenderPaperCutoutURL", file);
+            }
+        });
+
+        fd.append("RemoveTenderPaperCutoutURL", removeTenderPaperCutoutUrls.join(","));
 
         return fd;
     };
@@ -600,6 +679,16 @@ export const AddUpdateProjectRedevelopment: React.FC = () => {
                     <div>
                         <Input
                             type="text"
+                            label="Ward Number (Zone)"
+                            value={RedevelopmentformData.WardNumberZone ?? ""}
+                            onChange={(e) => handleFieldChange("WardNumberZone", e.target.value)}
+                            placeholder="Enter Ward Number (Zone)"
+                            maxLength={50}
+                        />
+                    </div>
+                    <div>
+                        <Input
+                            type="text"
                             required
                             label="Plot / CTS / Survey / Subdivision Number"
                             value={RedevelopmentformData.PlotNumber_CTSNumber_SurveyNumber_SubdivisionNumber ?? ""}
@@ -613,7 +702,6 @@ export const AddUpdateProjectRedevelopment: React.FC = () => {
                         <MultiFilePicker
                             label="Building Photo"
                             placeholder="Select Files"
-                            required
                             error={errors.PhotoURL}
                             value={photoURLFiles}
                             onChange={setPhotoURLFiles}
@@ -628,7 +716,7 @@ export const AddUpdateProjectRedevelopment: React.FC = () => {
                     </div>
 
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-1 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
                         <TextArea
                             required
@@ -640,8 +728,142 @@ export const AddUpdateProjectRedevelopment: React.FC = () => {
                             error={errors.BuildingAddress}
                         />
                     </div>
+
+                    <TextArea
+                        label="Identification And Location"
+                        required
+                        value={RedevelopmentformData.IdentificationLocation ?? ""}
+                        onChange={e => handleFieldChange('IdentificationLocation', filterGoogleMapsUrl(e.target.value))}
+                        className="thin-scroll"
+                        error={errors.IdentificationLocation}
+                        placeholder="Enter Identification And Location"
+                    />
+                </div>
+
+                <div>
+                    <Input
+                        type="text"
+                        label="Latitude & Longitude (For GIS Mapping)"
+                        value={RedevelopmentformData.LatitudeLongitude ?? ""}
+                        onChange={(e) => handleFieldChange("LatitudeLongitude", e.target.value)}
+                        placeholder="Enter Latitude And Longitude"
+                        maxLength={50}
+                    />
                 </div>
             </div>
+
+            <div className="space-y-4 pt-5">
+                <h3 className="text-lg font-semibold text-gray-900 border-b border-gray-300 pb-2">Category</h3>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div>
+
+                        <SinglePageSelection
+                            required
+                            label="Category"
+                            placeholder="Select Category"
+                            value={RedevelopmentformData.Category}
+                            error={errors.Category}
+
+                            onChange={(item) => {
+
+                                if (!item) {
+
+                                    handleFieldChange('Category', '');
+                                    handleFieldChange('TenderAmount', 0);
+                                    handleFieldChange('TenderPurchaseStartDate', null);
+                                    handleFieldChange('TenderPurchaseEndDate', null);
+                                    handleFieldChange('TenderEMDAmount', 0);
+
+                                    return;
+                                }
+
+                                handleFieldChange('Category', String(item));
+                                handleFieldChange('TenderAmount', 0);
+                                handleFieldChange('TenderPurchaseStartDate', null);
+                                handleFieldChange('TenderPurchaseEndDate', null);
+                                handleFieldChange('TenderEMDAmount', 0);
+                            }}
+
+                            options={PROJECT_CATEGORY.map(opt => ({ label: opt.name, value: opt.id }))}
+                        />
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            {RedevelopmentformData.Category?.toUpperCase() === "TENDER" && (
+                <>
+                    <div className="space-y-4 pt-5">
+                        <h3 className="text-lg font-semibold text-gray-900 border-b border-gray-300 pb-2">Tender Amount Details</h3>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+                            <div>
+                                <Input
+                                    label="Amount (₹)"
+                                    required
+                                    type="text"
+                                    value={RedevelopmentformData.TenderAmount || ''}
+                                    onChange={(e) => handleFieldChange('TenderAmount', filterNumbersWithDecimal(e.target.value) || 0)}
+                                    placeholder="Enter Amount (₹)"
+                                    error={errors.TenderAmount}
+                                />
+                            </div>
+                            <div>
+                                <DatePickerInput
+                                    required
+                                    label="Purchase Start Date"
+                                    value={formatDate_dd_mm_yyyy(RedevelopmentformData.TenderPurchaseStartDate)}
+                                    onChange={(val) => handleFieldChange('TenderPurchaseStartDate', convert_dd_mm_yyyy_To_Yyyy_mm_dd(val))}
+                                    error={errors.TenderPurchaseStartDate}
+                                />
+                            </div>
+
+                            <div>
+                                <DatePickerInput
+                                    required
+                                    label="Purchase End Date"
+                                    value={formatDate_dd_mm_yyyy(RedevelopmentformData.TenderPurchaseEndDate)}
+                                    error={errors.TenderPurchaseEndDate}
+                                    onChange={(val) => handleFieldChange('TenderPurchaseEndDate', convert_dd_mm_yyyy_To_Yyyy_mm_dd(val))}
+                                />
+                            </div>
+                            <div>
+                                <Input
+                                    label="EMD Amount (₹)"
+                                    type="text"
+                                    value={RedevelopmentformData.TenderEMDAmount || ''}
+                                    onChange={(e) => handleFieldChange('TenderEMDAmount', filterNumbersWithDecimal(e.target.value) || 0)}
+                                    placeholder="Enter Tender EMD Amount (₹)"
+                                />
+                            </div>
+                            <div>
+                                <MultiFilePicker
+                                    label="Tender Paper Cutout Image"
+                                    placeholder="Select Tender Paper Cutout Image"
+                                    error={errors.setTenderPaperCutoutURL}
+                                    value={tenderPaperCutoutURLFiles}
+                                    onChange={setTenderPaperCutoutURLFiles}
+                                    availableFilesURL={tenderPaperCutoutURL ?? ""}
+                                    allowedTypes={["image/jpeg", "image/png", "image/jpg"]}
+                                    maxFiles={5}
+                                    onRemoveExisting={(url) => {
+                                        setRemoveTenderPaperCutoutUrls((prev) => [...prev, url])
+                                    }}
+                                />
+                            </div>
+
+
+                        </div>
+
+
+                    </div>
+
+
+                </>
+
+            )}
 
             <div className="space-y-4 pt-5">
                 <h3 className="text-lg font-semibold text-gray-900 border-b border-gray-300 pb-2">
@@ -649,17 +871,17 @@ export const AddUpdateProjectRedevelopment: React.FC = () => {
                 </h3>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-
                     <div>
-                        <Input
-                            type="text"
-                            label="Ward Number (Zone)"
-                            value={RedevelopmentformData.WardNumberZone ?? ""}
-                            onChange={(e) => handleFieldChange("WardNumberZone", e.target.value)}
-                            placeholder="Enter Ward Number (Zone)"
-                            maxLength={50}
+                        <SinglePageSelection
+                            label="Existing Building Type"
+                            placeholder="Select Existing Building Type"
+                            value={RedevelopmentformData.ExistingBuildingType ?? ""}
+                            onChange={(value) => handleFieldChange("ExistingBuildingType", value)}
+                            options={BUSINESS_CATEGORY.map((opt) => ({ label: opt.name, value: opt.id, }))}
+                            error={errors.ExistingBuildingType}
                         />
                     </div>
+
 
                     <div>
                         <Input
@@ -677,37 +899,10 @@ export const AddUpdateProjectRedevelopment: React.FC = () => {
                     <div>
                         <Input
                             type="text"
-                            required
-                            label="Year of Original Construction"
-                            value={RedevelopmentformData.YearOfOriginalConstruction ?? ""}
-                            onChange={(e) => handleFieldChange("YearOfOriginalConstruction", Number(e.target.value))}
-                            placeholder="Enter Year of Original Construction"
-                            maxLength={5}
-                            error={errors.YearOfOriginalConstruction}
-                        />
-                    </div>
-
-                    <div>
-                        <SinglePageSelection
-                            label="Existing Building Type"
-                            required
-                            placeholder="Select Existing Building Type"
-                            value={RedevelopmentformData.ExistingBuildingType ?? ""}
-                            onChange={(value) => handleFieldChange("ExistingBuildingType", value)}
-                            options={BUSINESS_CATEGORY.map((opt) => ({ label: opt.name, value: opt.id, }))}
-                            error={errors.ExistingBuildingType}
-                        />
-                    </div>
-
-                    <div>
-                        <Input
-                            type="text"
-                            required
                             label="Number of Existing Floors"
                             value={RedevelopmentformData.NumberOfExistingFloors ?? ""}
                             onChange={(e) => handleFieldChange("NumberOfExistingFloors", filterNumbers(e.target.value))}
                             placeholder="Enter Number of Existing Floors"
-                            maxLength={2}
                             error={errors.NumberOfExistingFloors}
                         />
                     </div>
@@ -715,37 +910,67 @@ export const AddUpdateProjectRedevelopment: React.FC = () => {
                     <div>
                         <Input
                             type="text"
-                            required
-                            label="Total Number of Existing Flats / Units"
-                            value={RedevelopmentformData.TotalNumberExistingFlatsUnits ?? ""}
+                            label="Number Of Residential Units"
+                            value={RedevelopmentformData.NumberOfResidentialUnits ?? ""}
+                            onChange={(e) => handleFieldChange("NumberOfResidentialUnits", filterNumbers(e.target.value))}
+                            placeholder="Enter Number of Residential Units"
+                            error={errors.NumberOfResidentialUnits}
+                        />
+                    </div>
+
+                    <div>
+                        <Input
+                            type="text"
+                            label="Number Of Commercial Units"
+                            value={RedevelopmentformData.NumberOfCommercialUnits ?? ""}
+                            onChange={(e) => handleFieldChange("NumberOfCommercialUnits", filterNumbers(e.target.value))}
+                            placeholder="Enter Number of Commercial Units"
+                            error={errors.NumberOfCommercialUnits}
+                        />
+                    </div>
+                    <div>
+                        <Input
+                            type="text"
+                            label="Total Number of Units"
+                            disabled={true}
+                            value={Number(RedevelopmentformData.NumberOfResidentialUnits ?? 0) + Number(RedevelopmentformData.NumberOfCommercialUnits ?? 0)}
                             onChange={(e) => handleFieldChange("TotalNumberExistingFlatsUnits", filterNumbers(e.target.value))}
-                            placeholder="Enter Total Number of Existing Flats"
-                            maxLength={3}
+                            placeholder="Enter Total Number of Existing Units"
                             error={errors.TotalNumberExistingFlatsUnits}
                         />
                     </div>
 
 
+                    <div>
+                        <Input
+                            type="text"
+                            label="Total Area Utilized by Residential Units"
+                            value={RedevelopmentformData.TotalAreaUtlizedByResidentialUnits ?? ""}
+                            onChange={(e) => handleFieldChange("TotalAreaUtlizedByResidentialUnits", filterNumbers(e.target.value))}
+                            placeholder="Enter Total Area Utilized by Residential Units"
+                            error={errors.TotalAreaUtlizedByResidentialUnits}
+                        />
+                    </div>
 
                     <div>
                         <Input
                             type="text"
-                            label="Latitude & Longitude (For GIS Mapping)"
-                            value={RedevelopmentformData.LatitudeLongitude ?? ""}
-                            onChange={(e) => handleFieldChange("LatitudeLongitude", e.target.value)}
-                            placeholder="Enter Latitude And Longitude"
-                            maxLength={50}
+                            label="Total Area Utilized by Commercial Units"
+                            value={RedevelopmentformData.TotalAreaUtlizedByCommercialUnits ?? ""}
+                            onChange={(e) => handleFieldChange("TotalAreaUtlizedByCommercialUnits", filterNumbers(e.target.value))}
+                            placeholder="Enter Total Area Utilized by Commercial Units"
+                            error={errors.TotalAreaUtlizedByCommercialUnits}
                         />
                     </div>
                     <div>
-                        <TextArea
-                            label="Identification And Location"
-                            required
-                            value={RedevelopmentformData.IdentificationLocation ?? ""}
-                            onChange={e => handleFieldChange('IdentificationLocation', filterGoogleMapsUrl(e.target.value))}
-                            className="thin-scroll"
-                            error={errors.IdentificationLocation}
-                            placeholder="Enter Identification And Location"
+                        <Input
+                            type="text"
+                            label="Total Area Utilized by Units"
+                            disabled={true}
+                            value={Number(RedevelopmentformData.TotalAreaUtlizedByResidentialUnits ?? 0) + Number(RedevelopmentformData.TotalAreaUtlizedByCommercialUnits ?? 0)}
+                            onChange={(e) => handleFieldChange("TotalAreaUtlizedByResidentialUnits", filterNumbers(e.target.value))}
+                            placeholder="Enter Total Area Utilized by Units"
+                            error={errors.TotalNumberExistingFlatsUnits}
                         />
                     </div>
 
@@ -765,7 +990,7 @@ export const AddUpdateProjectRedevelopment: React.FC = () => {
                             required
                             label="Contact Person Name"
                             value={RedevelopmentformData.ContactPersonName ?? ""}
-                            onChange={(e) => handleFieldChange("ContactPersonName", e.target.value)}
+                            onChange={(e) => handleFieldChange("ContactPersonName", filterLetters(e.target.value))}
                             placeholder="Enter Contact Person Name"
                             maxLength={100}
                             error={errors.ContactPersonName}
@@ -804,7 +1029,6 @@ export const AddUpdateProjectRedevelopment: React.FC = () => {
                         <Input
                             value={RedevelopmentformData.PercentageMemberInFavor ?? ""}
                             label="Percentage of Member in Favor (%)"
-                            required
                             error={errors.PercentageMemberInFavor}
                             placeholder="Enter Percentage of Member in Favor (%)"
                             onChange={(e) => {
@@ -828,44 +1052,6 @@ export const AddUpdateProjectRedevelopment: React.FC = () => {
                 </h3>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-
-                    <div>
-                        <SinglePageSelection
-                            label="Type Of Land Tenure"
-                            required
-                            placeholder="Select Type Of Land Tenure"
-                            value={RedevelopmentformData.TypeOfLandTenure ?? ""}
-                            onChange={(value) => handleFieldChange("TypeOfLandTenure", value)}
-                            options={LAND_TENURE_TYPE_OPTIONS.map((opt) => ({ label: opt.name, value: opt.id, }))}
-                            error={errors.TypeOfLandTenure}
-                        />
-                    </div>
-
-                    <div>
-                        <SinglePageSelection
-                            label="Plot Shape"
-                            required
-                            placeholder="Select Plot Shape"
-                            value={RedevelopmentformData.PlotShape ?? ""}
-                            onChange={(value) => handleFieldChange("PlotShape", value)}
-                            options={PLOT_SHAPE_OPTIONS.map((opt) => ({ label: opt.name, value: opt.id, }))}
-                            error={errors.PlotShape}
-                        />
-                    </div>
-
-                    <div>
-                        <Input
-                            type="text"
-                            required
-                            label="Depth Of The Plot"
-                            value={RedevelopmentformData.PlotDepth ?? ""}
-                            onChange={(e) => handleFieldChange("PlotDepth", filterNumbersWithDecimal(e.target.value))}
-                            placeholder="Enter Depth Of The Plot"
-                            maxLength={15}
-                            error={errors.PlotDepth}
-                        />
-                    </div>
-
                     <div>
                         <SinglePageSelection
                             label="Road Width"
@@ -877,6 +1063,41 @@ export const AddUpdateProjectRedevelopment: React.FC = () => {
                             error={errors.RoadWidth}
                         />
                     </div>
+                    <div>
+                        <SinglePageSelection
+                            label="Type Of Land Tenure"
+                            placeholder="Select Type Of Land Tenure"
+                            value={RedevelopmentformData.TypeOfLandTenure ?? ""}
+                            onChange={(value) => handleFieldChange("TypeOfLandTenure", value)}
+                            options={LAND_TENURE_TYPE_OPTIONS.map((opt) => ({ label: opt.name, value: opt.id, }))}
+                            error={errors.TypeOfLandTenure}
+                        />
+                    </div>
+
+                    <div>
+                        <SinglePageSelection
+                            label="Plot Shape"
+                            placeholder="Select Plot Shape"
+                            value={RedevelopmentformData.PlotShape ?? ""}
+                            onChange={(value) => handleFieldChange("PlotShape", value)}
+                            options={PLOT_SHAPE_OPTIONS.map((opt) => ({ label: opt.name, value: opt.id, }))}
+                            error={errors.PlotShape}
+                        />
+                    </div>
+
+                    <div>
+                        <Input
+                            type="text"
+                            label="Depth Of The Plot"
+                            value={RedevelopmentformData.PlotDepth ?? ""}
+                            onChange={(e) => handleFieldChange("PlotDepth", filterNumbersWithDecimal(e.target.value))}
+                            placeholder="Enter Depth Of The Plot"
+                            maxLength={15}
+                            error={errors.PlotDepth}
+                        />
+                    </div>
+
+
 
                 </div>
             </div>
@@ -892,6 +1113,17 @@ export const AddUpdateProjectRedevelopment: React.FC = () => {
                         <Input
                             type="text"
                             required
+                            label="Total Carpet Area (SqFt)"
+                            value={RedevelopmentformData.TotalCarpetArea ?? ""}
+                            onChange={(e) => handleFieldChange("TotalCarpetArea", filterNumbersWithDecimal(e.target.value))}
+                            placeholder="Enter Total Carpet Area"
+                            rightIcon="SqFt"
+                            error={errors.TotalCarpetArea}
+                        />
+                    </div>
+                    <div>
+                        <Input
+                            type="text"
                             label="Number of Existing Building / Wings"
                             value={RedevelopmentformData.NumberOfExistingBuildingsWings ?? ""}
                             onChange={(e) => handleFieldChange("NumberOfExistingBuildingsWings", filterNumbers(e.target.value))}
@@ -904,7 +1136,6 @@ export const AddUpdateProjectRedevelopment: React.FC = () => {
                     <div>
                         <Input
                             type="text"
-                            required
                             label="Number Of Floor Per Wings"
                             value={RedevelopmentformData.NumberOfFloorsPerWing ?? ""}
                             onChange={(e) => handleFieldChange("NumberOfFloorsPerWing", filterNumbers(e.target.value))}
@@ -917,7 +1148,6 @@ export const AddUpdateProjectRedevelopment: React.FC = () => {
                     <div>
                         <Input
                             type="text"
-                            required
                             label="Total Build-Up Area (SqFt)"
                             value={RedevelopmentformData.TotalBuildUpArea ?? ""}
                             onChange={(e) => handleFieldChange("TotalBuildUpArea", filterNumbersWithDecimal(e.target.value))}
@@ -927,23 +1157,11 @@ export const AddUpdateProjectRedevelopment: React.FC = () => {
                         />
                     </div>
 
-                    <div>
-                        <Input
-                            type="text"
-                            required
-                            label="Total Carpet Area (SqFt)"
-                            value={RedevelopmentformData.TotalCarpetArea ?? ""}
-                            onChange={(e) => handleFieldChange("TotalCarpetArea", filterNumbersWithDecimal(e.target.value))}
-                            placeholder="Enter Total Carpet Area"
-                            rightIcon="SqFt"
-                            error={errors.TotalCarpetArea}
-                        />
-                    </div>
+
 
                     <div>
                         <Input
                             type="text"
-                            required
                             label="Total Common Area (SqFt)"
                             value={RedevelopmentformData.TotalCommonArea ?? ""}
                             onChange={(e) => handleFieldChange("TotalCommonArea", filterNumbersWithDecimal(e.target.value))}
@@ -956,7 +1174,6 @@ export const AddUpdateProjectRedevelopment: React.FC = () => {
                     <div>
                         <SinglePageSelection
                             label="Construction Type"
-                            required
                             placeholder="Select Construction Type"
                             value={RedevelopmentformData.ConstructionType ?? ""}
                             onChange={(value) => handleFieldChange("ConstructionType", value)}
@@ -964,7 +1181,17 @@ export const AddUpdateProjectRedevelopment: React.FC = () => {
                             error={errors.ConstructionType}
                         />
                     </div>
-
+                    <div>
+                        <Input
+                            type="text"
+                            label="Year of Original Construction"
+                            value={RedevelopmentformData.YearOfOriginalConstruction ?? ""}
+                            onChange={(e) => handleFieldChange("YearOfOriginalConstruction", Number(e.target.value))}
+                            placeholder="Enter Year of Original Construction"
+                            maxLength={3}
+                            error={errors.YearOfOriginalConstruction}
+                        />
+                    </div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-x-8 gap-y-4 pt-2">
@@ -1014,20 +1241,59 @@ export const AddUpdateProjectRedevelopment: React.FC = () => {
                 </div>
             </div>
 
+            {/* ============================================================= [RESPOSIBLE PERSON] ============================================================================================= */}
+            <div className="space-y-4 pt-5">
+                <h3 className="text-lg font-semibold text-gray-900 border-b border-gray-300 pb-2">Responsible Person</h3>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div>
+                        <SingleSelectDropdownWithPagination
+                            label="Responsible Person"
+                            title="Select Responsible Person"
+                            size="lg"
+                            dataFetchCallBack={fetchEmployeeMasterDropdown}
+                            onSelected={(item) => {
+                                if (!item) {
+                                    handleFieldChange("ResponsibleEmployeeId", null);
+                                    setEmployeeDetails(null);
+                                    return;
+                                }
 
+                                setEmployeeDetails(item as unknown as EmployeeMasterData);
 
-            <BottomActionBar
-                cancelText="Cancel"
-                saveText={RedevelopmentformData.ProjectRedevelopmentId ? "Update" : "Add"}
-                onCancel={() => navigate("/projectLead", {
-                    state: { activeTab: "Redevelopment" }
-                })}
-                canAction={canAction}
-                onSave={() => {
-                    handleProjectLeaddUpdateProjectRedevelopment();
-                }}
-                isLoading={isLoading}
-            />
+                                handleFieldChange("ResponsibleEmployeeId", Number(item.value));
+                            }}
+                            initialValue={createDropdownInitialValue(RedevelopmentformData.ResponsibleEmployeeId, dropdownLabels.reportPersonName)}
+                            error={errors.ResponsibleEmployeeId}
+                        />
+                    </div>
+                </div>
+                {employeeDetails && (
+                    <div className="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                            <FieldItem label="Department" value={employeeDetails?.Department || "-"} />
+                            <FieldItem label="Designation" value={employeeDetails?.Designation || "-"} />
+                            <FieldItem label="Personal Mobile Number" value={employeeDetails?.PersonalMobileNumber ? `+91 ${(employeeDetails?.PersonalMobileNumber)}` : '-'} />
+
+                        </div>
+                    </div>
+                )}
+            </div>
+
+            <div className="pt-5">
+
+                <BottomActionBar
+                    cancelText="Cancel"
+                    saveText={RedevelopmentformData.ProjectRedevelopmentId ? "Update" : "Add"}
+                    onCancel={() => navigate("/projectLead", {
+                        state: { activeTab: "Redevelopment" }
+                    })}
+                    canAction={canAction}
+                    onSave={() => {
+                        handleProjectLeaddUpdateProjectRedevelopment();
+                    }}
+                    isLoading={isLoading}
+                />
+            </div>
         </div>
     )
 }

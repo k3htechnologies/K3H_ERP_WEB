@@ -24,6 +24,8 @@ export class ProjectRedevelopmentDatasourceImpl implements ProjectRedevelopmentD
 
             if (params.ProjectRedevelopmentId) queryParams.append('ProjectRedevelopmentId', params.ProjectRedevelopmentId.toString());
             if (params.BuildingName?.trim()) queryParams.append("BuildingName", params.BuildingName.trim());
+            if (params.Category?.trim()) queryParams.append("Category", params.Category.trim());
+            if (params.ResponsibleEmployeeName?.trim()) queryParams.append("ResponsibleEmployeeName", params.ResponsibleEmployeeName.trim());
             if (params.BuildingAddress?.trim()) queryParams.append("BuildingAddress", params.BuildingAddress.trim());
             if (params.ContactPersonName?.trim()) queryParams.append("ContactPersonName", params.ContactPersonName.trim());
             if (params.ContactPersonMobile?.trim()) queryParams.append("ContactPersonMobile", params.ContactPersonMobile.trim());

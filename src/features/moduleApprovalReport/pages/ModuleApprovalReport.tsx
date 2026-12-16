@@ -146,6 +146,15 @@ export const ModuleApprovalReport: React.FC = () => {
             render: value => value || ""
         },
         {
+            key: 'OfficeEmailId',
+            label: 'Office Email Id',
+            width: '20',
+            sortable: false,
+            fixed: 'left',
+            align: 'left',
+            render: value => value || ""
+        },
+        {
             key: 'MobileNumber',
             label: 'Mobile Number',
             width: '10',
@@ -159,7 +168,14 @@ export const ModuleApprovalReport: React.FC = () => {
             width: '10',
             sortable: false,
             align: 'center',
-            render: value => value || '0'
+            render: (value) => {
+
+                return (
+                    <span className="inline-flex items-center rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700 whitespace-nowrap">
+                        {value}
+                    </span>
+                );
+            }
         },
     ], [handleViewModuleApprovalReport])
 

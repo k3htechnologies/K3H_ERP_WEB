@@ -228,7 +228,6 @@ import AddUpdateJobRoleMaster from '@/features/hireSpace/JobRoleMaster/pages/Add
 import { JobOpeningListStateProvider } from '@/features/hireSpace/jobOpening/context/JobOpeningListStateContext';
 import JobOpening from '@/features/hireSpace/jobOpening/pages/JobOpening';
 import AddUpdateJobOpening from '@/features/hireSpace/jobOpening/pages/AddUpdateJobOpening';
-import InterviewSchedule from '@/features/hireSpace/jobOpening/pages/InterviewSchedule';
 import JobApplicationDetails from '@/features/hireSpace/jobOpening/pages/JobApplicationDetails';
 import { MaterialRequisitionListStateProvider } from '@/features/materialRequisition/context/MaterialRequisitionListStateContext';
 import MaterialRequisition from '@/features/materialRequisition/pages/MaterialRequisition';
@@ -278,6 +277,9 @@ import AddUpdatePreSaleEnquiry from '@/features/preSaleEnquiry/pages/AddUpdatePr
 import { ModuleApprovalReportListStateProvider } from '@/features/moduleApprovalReport/context/ModuleApprovalReportListStateContext';
 import ModuleApprovalReport from '@/features/moduleApprovalReport/pages/ModuleApprovalReport';
 import ViewModuleApprovalReport from '@/features/moduleApprovalReport/pages/ViewModuleApprovalReport';
+import { InterviewerListStateProvider } from '@/features/hireSpace/interviewer/context/InterviewerListStateContext';
+import CandidateEvaluation from '@/features/hireSpace/interviewer/pages/CandidateEvaluation';
+import Interviewer from '@/features/hireSpace/interviewer/pages/Interviewer';
 
 // Loading component for Suspense fallback
 const LoadingSpinner = () => (
@@ -637,14 +639,15 @@ function App() {
             <Route path="projectLead/viewProjectRedevelopment" element={<ProjectRedevelopmentListStateProvider><ViewProjectRedevelopment /></ProjectRedevelopmentListStateProvider>} />
 
             {/* HIRESPACE & JON OPENING */}
+           {/* HireSpace */}
             <Route path="hireSpaceDashboard" element={<JobOpeningListStateProvider><HireSpaceDashboard /></JobOpeningListStateProvider>} />
             <Route path="jobRoleMaster" element={<JobRoleMasterListStateProvider><JobRoleMaster /></JobRoleMasterListStateProvider>} />
             <Route path="jobRoleMaster/add/:jobRoleId?" element={<JobRoleMasterListStateProvider><AddUpdateJobRoleMaster /></JobRoleMasterListStateProvider>} />
             <Route path="jobOpenings" element={<JobOpeningListStateProvider><JobOpening /></JobOpeningListStateProvider>} />
             <Route path="jobOpenings/add/:jobOpeningId?" element={<JobOpeningListStateProvider><AddUpdateJobOpening /></JobOpeningListStateProvider>} />
             <Route path="jobOpenings/JobApplicationDetails" element={<JobOpeningListStateProvider><JobApplicationDetails /></JobOpeningListStateProvider>} />
-            <Route path="jobOpenings/interviews/schedule" element={<JobOpeningListStateProvider><InterviewSchedule /></JobOpeningListStateProvider>} />
-            <Route path="scheduleinterview" element={<JobOpeningListStateProvider><InterviewSchedule /></JobOpeningListStateProvider>} />
+            <Route path="interviewManagement" element={<InterviewerListStateProvider><Interviewer /></InterviewerListStateProvider>} />
+            <Route path="interviewManagement/evaluation/:interviewId?" element={<InterviewerListStateProvider><CandidateEvaluation /></InterviewerListStateProvider>} />
 
             {/* {TEAM WORK SPACE} */}
 

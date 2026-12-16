@@ -11,7 +11,7 @@ export default function CandidateByDepartment({ departmentData }: Props) {
   return (
     <div className="pt-5">
       <div
-        className="flex h-[315px] flex-col space-y-3 rounded-xl border border-gray-100 bg-white p-4"
+        className="flex h-[370px] flex-col space-y-3 rounded-xl border border-gray-100 bg-white p-4"
         style={{ boxShadow: "0px 1px 2px rgba(0,0,0,0.05)" }}
       >
         <h3 className="font-semibold text-gray-500">Candidate by Department</h3>
@@ -28,7 +28,10 @@ export default function CandidateByDepartment({ departmentData }: Props) {
 
               return (
                 <div key={index} className="flex items-center gap-2">
-                  <span className="text-sm text-gray-500 w-36 shrink-0 truncate">
+                  <span
+                    className="text-sm text-gray-500 w-36 sm:w-44 shrink-0 truncate"
+                    title={item.DepartmentName ?? ""}
+                  >
                     {item.DepartmentName ?? ""}
                   </span>
 

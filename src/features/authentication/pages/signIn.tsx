@@ -353,7 +353,7 @@ export function SignIn() {
                                     <h2 style={{ fontSize: '24px', fontWeight: 700, color: '#1a1a1a' }}>Verify MPIN</h2>
                                 </div>
 
-                                 <Input
+                                <Input
                                     autoFocus
                                     type={showMpin ? "text" : "password"}
                                     placeholder="Enter MPIN"
@@ -420,6 +420,24 @@ export function SignIn() {
                                     +91 9975535595
                                 </span>
                             </div>
+                        </div>
+
+                        <div className="mt-4 rounded-xl bg-gray-100 px-5 py-4">
+                            <h3 className="mb-2 text-sm font-semibold text-slate-800">
+                                Important Tips -
+                            </h3>
+
+                            <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-gray-600">
+                                <li>
+                                    Do not share your OTP or MPIN with anyone.
+                                </li>
+                                <li>
+                                    Always keep your login credentials confidential.
+                                </li>
+                                <li>
+                                    The IT Team will never ask for your OTP or MPIN.
+                                </li>
+                            </ul>
                         </div>
                     </div>
                 </div>

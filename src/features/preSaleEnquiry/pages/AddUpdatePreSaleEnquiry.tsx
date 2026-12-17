@@ -41,7 +41,7 @@ import RadioPill from "@/ui/components/forms/RadioPill";
 import { LocalStorageHelper } from "@/core/utils/localStorageHelper";
 import { calculateAge, isDateWithinPastDays, isToDateGreaterOrEqualFromDate } from "@/core/utils/comman";
 import { FieldItem } from "@/ui/components/forms/FieldItem";
-import { fetchChannelPartnerByChannelPartnerCode, fetchChannelPartnerTeamMemberDropdown } from "@/features/ChannelPartner/channelPartnerDropDown";
+import { fetchChannelPartnerByChannelPartnerCode } from "@/features/ChannelPartner/channelPartnerDropDown";
 import MultiSelectPagination from "@/ui/components/DropDown/Multiselectpagination";
 import { useMultiSelectDropdown } from "@/core/hooks/useMultiSelectDropdown";
 import { fetchVillageDropdown } from "@/features/technical/villageDropDown";
@@ -148,6 +148,7 @@ export const AddUpdatePreSaleEnquiry: React.FC = () => {
     const [isDisable, setIsDisable] = useState<boolean>();
 
     const [dropdownLabels, setDropdownLabels] = useState<{
+        projectName?:string;
         channelPartnerName?: string;
         MobileNumber?: string;
         SalesAdvisor?: string;
@@ -171,7 +172,7 @@ export const AddUpdatePreSaleEnquiry: React.FC = () => {
     const fetchEmployeeDropdown = useCallback(
         async (pageNumber: number, params?: { value?: string }) => {
             return fetchPaginationProjectWithEmployeeDropdown(pageNumber, {
-                projectId: PreSaleEnquiryMasterId === 0 ? formData.ProjectId : listState.projectId || 0,
+                projectId: formData.ProjectId,
                 value: params?.value || "",
                 departmentName: "Sales"
             });
@@ -267,6 +268,7 @@ export const AddUpdatePreSaleEnquiry: React.FC = () => {
                         }));
 
                         setDropdownLabels({
+                            projectName:e.ProjectName || "",
                             channelPartnerName: e.ChannelPartnerName || "",
                             SalesAdvisor: e.SalesAdvisor || "",
                             SourcingManager: e.SourcingManager || "",
@@ -358,6 +360,15 @@ export const AddUpdatePreSaleEnquiry: React.FC = () => {
 
         if (formData.MobileNumberCountryCode !== "+91" && formData.EmailId!.trim() === "") {
             newErrors.EmailId = "E-Mail ID is mandatory";
+        }
+
+        if (formData.DateOfBirth) {
+
+            const age = parseInt(calculateAge(formData.DateOfBirth), 10);
+
+            if (!Number.isFinite(age) || age < 18) {
+                newErrors.DateOfBirth = "Age must be greater than 18 years";
+            }
         }
 
         if (formData.Nationality === "NRI") {
@@ -486,6 +497,10 @@ export const AddUpdatePreSaleEnquiry: React.FC = () => {
             newErrors.Remark = "Remark must be at least 25 characters";
         }
 
+        if (villageDropdown.selectedValues?.length > 20) {
+            newErrors.VillageMasterId = "You can select a maximum of 20 locations";
+        }
+
         return {
             isValid: Object.keys(newErrors).length === 0,
             errors: newErrors,
@@ -571,7 +586,7 @@ export const AddUpdatePreSaleEnquiry: React.FC = () => {
             return;
         }
 
-        
+
 
         await runApiWithLoader(
             setIsLoading,
@@ -654,16 +669,7 @@ export const AddUpdatePreSaleEnquiry: React.FC = () => {
             setChannelPartnerEmailId(channelPartner.EmailId ?? "");
         });
     }, [channelPartnerSearchByChannelPartnerCode]);
-
-    const fetchChannelPartnerTeamMember = useCallback(
-        async (pageNumber: number, params?: { value?: string }) => {
-            return fetchChannelPartnerTeamMemberDropdown(pageNumber, {
-                ...params,
-                value: channelPartnerCompanyName || "",
-            });
-        },
-        [channelPartnerCompanyName],
-    );
+    
 
     const villageDropdown = useMultiSelectDropdown({
         value: selectedVillageValues,
@@ -716,23 +722,30 @@ export const AddUpdatePreSaleEnquiry: React.FC = () => {
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
 
                             <div>
-                                <SinglePageSelection
-                                    label="Project"
-                                    required
-                                    options={(LocalStorageHelper.getStoredEmployeeData?.()?.ProjectData ?? []).map(opt => ({
-                                        label: opt.ProjectName,
-                                        value: opt.ProjectId
-                                    }))}
 
-                                    value={formData.ProjectId ?? 0}
-                                    onChange={(value) => handleFieldChange("ProjectId", value)}
-                                    placeholder="Select Project"
-                                    error={errors.ProjectId}
-                                />
+                                <SingleSelectDropdownWithPagination
+                                                label="Project"
+                                                required
+                                                title="Select Project"
+                                                size="lg"
+                                                dataFetchCallBack={fetchProjectDropdown}
+                                                onSelected={(item) => {
+                                                    if (!item) {
+                                                        handleFieldChange("ProjectId", 0);
+                                                        return;
+                                                    }
+
+                                                    handleFieldChange("ProjectId", Number(item.value));
+                                                }}
+
+                                                initialValue={createDropdownInitialValue(formData.ProjectId, dropdownLabels.projectName)}
+                                                error={errors.ProjectId}
+                                            />
+                                
                             </div>
 
                             <div>
-                                <Input type="text" required label="Full Name" value={formData.Name ?? ""} onChange={(e) => handleFieldChange("Name", e.target.value)} placeholder="Enter Name" maxLength={250} error={errors.Name} />
+                                <Input type="text" required label="Full Name" value={formData.Name ?? ""} onChange={(e) => handleFieldChange("Name", e.target.value)} placeholder="Enter Full Name" maxLength={250} error={errors.Name} />
                             </div>
 
                             <div>
@@ -744,11 +757,11 @@ export const AddUpdatePreSaleEnquiry: React.FC = () => {
                                     error={errors.MobileNumber}
                                     onMobileChange={async (value) => {
                                         handleFieldChange("MobileNumber", value);
-                                        
+
                                     }}
                                     onCountryCodeChange={async (value) => {
                                         handleFieldChange("MobileNumberCountryCode", value)
-                                        
+
                                     }}
                                 />
                             </div>
@@ -1122,84 +1135,7 @@ export const AddUpdatePreSaleEnquiry: React.FC = () => {
                                             />
                                         </div>
 
-                                        {channelPartnerFullName != "" && (
-                                            <>
-                                                {formData.ChannelPartnerTeamMemberName === "" && formData.ChannelPartnerTeamMemberMobileNumber === "" && formData.ChannelPartnerTeamMemberEmailId === "" && (
-                                                    <div>
-                                                        <SingleSelectDropdownWithPagination
-                                                            label="Team Member"
-                                                            title="Select Team Member"
-                                                            disabled={isDisable}
-                                                            size="lg"
-                                                            initialValue={createDropdownInitialValue(formData.ChannelPartnerTeamMemberId, dropdownLabels.ChannelPartnerTeamMemberName)}
-                                                            dataFetchCallBack={fetchChannelPartnerTeamMember}
-                                                            onSelected={(item) => {
-                                                                if (!item) {
-                                                                    handleFieldChange("ChannelPartnerTeamMemberId", 0);
-                                                                    handleFieldChange("ChannelPartnerTeamMemberName", "");
-                                                                    handleFieldChange("ChannelPartnerTeamMemberMobileNumber", "");
-                                                                    handleFieldChange("ChannelPartnerTeamMemberEmailId", "");
-                                                                    return;
-                                                                }
-
-                                                                handleFieldChange("ChannelPartnerTeamMemberId", Number(item.value));
-                                                            }}
-                                                        />
-                                                    </div>
-                                                )}
-
-                                                {/* SHOW ONLY WHEN TEAM MEMBER IS NOT SELECTED */}
-                                                {!formData.ChannelPartnerTeamMemberId && (
-                                                    <>
-                                                        <div>
-                                                            <Input
-                                                                type="text"
-                                                                required={(formData.ChannelPartnerTeamMemberMobileNumber?.length ?? 0) || (formData.ChannelPartnerTeamMemberName?.length ?? 0) || (formData.ChannelPartnerTeamMemberEmailId?.length ?? 0) ? true : false}
-                                                                label="Team Member Name"
-                                                                value={formData.ChannelPartnerTeamMemberName ?? ""}
-                                                                disabled={isDisable}
-                                                                onChange={(e) => handleFieldChange("ChannelPartnerTeamMemberName", e.target.value)}
-                                                                placeholder="Enter Team Member Name"
-                                                                maxLength={100}
-                                                                error={errors.ChannelPartnerTeamMemberName} />
-                                                        </div>
-                                                        <div>
-                                                            <MobileNumberInput
-                                                                label="Team Member Mobile Number"
-                                                                mobileNumber={formData.ChannelPartnerTeamMemberMobileNumber ?? ""}
-                                                                disabled={isDisable}
-                                                                countryCode={formData.ChannelPartnerTeamMemberMobileNumberCountryCode ?? "+91"}
-                                                                required={(formData.ChannelPartnerTeamMemberMobileNumber?.length ?? 0) || (formData.ChannelPartnerTeamMemberName?.length ?? 0) || (formData.ChannelPartnerTeamMemberEmailId?.length ?? 0) ? true : false}
-                                                                error={errors.ChannelPartnerTeamMemberMobileNumber}
-                                                                onMobileChange={(value) =>
-                                                                    handleFieldChange("ChannelPartnerTeamMemberMobileNumber", value)
-                                                                }
-                                                                onCountryCodeChange={(value) =>
-                                                                    handleFieldChange("ChannelPartnerTeamMemberMobileNumberCountryCode", value)
-                                                                }
-                                                            />
-                                                        </div>
-                                                        <div>
-                                                            <Input
-                                                                label="E-mail ID"
-                                                                type="text"
-                                                                required={(formData.ChannelPartnerTeamMemberMobileNumber?.length ?? 0) || (formData.ChannelPartnerTeamMemberName?.length ?? 0) || (formData.ChannelPartnerTeamMemberEmailId?.length ?? 0) ? true : false}
-                                                                disabled={isDisable}
-                                                                value={formData.ChannelPartnerTeamMemberEmailId ?? ""}
-                                                                error={errors.ChannelPartnerTeamMemberEmailId}
-                                                                rightIcon={<Mail className="h-6 w-6 text-gray-400" />}
-                                                                onChange={(e) => {
-                                                                    const emailId = filterEmail(e.target.value);
-                                                                    handleFieldChange("ChannelPartnerTeamMemberEmailId", emailId);
-                                                                }}
-                                                                placeholder="Enter Valid E-Mail ID"
-                                                            />
-                                                        </div>
-
-                                                    </>
-                                                )}
-                                            </>
-                                        )}
+                                        
                                     </>
                                 )}
                             </div>
@@ -1403,6 +1339,8 @@ export const AddUpdatePreSaleEnquiry: React.FC = () => {
                                                         }));
                                                     }
                                                 }}
+
+                                                error={errors.VillageMasterId}
                                             />
                                         </div>
 
@@ -1510,7 +1448,6 @@ export const AddUpdatePreSaleEnquiry: React.FC = () => {
                                             <SinglePageSelection
                                                 label="Stage"
                                                 placeholder="Select Stage"
-                                                disabled={Number(formData.PreSaleEnquiryId) > 0 ? true : false}
                                                 value={formData.FinalStage ?? ""}
                                                 onChange={(value) => handleFieldChange("FinalStage", value)}
                                                 options={FINAL_STAGE_TYPE_OPTIONS.map((opt) => ({
@@ -1551,7 +1488,7 @@ export const AddUpdatePreSaleEnquiry: React.FC = () => {
                                         value={formatDate_dd_mm_yyyy(formData.EnquiryDate)}
                                         onChange={(val) => handleFieldChange("EnquiryDate", convert_dd_mm_yyyy_To_Yyyy_mm_dd(val))}
                                         error={errors.EnquiryDate}
-                                        minDate={new Date(new Date().setDate(new Date().getDate() - 2))}
+                                        minDate={new Date(new Date().setDate(new Date().getDate() - 3))}
                                         disabled={Number(formData.PreSaleEnquiryId) > 0 ? true : false}
                                     />
                                 </div>

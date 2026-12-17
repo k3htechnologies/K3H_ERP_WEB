@@ -166,7 +166,7 @@ export const Enquiry: React.FC = () => {
             loadEnquiry(page, filters, sortInfo);
 
         }
-    }, [projectId, page, filters, sortInfo, searchTerm, search,loadEnquiry]);
+    }, [projectId, page, filters, sortInfo, searchTerm, search, loadEnquiry]);
 
     useEffect(() => {
         setPagination({ currentPage: page });
@@ -176,15 +176,14 @@ export const Enquiry: React.FC = () => {
         setTempFilters(filters);
     }, [filters]);
 
-    const debouncedSearch = useDebouncedCallback((value: string) => {
-        const trimmed = value.trim();
-
-        if (trimmed === '') {
-            updateListState({ searchTerm: '', page: 1 });
+    const debouncedSearch = useDebouncedCallback((searchValue: string) => {
+        updateListState({ searchTerm: searchValue });
+        if (searchValue.trim() === "") {
+            updateListState({ searchTerm: "", page: 1 });
             return;
         }
 
-        updateListState({ searchTerm: trimmed, page: 1 });
+        updateListState({ searchTerm: searchValue, page: 1 });
     }, 350);
 
     useEffect(() => {
@@ -321,7 +320,7 @@ export const Enquiry: React.FC = () => {
         setIsConfirmationDialogBoxOpen(true)
     }, [])
 
-    
+
     const EnquiryColumns = useMemo<TableColumn[]>(() => [
 
         {
@@ -663,7 +662,7 @@ export const Enquiry: React.FC = () => {
             align: 'center',
             render: (_value, row) => {
 
-                const canDelete = canAction && !row?.NextFollowUpDate  && row?.FinalStage?.toUpperCase() == "";
+                const canDelete = canAction && !row?.NextFollowUpDate && row?.FinalStage?.toUpperCase() == "";
 
                 return (
                     <div className="flex items-center justify-center gap-2">

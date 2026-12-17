@@ -24,7 +24,7 @@ import * as E from 'fp-ts/Either';
 import { handleExportFile } from "@/core/utils/exportFile";
 import { Loader } from "@/core/utils/loader";
 import { Send } from "lucide-react";
-import { convert_dd_mm_yyyy_To_Yyyy_mm_dd, formatDate_dd_mm_yyyy, formatDate_dd_MonthName_yy, formatDate_dd_MonthName_yy_hh_mm } from "@/core/utils/dateFormat";
+import { convert_dd_mm_yyyy_To_Yyyy_mm_dd, formatDate_dd_mm_yyyy, formatDate_dd_MonthName_yy } from "@/core/utils/dateFormat";
 import { getSortByParam } from '@/core/constants/sortingColumnDetails';
 import DatePickerInput from "@/ui/components/forms/Datepicker";
 import { SinglePageSelection } from "@/ui/components/DropDown/SinglePageSelection";
@@ -138,15 +138,16 @@ export const PreSaleEnquiry: React.FC = () => {
         setTempFilters(filters);
     }, [filters]);
 
-    const debouncedSearch = useDebouncedCallback((value: string) => {
-        const trimmed = value.trim();
-
-        if (trimmed === '') {
-            updateListState({ searchTerm: '', page: 1 });
+    const debouncedSearch = useDebouncedCallback((searchValue: string) => {
+        updateListState({ searchTerm: searchValue });
+        if (searchValue.trim() === "") {
+            updateListState({ searchTerm: "", page: 1 });
             return;
         }
-        updateListState({ searchTerm: trimmed, page: 1 });
+
+        updateListState({ searchTerm: searchValue, page: 1 });
     }, 350);
+
 
     useEffect(() => {
         return () => {
@@ -313,7 +314,7 @@ export const PreSaleEnquiry: React.FC = () => {
             width: '12',
             sortable: false,
             align: 'center',
-            render: (value?: string) => value ? formatDate_dd_MonthName_yy_hh_mm(value) : '-'
+            render: (value?: string) => value ? formatDate_dd_MonthName_yy(value) : '-'
         },
         {
             key: 'NextFollowUpDate',
@@ -552,7 +553,7 @@ export const PreSaleEnquiry: React.FC = () => {
                 return (
                     <div className="flex items-center justify-center gap-2">
                         <Button
-                            disabled={row.IsSend}
+                            disabled={!canAction || row.IsSend}
                             onClick={(e) => {
                                 e.preventDefault();
                                 e.stopPropagation();
@@ -562,7 +563,7 @@ export const PreSaleEnquiry: React.FC = () => {
                             isborderRadius
                             size="sm"
                             style={{
-                                color: row.IsSend ? 'gray' : 'blue',
+                                color: !canAction || row.IsSend ? 'gray' : 'blue',
                                 padding: '4px 8px',
                             }}
                             title="Send Pre Sale Enquiry"
@@ -627,7 +628,7 @@ export const PreSaleEnquiry: React.FC = () => {
             <TableActionToolbar
                 isShowSearchBar
                 searchTerm={search || searchTerm}
-                searchPlaceholder="Search By Name"
+                searchPlaceholder="Search By Full Name"
                 onSearchChange={handleSearchPreSaleEnquiry}
                 onClearSearch={clearSearchPreSaleEnquiry}
                 isShowFilterButton
@@ -829,7 +830,7 @@ export const PreSaleEnquiry: React.FC = () => {
                     </div>
 
                     <div>
-                        <Input type="text" label="Final Stage" value={tempFilters?.FinalStage ?? ''} onChange={e => handleFilterChange('FinalStage', e.target.value)} placeholder="Enter Final Stage" />
+                        <Input type="text" label="Stage" value={tempFilters?.FinalStage ?? ''} onChange={e => handleFilterChange('FinalStage', e.target.value)} placeholder="Enter Stage" />
                     </div>
 
                 </div>

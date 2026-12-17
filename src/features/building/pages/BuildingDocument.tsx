@@ -1133,7 +1133,6 @@ const BuildingDocument: React.FC = () => {
             <div>
               <Input
                 label='Remark'
-
                 type="text"
                 value={formData.DocumentRemark ?? ""}
                 maxLength={250}

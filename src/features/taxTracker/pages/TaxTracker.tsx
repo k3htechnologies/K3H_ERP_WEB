@@ -678,10 +678,12 @@ export const TaxTracker: React.FC = () => {
                             ? "Date is required."
                             : "Date is required.";
 
-                if (requestFormData.OrderStatus === "Non-Favourable" && (!requestFormData.AmountUnderDispute || Number(requestFormData.AmountUnderDispute) < 0)) {
-                    newErrors.AmountUnderDispute = "Amount Under Dispute is required.";
-                } else if (Number(requestFormData.AmountUnderDispute) === 0) {
-                    newErrors.AmountUnderDispute = "Amount Under Dispute cannot be zero.";
+                if (requestFormData.OrderStatus === "Non-Favourable") {
+                    if (!requestFormData.AmountUnderDispute || Number(requestFormData.AmountUnderDispute) < 0) {
+                        newErrors.AmountUnderDispute = "Amount Under Dispute is required.";
+                    } else if (Number(requestFormData.AmountUnderDispute) === 0) {
+                        newErrors.AmountUnderDispute = "Amount Under Dispute cannot be zero.";
+                    }
                 }
 
                 if (

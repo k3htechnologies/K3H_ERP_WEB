@@ -92,7 +92,7 @@ export const Rent: React.FC = () => {
   const debouncedSearch = useDebouncedCallback((value: string) => {
     setPagination({ currentPage: 1 });
     updateListState({
-      searchTerm: value.trim(),
+      searchTerm: value,
       filters: { ...filters, FlatNumber: value.trim() },
       page: 1,
     });

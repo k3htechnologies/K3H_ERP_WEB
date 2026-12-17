@@ -99,6 +99,7 @@ const ProjectDocument: React.FC = () => {
   const [isApprovalLogModalOpen, setIsApprovalLogModalOpen] = useState(false);
   const [approvalLogRequest, setApprovalLogRequest] = useState<ModulesApprovalStatusRequest | null>(null);
   const [documentName, setDocumentName] = useState<string | null>("");
+  
   const [documentCategory, setDocumentCategory] = useState<string | null>("");
   const [isApprovalActionModalOpen, setIsApprovalActionModalOpen] = useState(false);
   const [approvalActionType, setApprovalActionType] = useState<"approve" | "reject">("approve");

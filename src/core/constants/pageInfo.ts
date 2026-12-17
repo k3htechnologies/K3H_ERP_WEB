@@ -772,6 +772,13 @@ export const getPageInfo = (path: string) => {
         description: "Manage customer profiles, contact information, and related details in one place",
       };
 
+      //DESIGN & DEVELOPMENT
+    case "agreementPlan":
+      return {
+        title: "Agreement Plan",
+        description: "Manage and track agreement plans for real estate projects",
+      };
+
     default:
       return {
         title: "Dashboard",

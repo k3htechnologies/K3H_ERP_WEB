@@ -903,6 +903,7 @@ export const AddUpdateProjectRedevelopment: React.FC = () => {
                             value={RedevelopmentformData.NumberOfExistingFloors ?? ""}
                             onChange={(e) => handleFieldChange("NumberOfExistingFloors", filterNumbers(e.target.value))}
                             placeholder="Enter Number of Existing Floors"
+                            maxLength={3}
                             error={errors.NumberOfExistingFloors}
                         />
                     </div>
@@ -914,6 +915,7 @@ export const AddUpdateProjectRedevelopment: React.FC = () => {
                             value={RedevelopmentformData.NumberOfResidentialUnits ?? ""}
                             onChange={(e) => handleFieldChange("NumberOfResidentialUnits", filterNumbers(e.target.value))}
                             placeholder="Enter Number of Residential Units"
+                            maxLength={3}
                             error={errors.NumberOfResidentialUnits}
                         />
                     </div>
@@ -925,6 +927,7 @@ export const AddUpdateProjectRedevelopment: React.FC = () => {
                             value={RedevelopmentformData.NumberOfCommercialUnits ?? ""}
                             onChange={(e) => handleFieldChange("NumberOfCommercialUnits", filterNumbers(e.target.value))}
                             placeholder="Enter Number of Commercial Units"
+                            maxLength={3}
                             error={errors.NumberOfCommercialUnits}
                         />
                     </div>
@@ -946,7 +949,7 @@ export const AddUpdateProjectRedevelopment: React.FC = () => {
                             type="text"
                             label="Total Area Utilized by Residential Units"
                             value={RedevelopmentformData.TotalAreaUtlizedByResidentialUnits ?? ""}
-                            onChange={(e) => handleFieldChange("TotalAreaUtlizedByResidentialUnits", filterNumbers(e.target.value))}
+                            onChange={(e) => handleFieldChange("TotalAreaUtlizedByResidentialUnits", filterNumbersWithDecimal(e.target.value))}
                             placeholder="Enter Total Area Utilized by Residential Units"
                             error={errors.TotalAreaUtlizedByResidentialUnits}
                         />
@@ -957,7 +960,7 @@ export const AddUpdateProjectRedevelopment: React.FC = () => {
                             type="text"
                             label="Total Area Utilized by Commercial Units"
                             value={RedevelopmentformData.TotalAreaUtlizedByCommercialUnits ?? ""}
-                            onChange={(e) => handleFieldChange("TotalAreaUtlizedByCommercialUnits", filterNumbers(e.target.value))}
+                            onChange={(e) => handleFieldChange("TotalAreaUtlizedByCommercialUnits", filterNumbersWithDecimal(e.target.value))}
                             placeholder="Enter Total Area Utilized by Commercial Units"
                             error={errors.TotalAreaUtlizedByCommercialUnits}
                         />
@@ -968,7 +971,7 @@ export const AddUpdateProjectRedevelopment: React.FC = () => {
                             label="Total Area Utilized by Units"
                             disabled={true}
                             value={Number(RedevelopmentformData.TotalAreaUtlizedByResidentialUnits ?? 0) + Number(RedevelopmentformData.TotalAreaUtlizedByCommercialUnits ?? 0)}
-                            onChange={(e) => handleFieldChange("TotalAreaUtlizedByResidentialUnits", filterNumbers(e.target.value))}
+                            onChange={(e) => handleFieldChange("TotalAreaUtlizedByResidentialUnits", filterNumbersWithDecimal(e.target.value))}
                             placeholder="Enter Total Area Utilized by Units"
                             error={errors.TotalNumberExistingFlatsUnits}
                         />

@@ -280,6 +280,7 @@ import ViewModuleApprovalReport from '@/features/moduleApprovalReport/pages/View
 import { InterviewerListStateProvider } from '@/features/hireSpace/interviewer/context/InterviewerListStateContext';
 import CandidateEvaluation from '@/features/hireSpace/interviewer/pages/CandidateEvaluation';
 import Interviewer from '@/features/hireSpace/interviewer/pages/Interviewer';
+import AgreementPlan from '@/features/agreementPlan/pages/AgreementPlan';
 
 // Loading component for Suspense fallback
 const LoadingSpinner = () => (
@@ -639,7 +640,7 @@ function App() {
             <Route path="projectLead/viewProjectRedevelopment" element={<ProjectRedevelopmentListStateProvider><ViewProjectRedevelopment /></ProjectRedevelopmentListStateProvider>} />
 
             {/* HIRESPACE & JON OPENING */}
-           {/* HireSpace */}
+            {/* HireSpace */}
             <Route path="hireSpaceDashboard" element={<JobOpeningListStateProvider><HireSpaceDashboard /></JobOpeningListStateProvider>} />
             <Route path="jobRoleMaster" element={<JobRoleMasterListStateProvider><JobRoleMaster /></JobRoleMasterListStateProvider>} />
             <Route path="jobRoleMaster/add/:jobRoleId?" element={<JobRoleMasterListStateProvider><AddUpdateJobRoleMaster /></JobRoleMasterListStateProvider>} />
@@ -680,6 +681,8 @@ function App() {
             <Route path='moduleApprovalReport' element={<ModuleApprovalReportListStateProvider><ModuleApprovalReport /></ModuleApprovalReportListStateProvider>} />
             <Route path='moduleApprovalReport/view' element={<ModuleApprovalReportListStateProvider><ViewModuleApprovalReport /></ModuleApprovalReportListStateProvider>} />
 
+            {/* DESIGN & DEVELOPMENT */}
+            <Route path="agreementPlan" element={<AgreementPlan />} />
 
           </Route>
 

@@ -333,6 +333,7 @@ const ViewEnquiry: React.FC = () => {
                     setIsDeleteEnquiryFollowUpDialogOpen(false);
                     setSelectedEnquiryFollowUpItem(null);
                     fetchEnquiryFollowUpDetails();
+                    fetchEnquiryDetails();
                 } else {
                     addToast({ type: 'error', title: response.left.message });
                 }

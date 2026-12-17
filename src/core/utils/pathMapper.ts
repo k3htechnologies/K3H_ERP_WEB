@@ -183,6 +183,9 @@ export const mapPathToRoute = (apiPath: string): string => {
         // MANAGEMENT REPORT
         '/moduleapprovalreport': '/moduleApprovalReport',
 
+        //DESIGN & DEVELOPMENT 
+        '/agreementplan': '/agreementPlan',
+
 
 
 

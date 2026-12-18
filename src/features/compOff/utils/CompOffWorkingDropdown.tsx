@@ -3,10 +3,7 @@ import * as E from 'fp-ts/Either';
 import { compOffService } from '../services/CompOffServices';
 import { formatDate_dd_MonthName_yy } from '@/core/utils/dateFormat';
 
-export const fetchCompOffWorkingDropdown = async (
-    pageNumber: number,
-    params?: { value?: string }
-) => {
+export const fetchCompOffWorkingDropdown = async (pageNumber: number, params?: { value?: string }) => {
     try {
         const responseEither = await compOffService.apiCallPullCompOffDates({
             PageSize: 20,

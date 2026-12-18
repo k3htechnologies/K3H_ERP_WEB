@@ -6,7 +6,6 @@ import type {
     AddUpdateAttendance,
     AttendanceSaveResponse
 } from '@/features/attendanceCalendar/models/AttendanceModel';
-
 import * as E from 'fp-ts/Either';
 
 const attendanceDatasource = new AttendanceDatasourceImpl();

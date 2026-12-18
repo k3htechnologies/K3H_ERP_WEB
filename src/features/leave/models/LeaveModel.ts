@@ -22,8 +22,8 @@ export interface FilterWithPaginationLeaveRequest {
 export interface LeaveData {
   LeaveId: number
   Uniquekey: string
-  LeaveTypeMasterId: number
-  LeaveType: string
+  LeaveTypeMasterId: number | 0
+  LeaveType: string | null
   LeaveTypeCode: string
   StartDate: string | null
   EndDate: string | null
@@ -31,6 +31,7 @@ export interface LeaveData {
   EndDateLeaveDuration: string
   NoOfDays: number
   Reason: string
+  Status: string | null
   LeaveDocumentURL: string
   CreatedById: number
   CreatedBy: string
@@ -52,7 +53,7 @@ export interface LeaveBalanceData {
 export interface AddUpdateLeaveRequest {
   LeaveId?: number
   Uniquekey?: string
-  LeaveTypeMasterId?: number
+  LeaveTypeMasterId: number | 0
   StartDate?: string | null
   EndDate?: string | null
   StartDateLeaveDuration?: string

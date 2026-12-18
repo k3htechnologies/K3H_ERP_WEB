@@ -448,7 +448,7 @@ export const OutDoor: React.FC = () => {
 
                       <span className="text-sm text-gray-500 shrink-0 flex items-center gap-1">
                         <BriefcaseBusiness className='h-4 w-4' />
-                        {selectedOutdoor.AccompaniedByDepartmentName ?? "-"}
+                        {selectedOutdoor.DepartmentName ?? "-"}
                       </span>
 
                       <span className="text-sm text-gray-500 shrink-0">
@@ -472,7 +472,7 @@ export const OutDoor: React.FC = () => {
             <div className="border-t border-gray-400 mx-4"></div>
 
             <div className="grid grid-cols-1 md:grid-cols-1 lg:grid-cols-1 gap-4 p-4">
-              <FieldItem label="Created By / Date" value={selectedOutdoor?.CreatedBy ?? "-"} />
+              <FieldItem label="Created By / Date" value={`${selectedOutdoor?.CreatedBy ?? "-"} / ${formatDate_dd_MonthName_yy(selectedOutdoor?.CreatedDate ?? "-")}`} />
             </div>
 
             <div className="border-t border-gray-400 mx-4"></div>

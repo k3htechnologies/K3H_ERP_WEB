@@ -397,6 +397,7 @@ export const AddUpdateOutDoorPage: React.FC = () => {
                       <div className="flex items-center justify-between gap-2">
 
                         <div className="flex items-center gap-3 min-w-0">
+
                           <div className="h-6 w-6 rounded-full bg-purple-200 flex items-center justify-center text-sm font-semibold text-purple-700 shrink-0">
                             {employee.label?.charAt(0)?.toUpperCase()}
                           </div>
@@ -409,7 +410,9 @@ export const AddUpdateOutDoorPage: React.FC = () => {
                         <Button
                           color="transparent"
                           isborderRadius
-                          style={{ color: "black" }}
+                          style={{
+                            color: "black"
+                          }}
                           size="sm"
                           onClick={() =>
                             handleRemoveAccompaniedEmployee(employee.value)
@@ -422,11 +425,12 @@ export const AddUpdateOutDoorPage: React.FC = () => {
                       </div>
 
                       <div className="p-1 flex items-center gap-2 text-sm text-gray-500">
+
                         <BriefcaseBusiness className="h-4 w-4 text-purple-600" />
-                        <span>{employee.AccompaniedByDepartmentName ?? "-"}</span>
+                        <span>{employee.Department ?? "-"}</span>
 
                         <span>
-                          {`+91 ${employee.AccompaniedByMobileNumber ?? "-"}`}
+                          {`+91 ${employee.PersonalMobileNumber ?? "-"}`}
                         </span>
                       </div>
 
@@ -446,7 +450,6 @@ export const AddUpdateOutDoorPage: React.FC = () => {
                 value={outdoorFormData.CompanyName}
                 onChange={(e) => handleFieldChange('CompanyName', e.target.value)}
                 error={errors.CompanyName}
-                disabled={!!outdoorFormData.Conclusion}
               />
             </div>
 
@@ -456,7 +459,6 @@ export const AddUpdateOutDoorPage: React.FC = () => {
                 required
                 placeholder="Enter Company Address"
                 value={outdoorFormData.CompanyAddress}
-                disabled={!!outdoorFormData.Conclusion}
                 onChange={(e) => handleFieldChange("CompanyAddress", e.target.value)}
                 error={errors.CompanyAddress}
               />

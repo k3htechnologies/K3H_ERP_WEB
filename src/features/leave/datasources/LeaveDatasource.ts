@@ -12,18 +12,15 @@ import type {
 } from '@/features/leave/models/LeaveModel'
 
 export abstract class LeaveDatasource {
-
     abstract pullLeave(params: FilterWithPaginationLeaveRequest, signal?: AbortSignal): Promise<LeaveListResponse>;
     abstract addUpdateLeave(data: FormData): Promise<LeaveSaveResponse>;
     abstract deleteLeave(params: DeleteLeaveRequest): Promise<LeaveDeleteResponse>;
     abstract pullLeaveConfigured(params: FilterWithPaginationLeaveConfiguredRequest, signal?: AbortSignal): Promise<LeaveConfiguredListResponse>;
 }
-
 export class LeaveDatasourceImpl implements LeaveDatasource {
     private get k3hHttpClient() {
         return baseClient
     }
-
 
     async pullLeave(params: FilterWithPaginationLeaveRequest, signal?: AbortSignal): Promise<LeaveListResponse> {
         try {
@@ -56,6 +53,7 @@ export class LeaveDatasourceImpl implements LeaveDatasource {
             console.error('Error: Pull LEAVE:', error);
 
             if (error instanceof TokenExpiredException) {
+
                 return await this.pullLeave(params)
             }
             throw error
@@ -75,6 +73,7 @@ export class LeaveDatasourceImpl implements LeaveDatasource {
             console.error('Error: Add Update LEAVE:', error)
 
             if (error instanceof TokenExpiredException) {
+
                 return await this.addUpdateLeave(params)
             }
 
@@ -104,7 +103,6 @@ export class LeaveDatasourceImpl implements LeaveDatasource {
                 return await this.deleteLeave(params)
                 
             }
-
             throw error
         }
     }
@@ -128,6 +126,7 @@ export class LeaveDatasourceImpl implements LeaveDatasource {
             console.error('Error: Pull LEAVE CONFIGURED:', error);
 
             if (error instanceof TokenExpiredException) {
+
                 return await this.pullLeaveConfigured(params)
             }
 

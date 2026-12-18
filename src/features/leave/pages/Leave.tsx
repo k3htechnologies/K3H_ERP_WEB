@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePagination } from '@/core/hooks/usePagination';
-import { DataTable, type FilterInfo, type PaginationInfo, type SortInfo, type TableColumn } from '@/ui/components/DataTable/DataTable';
+import { type FilterInfo, type SortInfo } from '@/ui/components/DataTable/DataTable';
 import { runApiWithLoader } from '@/core/utils';
 import * as E from 'fp-ts/Either';
 import { useToast } from '@/core/hooks/useToast';
@@ -10,26 +10,19 @@ import type {
   LeaveData,
 } from '@/features/leave/models/LeaveModel';
 import { LeaveService } from '@/features/leave/services/LeaveService';
-import TooltipText from '@/ui/components/Tooltip/TooltipText';
 import { handleExportFile } from '@/core/utils/exportFile';
 import { Loader } from '@/core/utils/loader';
 import { Modal } from '@/ui/components/Modal/Modal';
-import { Input, Button } from '@/ui/components/forms';
+import { Button, Input, } from '@/ui/components/forms';
 import { useMenuPermissions } from '@/features/menu/hooks/useMenuPermissions';
-import { Trash2 } from 'lucide-react';
+import { Circle } from 'lucide-react';
 import type { DeleteLeaveRequest } from '@/features/leave/models/LeaveModel';
-import { useDebouncedCallback } from '@/core/hooks/useDebouncedCallback';
 import TableActionToolbar from '@/ui/components/TableAction/TableActionToolbar';
-import CustomizeColumnsModal from '@/ui/components/CustomizeColumns/CustomizeColumnsModal';
-import { useNavigate } from 'react-router-dom';
 import { updateFilter } from '@/core/utils/filterHelper';
-import { formatDate_dd_MonthName_yy, formatDate_dd_mm_yyyy, convert_dd_mm_yyyy_To_Yyyy_mm_dd } from '@/core/utils/dateFormat';
-import { LocalStorageHelper } from '@/core/utils/localStorageHelper';
-import { useLeaveListState } from '@/features/leave/context/LeaveListStateContext';
+import { formatDate_dd_MonthName_yy, formatDate_dd_mm_yyyy, convert_dd_mm_yyyy_To_Yyyy_mm_dd, formatDate_dd_MonthName_yy_hh_mm } from '@/core/utils/dateFormat';
 import { DeleteDialog } from '@/ui/components/forms/DeleteDialog';
 import DatePickerInput from '@/ui/components/forms/Datepicker';
 import { getSortByParam } from '@/core/constants/sortingColumnDetails';
-import { DataTableWithOutBorder } from '@/ui/components/DataTable/DataTableWithoutBorder';
 import LeaveCategories from '../utils/LeaveCategories';
 import { fetchLeaveConfiguredDropdown } from '../utils/LeaveConfiguredDropdown';
 import { createDropdownInitialValue } from '@/core/utils/createDropdownInitialValue';
@@ -37,6 +30,11 @@ import { SingleSelectDropdownWithPagination } from '@/ui/components/DropDown/Sin
 import { TextArea } from '@/ui/components/forms/Textarea';
 import { MultiFilePicker } from '@/ui/components/ImagePicker/MultiFilePicker';
 import Tabs from '@/ui/components/Tab/Tab';
+import { LeaveCalendarHeader } from '../component/LeaveCalendarHeader';
+import { getMonthDateRange } from '@/core/utils/comman';
+import LeaveMonthView from '../component/LeaveMonthView';
+import NoDataView from '@/ui/components/NoDataView/NoDataView';
+import { FieldItem } from '@/ui/components/forms/FieldItem';
 
 const initialFormState = (): AddUpdateLeaveRequest => ({
   LeaveId: 0,
@@ -52,26 +50,19 @@ const initialFormState = (): AddUpdateLeaveRequest => ({
 });
 
 export const Leave: React.FC = () => {
-  //#region STATE
+
   const [leaveList, setLeaveList] = useState<LeaveData[]>([]);
+  const [calendarLeaveList, setCalendarLeaveList] = useState<LeaveData[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [loadingMessage, setLoadingMessage] = useState('');
-  const navigate = useNavigate();
-
   const { pagination, setPagination } = usePagination(20);
-
   const { addToast } = useToast();
-
   const [showFilterPopup, setShowFilterPopup] = useState(false);
-
   const [tempFilters, setTempFilters] = useState<FilterInfo>({});
-
-  const [isShowCustomizeLeaveColumnsModal, setIsShowCustomizeLeaveColumnsModal] = useState(false);
+  const [filters] = useState<FilterInfo>({});
 
   const [isConfirmationDialogBoxOpen, setIsConfirmationDialogBoxOpen] = useState(false)
-
   const [deleteLeaveData, setDeleteLeaveData] = useState<LeaveData | null>(null)
-
   const { canAction, canExport } = useMenuPermissions()
   const [isAddUpdateLeaveModalOpen, setIsAddUpdateLeaveModalOpen] = useState(false);
   const [formData, setFormData] = useState<AddUpdateLeaveRequest>(() => initialFormState());
@@ -80,6 +71,13 @@ export const Leave: React.FC = () => {
   const [leaveDocumentFiles, setLeaveDocumentFiles] = useState<(File | string)[]>([]);
   const [removedLeaveUrls, setRemovedLeaveUrls] = useState<string[]>([]);
   const [leaveDocumentURL, setLeaveDocumentURL] = useState<string>("");
+  const [searchTerm] = useState("");
+  const [activeTab, setActiveTab] = useState('Month');
+  const [currentDate, setCurrentDate] = useState(new Date());
+  const [selectedDate, setSelectedDate] = useState(new Date());
+  const [isViewModalOpen, setIViewModalOpen] = useState(false);
+  const [viewLeaveDetails, setViewLeaveDetails] = useState<LeaveData | null>(null);
+  const [editingLeaveData, setEditingLeaveData] = useState<LeaveData | null>(null);
 
   const DurationType = [
     { id: "Full Day", label: "Full Day" },
@@ -89,139 +87,26 @@ export const Leave: React.FC = () => {
 
   const [duration, setDuration] = useState<"Full Day" | "Multiple Days" | "Half Day">("Full Day")
 
-  //#endregion
+  useEffect(() => {
+    loadLeaves(1, {})
+  }, [])
 
-  //#region LEAVE LIST STATE CONTEXT
-  const { listState, updateListState, resetFilters, clearLeaveContext } = useLeaveListState();
-
-  const { page, filters, sortInfo, searchTerm } = listState;
-  //#endregion
-
-  //#region VIEW LEAVE DETAILS
-  const handleViewLeaveDetails = useCallback((row: LeaveData) => {
-    updateListState({ leaveId: row.LeaveId });
-    navigate('/leave/view');
-  }, [navigate, updateListState]);
-
-  //#endregion
-
-  //#region DELETE LEAVE
-  const handleConfirmationDialogBoxOpen = useCallback((row: LeaveData) => {
-    setDeleteLeaveData(row);
-    setIsConfirmationDialogBoxOpen(true);
-  }, []);
-
-  //#endregion
-
-  //#region TABLE COLUMN
-  const leaveColumns = useMemo<TableColumn[]>(
-    () => [
-      {
-        key: 'LeaveType',
-        label: 'Leave Type',
-        width: '20',
-        sortable: false,
-        align: 'left',
-        render: (value, row) => (
-          <div className="flex items-center justify-start">
-            <TooltipText
-              text={value || '-'}
-              maxWidth="250px"
-              tooltipThreshold={25}
-              onClick={() => handleViewLeaveDetails(row)}
-            />
-          </div>
-        )
-      },
-      {
-        key: 'StartDate',
-        label: 'Date Range',
-        width: '15',
-        sortable: false,
-        align: 'center',
-        render: (value, row) => formatDate_dd_MonthName_yy(value) + ' - ' + formatDate_dd_MonthName_yy(row.EndDate) || '-'
-      },
-      {
-        key: 'NoOfDays',
-        label: 'Duration',
-        width: '15',
-        sortable: false,
-        align: 'center',
-        render: (value) => value || '-'
-      },
-      {
-        key: 'Reason',
-        label: 'Reason / Notes',
-        width: '15',
-        sortable: false,
-        align: 'left',
-        render: (value) => (
-          <TooltipText
-            text={value || '-'}
-            maxWidth="350px"
-            tooltipThreshold={35}
-          />
-        )
-      },
-      {
-        key: 'Status',
-        label: 'Status',
-        width: '15',
-        sortable: false,
-        align: 'center',
-        render: (value) => value || '-'
-      },
-      {
-        key: 'actions',
-        label: 'Actions',
-        width: '12',
-        align: 'center',
-        render: (_value, row) => (
-          canAction ? (
-            <div className="flex items-center justify-center gap-2">
-              <Button
-                onClick={(e) => {
-                  e.preventDefault()
-                  e.stopPropagation()
-                  handleConfirmationDialogBoxOpen(row)
-                }}
-                color='transparent'
-                isborderRadius
-                size='sm'
-                style={{
-                  color: 'red',
-                  padding: '4px 8px'
-                }}
-                title="Delete Leave"
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            </div>
-          ) : null
-        )
-      },
-    ],
-    [canAction, handleViewLeaveDetails, handleConfirmationDialogBoxOpen]
-  );
-
-  //#endregion
-
-  //#region DATA LOAD LEAVE
-
-  const loadLeaves = async (pageNum: number, filterParams: FilterInfo, sortInfo?: SortInfo) => {
+  const loadLeaves = async (page: number, filterParams: FilterInfo, sortInfo?: SortInfo) => {
 
     await runApiWithLoader(
       setIsLoading,
       setLoadingMessage,
       async () => {
 
+        const { fromDate, toDate } = getMonthDateRange(currentDate);
+
         const params: FilterWithPaginationLeaveRequest = {
-          PageNumber: pageNum,
+          PageNumber: page,
           PageSize: pagination.pageSize,
           LeaveType: filterParams.LeaveType?.trim() || undefined,
           LeaveTypeMasterId: filterParams.LeaveTypeMasterId ? Number(filterParams.LeaveTypeMasterId) : undefined,
-          StartDate: filterParams.StartDate?.trim() || undefined,
-          EndDate: filterParams.EndDate?.trim() || undefined,
+          StartDate: fromDate.toISOString(),
+          EndDate: toDate.toISOString(),
           SortBy: getSortByParam(sortInfo ?? null, []),
           CanApprove: false,
           IsReport: false,
@@ -235,7 +120,7 @@ export const Leave: React.FC = () => {
           setLeaveList(response.right.Data);
 
           setPagination({
-            currentPage: pageNum,
+            currentPage: page,
             totalRecords: response.right.TotalNumberOfRecord,
             totalPages: Math.ceil(response.right.TotalNumberOfRecord / pagination.pageSize)
           });
@@ -243,7 +128,6 @@ export const Leave: React.FC = () => {
         } else {
           addToast({ type: 'error', title: response.left.message });
         }
-
         return response;
       },
       undefined,
@@ -255,80 +139,70 @@ export const Leave: React.FC = () => {
     );
   };
 
-  //#endregion
+  const loadCalendarLeaves = useCallback(async () => {
+    await runApiWithLoader(
+      setIsLoading,
+      setLoadingMessage,
+      async () => {
 
-  //#region INIT
+        const { fromDate, toDate } = getMonthDateRange(currentDate);
+
+        const params: FilterWithPaginationLeaveRequest = {
+          PageNumber: 1,
+          PageSize: 1000,
+          StartDate: fromDate.toISOString(),
+          EndDate: toDate.toISOString(),
+          CanApprove: false,
+          IsReport: false,
+          IsCheckPermission: true,
+        };
+
+        const response = await LeaveService.apiCallPullLeave(params);
+
+        if (E.isRight(response)) {
+
+          setCalendarLeaveList(response.right.Data || []);
+        } else {
+          addToast({ type: 'error', title: response.left.message });
+        }
+        return response
+      },
+      undefined,
+      (error: any) => {
+        addToast({ type: 'error', title: error.message });
+      },
+      undefined,
+      'Loading Leave'
+    );
+  }, [currentDate, addToast]);
+
   useEffect(() => {
-
-    clearLeaveContext();
-
-    if (searchTerm && searchTerm.trim()) {
-
-      loadLeaves(page, { LeaveType: searchTerm.trim() }, sortInfo);
-
-    } else {
-
-      loadLeaves(page, filters, sortInfo);
-
-    }
-  }, [page, filters, sortInfo, searchTerm, clearLeaveContext]);
-
+    loadCalendarLeaves();
+  }, [loadCalendarLeaves]);
 
   useEffect(() => {
-
-    setPagination({ currentPage: page });
-
-  }, [page]);
-
-  useEffect(() => {
-
-    setTempFilters(filters);
-
-  }, [filters]);
-
-  //#endregion
-
-  //#region SEARCH LEAVE FILTER
-
-  const debouncedSearch = useDebouncedCallback((value: string, isSerach: boolean = true) => {
-
-    let filterParams: FilterInfo = {};
-
-    if (value.trim() === '') {
-
-      updateListState({ searchTerm: '', filters: {}, page: 1 });
-
-      return;
+    if (isAddUpdateLeaveModalOpen) {
+      if (editingLeaveData) {
+        setFormData({
+          LeaveId: editingLeaveData.LeaveId || 0,
+          Uniquekey: editingLeaveData.Uniquekey || "",
+          LeaveTypeMasterId: editingLeaveData.LeaveTypeMasterId || 0,
+          Reason: editingLeaveData.Reason || "",
+          StartDateLeaveDuration: editingLeaveData.StartDateLeaveDuration || "",
+          EndDate: editingLeaveData.EndDate || "",
+          StartDate: editingLeaveData.StartDate || "",
+        });
+        setLeaveDocumentURL(editingLeaveData.LeaveDocumentURL ?? "");
+        setDropdownLabels({
+          leaveTypeName: editingLeaveData.LeaveType || ""
+        })
+      } else {
+        setFormData(initialFormState());
+      }
+      setErrors({});
     }
+  }, [isAddUpdateLeaveModalOpen, editingLeaveData]);
 
-    if (isSerach) {
-
-      filterParams = { LeaveType: value.trim() };
-    }
-
-    updateListState({ searchTerm: value, filters: filterParams, page: 1 });
-
-  }, 350);
-
-  const searchLeaves = (searchValue: string) => {
-
-    updateListState({ searchTerm: searchValue });
-
-    debouncedSearch(searchValue, false);
-  };
-
-  //#endregion
-
-  //#region CLEAR SEARCH LEAVE
-  const clearSearchLeaves = () => {
-    debouncedSearch.cancel?.();
-    resetFilters();
-    setTempFilters({});
-  };
-
-  //#endregion
-
-  //#region  EXCEL EXPORT TO EXCEL | PDF
   const handleExportLeaves = async (exportType: 'Excel' | 'PDF') => {
     await runApiWithLoader(
       setIsLoading,
@@ -342,14 +216,15 @@ export const Leave: React.FC = () => {
           LeaveTypeMasterId: filters.LeaveTypeMasterId ? Number(filters.LeaveTypeMasterId) : undefined,
           StartDate: filters.StartDate?.trim() || undefined,
           EndDate: filters.EndDate?.trim() || undefined,
-          SortBy: getSortByParam(sortInfo ?? null, []),
           IsReport: false,
           CanApprove: false,
           ExportType: exportType
         };
 
         const response = await LeaveService.apiCallPullLeave(params);
+
         handleExportFile(response, exportType, 'Leave', addToast);
+
         return response;
       },
       undefined,
@@ -363,43 +238,9 @@ export const Leave: React.FC = () => {
 
   const handleExportLeaveExcel = () => handleExportLeaves('Excel');
   const handleExportLeavePdf = () => handleExportLeaves('PDF');
-  //#endregion
 
-  //#region HANDLE PAGE CHANGE EVENT
-
-  const handlePageChange = useCallback((page: number) => {
-    updateListState({ page });
-  }, [updateListState]);
-
-  //#endregion
-
-  //#region TABLE SORT COLUMN
-  const handleSortColumn = (sortInfo: SortInfo) => {
-
-    updateListState({ sortInfo, page: 1 });
-
-  }
-  //#endregion
-
-  const leavePaginationInfo: PaginationInfo = useMemo(
-    () => ({
-      currentPage: pagination.currentPage,
-      totalPages: pagination.totalPages,
-      totalRecords: pagination.totalRecords,
-      pageSize: pagination.pageSize,
-      onPageChange: handlePageChange
-    }),
-    [pagination.currentPage, pagination.totalPages, pagination.totalRecords, pagination.pageSize, handlePageChange]
-  )
-
-  const leaveListForTable = useMemo(() => leaveList, [leaveList]);
-
-  //#endregion
-
-  //#region DELETE LEAVE
   const handleDeleteLeave = async () => {
     setIsConfirmationDialogBoxOpen(false);
-
     if (!deleteLeaveData) return;
 
     await runApiWithLoader(
@@ -416,40 +257,17 @@ export const Leave: React.FC = () => {
 
         if (E.isRight(response)) {
 
-          const newTotalRecords = pagination.totalRecords - 1;
-
-          const newTotalPages = Math.max(1, Math.ceil(newTotalRecords / pagination.pageSize));
-
-          let pageToShow = pagination.currentPage;
-
-          if (pagination.currentPage > newTotalPages) {
-            pageToShow = newTotalPages;
-          }
-
-          else if (leaveList.length === 1 && pagination.currentPage > 1) {
-            pageToShow = pagination.currentPage - 1;
-          }
-
-          setPagination({
-            currentPage: pageToShow,
-            totalRecords: newTotalRecords,
-            totalPages: newTotalPages
-          });
-
-          await loadLeaves(pageToShow, filters, sortInfo);
+          await loadLeaves(1, filters);
 
           addToast({ type: 'success', title: response.right.SuccessMessage?.[0] });
 
           setIsConfirmationDialogBoxOpen(false);
-
           setDeleteLeaveData(null);
 
         } else {
-
           addToast({ type: 'error', title: response.left.message });
-
+          setIsConfirmationDialogBoxOpen(false);
         }
-
         return response;
       },
       undefined,
@@ -460,89 +278,26 @@ export const Leave: React.FC = () => {
       'Deleting Leave'
     );
   };
-  //#endregion
 
-  // //#region CUSTOMIZE COLUMNS
-
-  // const requiredLeaveColumnKeys: string[] = ['LeaveType', 'actions'];
-
-  // const [selectedLeaveColumnKeys, setSelectedLeaveColumnKeys] = useState<string[]>([]);
-
-  // useEffect(() => {
-
-  //   if (leaveColumns.length === 0) return;
-
-  //   try {
-  //     const saved = LocalStorageHelper.getLeaveTableColumns();
-  //     if (saved) {
-  //       const parsed: string[] = JSON.parse(saved);
-  //       const filtered = parsed.filter(k =>
-  //         leaveColumns.some(col => col.key === k)
-  //       );
-  //       const final = Array.from(
-  //         new Set([
-  //           ...filtered,
-  //           ...requiredLeaveColumnKeys,
-  //         ])
-  //       );
-  //       setSelectedLeaveColumnKeys(final);
-  //       return;
-  //     }
-  //   } catch { }
-
-  //   const allKeys = leaveColumns.map(c => c.key);
-  //   const final = Array.from(
-  //     new Set([...allKeys, ...requiredLeaveColumnKeys])
-  //   );
-  //   setSelectedLeaveColumnKeys(final);
-  // }, [leaveColumns]);
-
-  // const visibleLeaveColumns = useMemo(
-  //   () => leaveColumns.filter(col =>
-  //     selectedLeaveColumnKeys.includes(col.key)
-  //   ),
-  //   [leaveColumns, selectedLeaveColumnKeys]
-  // );
-  // //#endregion
-
-  //#region FILTER HELPERS
-  const applyFilters = () => {
-    updateListState({ filters: tempFilters, page: 1 });
-    setShowFilterPopup(false);
-  };
-
-  const clearFilters = () => {
-    resetFilters();
-    setTempFilters({});
-    setShowFilterPopup(false);
-  };
-  //#endregion
-
-  //#region  HANDLE CHANGE EVENT
   const handleFilterChange = (key: string, value: string) => {
     setTempFilters(prev => updateFilter(prev, key, value));
   };
-  //#endregion
 
-  //#region ADD LEAVE THEN NAVIGATE
   const handleAddLeaveModal = () => {
     setIsAddUpdateLeaveModalOpen(true);
+    setEditingLeaveData(null)
   };
-  //#endregion
 
   const handleFieldChange = (field: keyof AddUpdateLeaveRequest, value: any) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
-
     if (errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: "" }));
     }
   };
 
-
   const validateLeaveForm = (): {
     isValid: boolean;
     errors: { [key: string]: string };
-
   } => {
 
     const newErrors: { [k: string]: string } = {};
@@ -562,7 +317,9 @@ export const Leave: React.FC = () => {
   };
 
   const buildLeaveFormData = (): FormData => {
+
     const form = new FormData();
+
     form.append('LeaveId', String(formData.LeaveId ?? 0));
     form.append('Uniquekey', formData.Uniquekey ?? '');
     form.append('LeaveTypeMasterId', String(formData.LeaveTypeMasterId ?? 0));
@@ -578,22 +335,12 @@ export const Leave: React.FC = () => {
       }
     });
 
-    const existingUrls = leaveDocumentFiles
-      .filter((file): file is string => typeof file === 'string' && file.trim().length > 0)
-      .join(',');
-
-    if (existingUrls) {
-      form.append('LeaveDocumentURL', existingUrls);
-    }
-
     form.append('RemoveLeaveURL', removedLeaveUrls.join(','));
-
     return form;
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-
     setErrors({});
 
     const validation = validateLeaveForm();
@@ -628,8 +375,8 @@ export const Leave: React.FC = () => {
               totalRecords: pagination.totalRecords + 1,
               totalPages: Math.ceil((pagination.totalRecords + 1) / pagination.pageSize)
             });
-            addToast({ type: 'success', title: response.right.SuccessMessage[0] })
 
+            addToast({ type: 'success', title: response.right.SuccessMessage[0] })
           }
           else {
             const updatedRecord = response.right.Data[0] as LeaveData;
@@ -643,12 +390,12 @@ export const Leave: React.FC = () => {
             )
             addToast({ type: 'success', title: response.right.SuccessMessage[0] })
           }
-          setFormData(initialFormState())
-        } else {
 
+          setFormData(initialFormState());
+
+        } else {
           addToast({ type: "error", title: response.left?.message });
         }
-
         return response;
       },
       undefined,
@@ -660,6 +407,95 @@ export const Leave: React.FC = () => {
     )
   }
 
+  const handlePreviousMonth = useCallback(() => {
+    setCurrentDate(prev =>
+      new Date(prev.getFullYear(), prev.getMonth() - 1, 1)
+    );
+
+    setSelectedDate(prev =>
+      new Date(prev.getFullYear(), prev.getMonth() - 1, 1)
+    );
+  }, []);
+
+  const handleNextMonth = useCallback(() => {
+    setCurrentDate(prev =>
+      new Date(prev.getFullYear(), prev.getMonth() + 1, 1)
+    );
+
+    setSelectedDate(prev =>
+      new Date(prev.getFullYear(), prev.getMonth() + 1, 1)
+    );
+  }, []);
+
+  const handleDateChange = useCallback((date: Date) => {
+    setSelectedDate(date);
+
+    setCurrentDate(prev => {
+      if (
+        prev.getMonth() === date.getMonth() &&
+        prev.getFullYear() === date.getFullYear()
+      ) {
+        return prev;
+      }
+      return date;
+    });
+  }, []);
+
+  const handleEventClick = useCallback(
+    (event: { start: string }) => {
+      const [y, m, d] = event.start.split('T')[0].split('-').map(Number);
+      handleDateChange(new Date(y, m - 1, d));
+    },
+    [handleDateChange]
+  );
+
+  const calendarEvents = useMemo(() => {
+    return calendarLeaveList
+      .map((leave) => {
+        if (!leave.StartDate || !leave.EndDate) return null;
+
+        const getCalendarDate = (value: string) => {
+          const [year, month, day] = value.split('T')[0].split('-').map(Number);
+
+          return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}T00:00:00`;
+        };
+
+        const start = getCalendarDate(leave.StartDate);
+        const end = getCalendarDate(leave.EndDate);
+
+        return {
+          id: String(leave.LeaveId),
+          type: leave.LeaveType || '',
+          title: leave.LeaveType || 'Leave',
+          start,
+          end,
+          employeeName: '',
+          employeeId: '',
+          status: leave.Status || '',
+        };
+      })
+      .filter((leave) => leave !== null);
+  }, [calendarLeaveList]);
+
+  const filteredCalendarEvents = calendarEvents;
+
+  const handleEditLeaveDetails = useCallback((row: LeaveData) => {
+    setEditingLeaveData(row);
+    setIViewModalOpen(false);
+    setIsAddUpdateLeaveModalOpen(true);
+  }, []);
+
+  const handleConfirmationDialogBoxOpen = useCallback((row: LeaveData) => {
+    setDeleteLeaveData(row)
+    setIsConfirmationDialogBoxOpen(true)
+    setIViewModalOpen(false)
+  }, []);
+
+  const handleViewLeavesDetails = useCallback((row: LeaveData) => {
+    setViewLeaveDetails(row)
+    setIViewModalOpen(true)
+  }, [])
+
   return (
     <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-5">
       <Loader loading={isLoading} title={loadingMessage}>  <div></div> </Loader>
@@ -668,48 +504,25 @@ export const Leave: React.FC = () => {
         isShowSearchBar
         searchTerm={searchTerm}
         searchPlaceholder="Search By Leave Type"
-        onSearchChange={
-          searchLeaves
-        }
-        onClearSearch={clearSearchLeaves}
         isShowFilterButton
         filters={filters}
         onOpenFilter={() => {
           setTempFilters(filters)
           setShowFilterPopup(true)
         }}
-        isShowCustomizeButton
-        onCustomize={() => setIsShowCustomizeLeaveColumnsModal(true)}
 
-        // ADD
         isShowAddButton={canAction}
         addTitle="Add"
         onAdd={handleAddLeaveModal}
 
-        // IMPORT 
         isShowImportButton={canAction}
-
-        // EXPORT
         isShowExportButton={canExport}
         onExportExcel={handleExportLeaveExcel}
         onExportPdf={handleExportLeavePdf}
         exportLoading={isLoading}
       />
 
-      <div className="bg-white rounded-lg border border-gray-100  space-y-4 p-4 h-[220px] " style={{ boxShadow: "0px 1px 2px rgba(0,0,0,0.05)" }}>
-        <DataTableWithOutBorder
-          data={leaveListForTable}
-          columns={leaveColumns}
-          emptyMessage="No leave found"
-          fixedHeight={true}
-          recordsPerPage={20}
-          className="flex-1"
-          sortInfo={sortInfo}
-          onSort={handleSortColumn}
-        />
-      </div>
-
-      <div className="bg-[#16275E] rounded-xl border border-gray-100  space-y-4 p-4 mt-4 ">
+      <div className="bg-[#16275E] rounded-xl border border-gray-100 space-y-4 p-4 mt-4 ">
 
         <div className="flex justify-between">
           <h4 className="text-white text-md">
@@ -723,7 +536,7 @@ export const Leave: React.FC = () => {
 
         <div className="border-t border-gray-50"></div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 pt-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
 
           <div className="bg-[#FFFFFF0D] rounded-2xl shadow-sm p-5" >
 
@@ -766,37 +579,150 @@ export const Leave: React.FC = () => {
             </div>
 
           </div>
-
         </div>
 
       </div>
 
-      <h3 className='text-gray-400 font-semibold pt-4'>
+      <h3 className='text-gray-400 font-semibold pt-4 mb-2'>
         Leave Categories
       </h3>
 
       <LeaveCategories
-        leaveData={leaveList[0]?.LeaveBalanceData || []}
+        leaveData={leaveList}
+        ishorizontalScroll={true}
       />
 
-      {/* <CustomizeColumnsModal
-        isOpen={isShowCustomizeLeaveColumnsModal}
-        onClose={() => setIsShowCustomizeLeaveColumnsModal(false)}
-        onApply={(keys) => {
-          const withRequired = Array.from(
-            new Set([...keys, ...requiredLeaveColumnKeys])
-          );
-          setSelectedLeaveColumnKeys(withRequired);
-          try {
+      <div className="grid grid-cols-12 gap-6 xl:gap-8 2xl:gap-10 mt-4">
 
-            LocalStorageHelper.storeLeaveTableColumns(JSON.stringify(withRequired));
-          } catch { }
-        }}
-        columns={leaveColumns}
-        selectedKeys={selectedLeaveColumnKeys}
-        requiredKeys={requiredLeaveColumnKeys}
-        title="Customize Table Columns"
-      /> */}
+        {/* Calendar Section */}
+        <div className="col-span-12 xl:col-span-8 min-w-0">
+
+          <div className="w-full min-w-0">
+
+            <LeaveCalendarHeader
+              displayedMonth={currentDate}
+              activeTab={activeTab}
+              onPreviousMonth={handlePreviousMonth}
+              onNextMonth={handleNextMonth}
+              onFilterChange={setActiveTab}
+            />
+
+            <div className="w-full overflow-x-auto thin-scroll">
+              <div className="min-w-[750px]">
+                <LeaveMonthView
+                  currentDate={currentDate}
+                  events={filteredCalendarEvents}
+                  viewMode={activeTab as "Month" | "Week"}
+                  onDateChange={handleDateChange}
+                  onEventClick={handleEventClick}
+                  getDateCardClassName={(_date, events) => {
+                    if (events.some(ev => ev.status?.toLowerCase() === "approved")) {
+                      return "bg-green-100 text-green-800";
+                    }
+
+                    if (events.some(ev => ev.status?.toLowerCase() === "pending")) {
+                      return "bg-yellow-100 text-yellow-800";
+                    }
+
+                    if (events.some(ev => ev.status?.toLowerCase() === "rejected")) {
+                      return "bg-red-100 text-red-800";
+                    }
+
+                    return "bg-white text-gray-900";
+                  }}
+                />
+              </div>
+            </div>
+
+            {/* Calendar Status Legend */}
+            <div className="w-full border-t border-gray-300 mt-4" />
+
+            <div className="flex flex-wrap items-center gap-4 pt-2">
+
+              <span className="flex items-center gap-2">
+                <Circle size={10} className="fill-green-500 text-green-500" />
+                Approved
+              </span>
+
+              <span className="flex items-center gap-2">
+                <Circle size={10} className="fill-yellow-500 text-yellow-500" />
+                Pending
+              </span>
+
+              <span className="flex items-center gap-2">
+                <Circle size={10} className="fill-blue-500 text-blue-500" />
+                Holiday
+              </span>
+
+            </div>
+
+          </div>
+        </div>
+
+        {/* Recent Leave Application Section */}
+        <div className="col-span-12 xl:col-span-4 min-w-0">
+
+          <div className="rounded-lg bg-white shadow-sm border border-gray-100 p-3 min-h-[850px] h-full">
+
+            {leaveList.length === 0 ? (
+              <NoDataView message="No Leave Data found" />
+            ) : (
+              <div className="space-y-2">
+
+                <h3 className="text-md font-semibold text-gray-500">
+                  Recent Leave Application
+                </h3>
+
+                {leaveList.map((item) => (
+                  <div
+                    key={item.LeaveId}
+                    className="w-full rounded-lg border border-gray-100 p-4 flex justify-between items-center gap-3 transition-all duration-200"
+                  >
+
+                    <div className="flex flex-col gap-2 min-w-0">
+
+                      <span
+                        className="text-sm text-[#0037B0] font-semibold cursor-pointer"
+                        onClick={() => handleViewLeavesDetails(item)}
+                      >
+                        {item.LeaveType}
+                      </span>
+
+                      <span className="text-sm text-gray-500">
+                        {item.StartDate && item.EndDate
+                          ? `${formatDate_dd_MonthName_yy(item.StartDate)} - ${formatDate_dd_MonthName_yy(item.EndDate)}`
+                          : "-"}
+                      </span>
+
+                    </div>
+
+                    <div className="flex flex-col items-end gap-2 shrink-0">
+
+                      <span
+                        className={`text-sm font-medium rounded-md py-1 px-2 ${item.Status === "Approved"
+                          ? "bg-[#D1FAE5B2] text-[#065F46]"
+                          : "bg-[#FFF3DF] text-[#F59E0B]"
+                          }`}
+                      >
+                        {item.Status}
+                      </span>
+
+                      <span className="text-sm font-semibold text-gray-800">
+                        {item.NoOfDays} Days
+                      </span>
+
+                    </div>
+
+                  </div>
+                ))}
+
+              </div>
+            )}
+
+          </div>
+        </div>
+
+      </div>
 
       <Modal
         isOpen={showFilterPopup}
@@ -804,12 +730,9 @@ export const Leave: React.FC = () => {
         title="Filter - Leave"
         onSubmit={(e) => {
           e.preventDefault()
-          applyFilters()
         }}
         saveText="Apply "
         cancelText="Clear"
-        onCancel={() => clearFilters()}
-
         size="small-half"
       >
         <div className="space-y-6">
@@ -847,32 +770,37 @@ export const Leave: React.FC = () => {
 
       <Modal
         isOpen={isAddUpdateLeaveModalOpen}
-        onClose={() => setIsAddUpdateLeaveModalOpen(false)}
-        saveText="Apply "
+        onClose={() => {
+          setIsAddUpdateLeaveModalOpen(false)
+          setEditingLeaveData(null)
+        }}
+        saveText={editingLeaveData ? "Update" : "Add"}
         cancelText="Clear"
-        onCancel={() => setIsAddUpdateLeaveModalOpen(false)}
+        onCancel={() => {
+          setIsAddUpdateLeaveModalOpen(false)
+          setEditingLeaveData(null)
+        }}
         onSubmit={handleSave}
-        title="Apply For Leave"
+        title={editingLeaveData ? "Update Leave" : "Add Leave"}
       >
         <div className="space-y-4">
 
           <div className="grid grid-cols-1 md:grid-cols-1 gap-4">
             <SingleSelectDropdownWithPagination
               label="Leave Type"
-              title="Select Leave Type"
-              size="md"
               required
-              dataFetchCallBack={async (pageNumber: number, params?: { value?: string }) =>
-                fetchLeaveConfiguredDropdown(pageNumber, params)
-              }
+              title="Select Leave Type"
+              size="lg"
+              dataFetchCallBack={fetchLeaveConfiguredDropdown}
               onSelected={(item) => {
-                setFormData((prev) => ({ ...prev, LeaveTypeMasterId: Number(item?.value) }));
-                setDropdownLabels((prev) => ({ ...prev, leaveTypeName: item?.label }));
+                if (!item) {
+                  handleFieldChange("LeaveTypeMasterId", null);
+                  return;
+                }
+
+                handleFieldChange("LeaveTypeMasterId", (item.value));
               }}
-              initialValue={createDropdownInitialValue(
-                formData.LeaveTypeMasterId ? String(formData.LeaveTypeMasterId) : null,
-                dropdownLabels.leaveTypeName,
-              )}
+              initialValue={createDropdownInitialValue(formData.LeaveTypeMasterId, dropdownLabels.leaveTypeName)}
               error={errors.LeaveTypeMasterId}
             />
           </div>
@@ -937,7 +865,6 @@ export const Leave: React.FC = () => {
               </p>
 
             </div>
-
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-1 gap-4">
@@ -969,10 +896,62 @@ export const Leave: React.FC = () => {
                 rows={3}
               />
             </div>
-
-
           </div>
 
+        </div>
+      </Modal>
+
+      <Modal
+        isOpen={isViewModalOpen}
+        onClose={() => setIViewModalOpen(false)}
+        title="Leave Details"
+        onCancel={() => {
+          setIViewModalOpen(false)
+        }}
+        size="lg"
+      >
+        <div className="space-y-6">
+
+          <FieldItem label="Leave Type" value={viewLeaveDetails?.LeaveType ?? ""} isRow />
+          <FieldItem label="Leave Type Code" value={viewLeaveDetails?.LeaveTypeCode} isRow />
+          <FieldItem label="Leave Duration" value={`${formatDate_dd_MonthName_yy(viewLeaveDetails?.StartDate ?? "")} - ${formatDate_dd_MonthName_yy(viewLeaveDetails?.EndDate ?? "")}`} isRow />          <FieldItem label="Applied Days" value={viewLeaveDetails?.NoOfDays} isRow />
+          <FieldItem label="Reason" value={viewLeaveDetails?.Reason} isRow />
+
+          <h4 className="text-lg font-semibold border-b border-gray-300 pb-2"> Action Details  </h4>
+
+          <FieldItem label="Created By / Date" isRow={true} value={(viewLeaveDetails?.CreatedBy || "") + ' - ' + formatDate_dd_MonthName_yy_hh_mm(viewLeaveDetails?.CreatedDate || '')} />
+        </div>
+
+        <div className="flex justify-between items-center">
+          {canAction && (
+            <>
+              <Button
+                color='red'
+                variant='solid'
+                colorMode="light"
+                size='md'
+                onClick={() => {
+                  if (viewLeaveDetails) {
+                    handleConfirmationDialogBoxOpen(viewLeaveDetails)
+                  }
+                }}
+              >
+                Delete
+              </Button>
+
+              <Button
+                color='blue'
+                size='md'
+                onClick={() => {
+                  if (viewLeaveDetails) {
+                    handleEditLeaveDetails(viewLeaveDetails)
+                  }
+                }}
+              >
+                Edit
+              </Button>
+            </>
+          )}
         </div>
 
       </Modal>

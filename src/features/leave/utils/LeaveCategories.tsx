@@ -11,15 +11,16 @@ import {
     Landmark,
     BriefcaseBusiness,
 } from "lucide-react";
-import type { LeaveBalanceData, LeaveData } from "../models/LeaveModel";
-
+import type { LeaveData } from "../models/LeaveModel";
 interface LeaveCategoriesProps {
-    leaveData: LeaveBalanceData[];
+    ishorizontalScroll: boolean;
+    leaveData: LeaveData[];
 }
 
-const LeaveCategories: React.FC<LeaveCategoriesProps> = ({ leaveData }) => {
+const LeaveCategories: React.FC<LeaveCategoriesProps> = ({ leaveData, ishorizontalScroll }) => {
 
     const getLeaveStyle = (leaveName: string) => {
+
         const name = leaveName.toLowerCase();
 
         if (name.includes("SL - Sick Leave"))
@@ -54,29 +55,34 @@ const LeaveCategories: React.FC<LeaveCategoriesProps> = ({ leaveData }) => {
 
     return (
         <div className="space-y-3">
-            <h3 className="text-gray-500 text-sm font-semibold">
-                Leave Categories
-            </h3>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-
+            <div
+                className={
+                    ishorizontalScroll
+                        ? "flex gap-3 overflow-x-auto pb-2 thin-scroll"
+                        : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"
+                }
+            >
                 {leaveData.map((leave) => {
 
-                    const assigned = Number(leave.AssignedLeave) || 0;
-                    const used = Number(leave.UsedLeave) || 0;
+                    const assigned = Number(leave.LeaveType) || 0;
+                    const used = Number(leave.LeaveType) || 0;
 
                     const remaining = Math.max(assigned - used, 0);
                     const percentage = assigned > 0
                         ? Math.min((used / assigned) * 100, 100)
                         : 0;
 
-                    const style = getLeaveStyle(leave.LeaveName || "");
+                    const style = getLeaveStyle(leave.LeaveType || "");
                     const Icon = style.icon;
 
                     return (
                         <div
                             key={leave.LeaveId}
-                            className="border border-[#E5EAF2] rounded-xl p-3 bg-white"
+                            className={`border border-[#E5EAF2] rounded-xl p-3 bg-white ${ishorizontalScroll
+                                ? "flex-none w-[calc((100%-24px)/3)] min-w-[260px]"
+                                : ""
+                                }`}
                         >
                             <div className="flex items-center justify-between gap-2">
 
@@ -92,13 +98,13 @@ const LeaveCategories: React.FC<LeaveCategoriesProps> = ({ leaveData }) => {
                                         />
                                     </div>
 
-                                    <span className="text-[11px] font-semibold text-gray-800 truncate">
-                                        {leave.LeaveName || "-"}
+                                    <span className="text-[14px] font-semibold text-gray-800 truncate">
+                                        {leave.LeaveType || "-"}
                                     </span>
 
                                 </div>
 
-                                <div className="text-[10px] font-semibold text-gray-800 whitespace-nowrap">
+                                <div className="text-[12px] font-semibold text-gray-800 whitespace-nowrap">
                                     {assigned.toFixed(1)}
                                     <span className="text-gray-400 font-normal">
                                         {" "}/ {assigned}d
@@ -108,20 +114,20 @@ const LeaveCategories: React.FC<LeaveCategoriesProps> = ({ leaveData }) => {
                             </div>
 
                             <div className="flex justify-between items-center mt-3 mb-1">
-                                <span className="text-[9px] text-gray-400">
+                                <span className="text-[12px] text-gray-400">
                                     {used > 0
                                         ? `Remaining: ${remaining} days`
-                                        : `Available: ${remaining} days`}
+                                        : `Remaining: ${remaining} days`}
                                 </span>
 
-                                <span className="text-[9px] text-gray-400">
+                                <span className="text-[12px] text-gray-400">
                                     {used > 0
                                         ? `${Math.round(percentage)}% consumed`
-                                        : "Unused"}
+                                        : "consumed"}
                                 </span>
                             </div>
 
-                            <div className="h-1 w-full bg-gray-100 rounded-full overflow-hidden">
+                            <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
                                 <div
                                     className="h-full rounded-full transition-all"
                                     style={{

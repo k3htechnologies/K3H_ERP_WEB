@@ -50,6 +50,7 @@ export const CompOff: React.FC = () => {
   const [sortInfo] = useState<SortInfo>();
   const [isViewModalOpen, setIViewModalOpen] = useState(false);
   const [viewCompOffDetails, setViewCompOffDetails] = useState<CompOffData | null>(null);
+
   const [formData, setFormData] = useState<AddUpdateCompOff>(() => getInitialFormState());
   const [isConfirmationDialogBoxOpen, setIsConfirmationDialogBoxOpen] = useState(false);
   const [deleteCompOffDetailsData, setDeleteCompOffDetailsData] = useState<CompOffData | null>(null);
@@ -429,7 +430,7 @@ export const CompOff: React.FC = () => {
                     className="text-sm font-semibold text-blue-500 cursor-pointer"
                     onClick={() => handleViewCompOffDetails(item)}
                   >
-                    {formatDate_dd_MonthName_yy(item.WorkingDate ?? "")}
+                    {formatDate_dd_MonthName_yy(item.CompOffDate ?? "")}
                   </h3>
 
                   <div className="flex justify-between items-center gap-3">

@@ -228,16 +228,15 @@ import AddUpdateJobRoleMaster from '@/features/hireSpace/JobRoleMaster/pages/Add
 import { JobOpeningListStateProvider } from '@/features/hireSpace/jobOpening/context/JobOpeningListStateContext';
 import JobOpening from '@/features/hireSpace/jobOpening/pages/JobOpening';
 import AddUpdateJobOpening from '@/features/hireSpace/jobOpening/pages/AddUpdateJobOpening';
-import InterviewSchedule from '@/features/hireSpace/jobOpening/pages/InterviewSchedule';
 import JobApplicationDetails from '@/features/hireSpace/jobOpening/pages/JobApplicationDetails';
 import { MaterialRequisitionListStateProvider } from '@/features/materialRequisition/context/MaterialRequisitionListStateContext';
 import MaterialRequisition from '@/features/materialRequisition/pages/MaterialRequisition';
 import { AddUpdateMaterialRequisition } from '@/features/materialRequisition/pages/AddUpdateMaterialRequisition';
 import ViewMaterialRequisition from '@/features/materialRequisition/pages/ViewMaterialRequisition';
 import AddUpdateGRN from '@/features/materialRequisition/components/GRN/AddUpdateGRN';
-import InvoicePayment from '@/features/materialRequisition/components/invoice/InvoicePayment';
-import CreateInvoice from '@/features/materialRequisition/components/invoice/CreateInvoice';
-import MakePayment from '@/features/materialRequisition/components/invoice/MakePayment';
+import InvoicePayment from '@/features/materialRequisition/components/Invoice/InvoicePayment';
+
+import MakePayment from '@/features/materialRequisition/components/Invoice/MakePayment';
 import HireSpaceDashboard from '@/features/hireSpaceDashboard/pages/HireSpaceDashboard';
 import ViewMaterialRequisitionReport from '@/features/materialRequisitionReport/pages/ViewMaterialRequisitionReport';
 import PurchaseMasterReport from '@/features/purchaseMasterReport/pages/PurchaseMasterReport';
@@ -263,11 +262,25 @@ import CrmCollectionSummaryView from '@/features/crmDashboard/pages/CrmCollectio
 import CompanyDocument from '@/features/companyMaster/pages/CompanyDocument';
 import ViewCompanyMasterWithBank from '@/features/companyMaster/pages/ViewCompanyMasterWithBank';
 import { DarAllocation } from '@/features/darAllocation/pages/DarAllocation';
-import VendorManagementDashboard from '@/features/vendorManagementDashboard/pages/VendorManagementDashboard';
 import ClientLoanReport from '@/features/clientLoanReport/pages/ClientLoanReport';
-import LoanApplication from '@/features/loanApplications/pages/LoanApplication';
-import { LoanApplicationListStateProvider } from '@/features/loanApplications/context/LoanApplicationListStateContext';
-import ViewLoanApplicationDetails from '@/features/loanApplications/components/ViewLoanApplicationDetails';
+import VendorManagementDashboard from '@/features/vendorManagementDashboard/pages/VendorManagementDashboard';
+import { ProcessSalaryListStateProvider } from '@/features/processSalary/context/ProcessSalaryListStateContext';
+import ProcessSalary from '@/features/processSalary/pages/ProcessSalary';
+import ViewProcessSalaryDetails from '@/features/processSalary/pages/ViewProcessSalaryDetails';
+import AddUpdateInvoice from '@/features/materialRequisition/components/Invoice/AddUpdateInvoice';
+import VerifyAssetMaster from '@/features/assetMaster/pages/VerifyAssetMaster';
+import MaterialRequisitionStagesSummary from '@/features/materialRequisition/pages/MaterialRequisitionStagesSummary';
+import { PreSaleEnquiryListStateProvider } from '@/features/preSaleEnquiry/context/PreSaleEnquiryListStateContext';
+import PreSaleEnquiry from '@/features/preSaleEnquiry/pages/PreSaleEnquiry';
+import ViewPreSaleEnquiry from '@/features/preSaleEnquiry/pages/ViewPreSaleEnquiry';
+import AddUpdatePreSaleEnquiry from '@/features/preSaleEnquiry/pages/AddUpdatePreSaleEnquiry';
+import { ModuleApprovalReportListStateProvider } from '@/features/moduleApprovalReport/context/ModuleApprovalReportListStateContext';
+import ModuleApprovalReport from '@/features/moduleApprovalReport/pages/ModuleApprovalReport';
+import ViewModuleApprovalReport from '@/features/moduleApprovalReport/pages/ViewModuleApprovalReport';
+import { InterviewerListStateProvider } from '@/features/hireSpace/interviewer/context/InterviewerListStateContext';
+import CandidateEvaluation from '@/features/hireSpace/interviewer/pages/CandidateEvaluation';
+import Interviewer from '@/features/hireSpace/interviewer/pages/Interviewer';
+import AgreementPlan from '@/features/agreementPlan/pages/AgreementPlan';
 
 // Loading component for Suspense fallback
 const LoadingSpinner = () => (
@@ -335,8 +348,6 @@ function App() {
             <Route path="employeeMaster/document" element={<EmployeeListStateProvider><EmployeeDocument /></EmployeeListStateProvider>} />
             <Route path="employeeMaster/letter" element={<EmployeeListStateProvider><EmployeeLetter /></EmployeeListStateProvider>} />
 
-
-
             <Route path="companyMaster" element={<CompanyListStateProvider><ViewCompanyMasterWithBank /></CompanyListStateProvider>} />
             <Route path="companyMaster/view" element={<CompanyListStateProvider><ViewCompanyMaster /></CompanyListStateProvider>} />
             <Route path="companyMaster/add/:companyId?" element={<CompanyListStateProvider><AddCompany /></CompanyListStateProvider>} />
@@ -369,11 +380,7 @@ function App() {
             <Route path="vendor" element={<VendorListStateProvider><Vendor /></VendorListStateProvider>} />
             <Route path="vendor/view" element={<VendorListStateProvider><ViewVendor /></VendorListStateProvider>} />
             <Route path="vendor/add/:vendorId?" element={<VendorListStateProvider><AddUpdateVendor /></VendorListStateProvider>} />
-
-
             <Route path="vendorManagementDashboard" element={<VendorManagementDashboard />} />
-
-
 
             {/* SETTING -> COMPANY SETUP -> PAYROLL MASTER */}
             <Route path="branchMaster" element={<BranchMaster />} />
@@ -439,9 +446,8 @@ function App() {
             <Route path='costToCompany/add/:CostToCompanyId?' element={<CostToCompanyListStateProvider><AddUpdateCostToCompany /></CostToCompanyListStateProvider>} />
             <Route path='costToCompany/view' element={<CostToCompanyListStateProvider><ViewCostToCompany /></CostToCompanyListStateProvider>} />
 
-            {/* Need to add the loan application context provider */}
-            <Route path='loanApplication' element={<LoanApplicationListStateProvider><LoanApplication /></LoanApplicationListStateProvider>} />
-            <Route path='loanApplication/view' element={<LoanApplicationListStateProvider><ViewLoanApplicationDetails /></LoanApplicationListStateProvider>} />
+            <Route path='processSalary' element={<ProcessSalaryListStateProvider><ProcessSalary /></ProcessSalaryListStateProvider>} />
+            <Route path='processSalary/view' element={<ProcessSalaryListStateProvider><ViewProcessSalaryDetails /></ProcessSalaryListStateProvider>} />
 
 
             {/* INVENTORY */}
@@ -606,7 +612,6 @@ function App() {
             <Route path="clientLoanReport" element={<ClientLoanReport />} />
 
 
-
             <Route path="brokerage" element={<BookingBrokerageListStateProvider><Brokerage /></BookingBrokerageListStateProvider>} />
             <Route path="brokerage/brokerageInvoice/view" element={<BookingBrokerageListStateProvider><ViewBrokerageInvoice /></BookingBrokerageListStateProvider>} />
             <Route path="brokerage/brokerageInvoice/add/:BrokerageInvoiceId" element={<BookingBrokerageListStateProvider><AddUpdateBrokerageInvoice /></BookingBrokerageListStateProvider>} />
@@ -642,14 +647,15 @@ function App() {
             <Route path="projectLead/viewProjectRedevelopment" element={<ProjectRedevelopmentListStateProvider><ViewProjectRedevelopment /></ProjectRedevelopmentListStateProvider>} />
 
             {/* HIRESPACE & JON OPENING */}
+            {/* HireSpace */}
             <Route path="hireSpaceDashboard" element={<JobOpeningListStateProvider><HireSpaceDashboard /></JobOpeningListStateProvider>} />
             <Route path="jobRoleMaster" element={<JobRoleMasterListStateProvider><JobRoleMaster /></JobRoleMasterListStateProvider>} />
             <Route path="jobRoleMaster/add/:jobRoleId?" element={<JobRoleMasterListStateProvider><AddUpdateJobRoleMaster /></JobRoleMasterListStateProvider>} />
             <Route path="jobOpenings" element={<JobOpeningListStateProvider><JobOpening /></JobOpeningListStateProvider>} />
             <Route path="jobOpenings/add/:jobOpeningId?" element={<JobOpeningListStateProvider><AddUpdateJobOpening /></JobOpeningListStateProvider>} />
             <Route path="jobOpenings/JobApplicationDetails" element={<JobOpeningListStateProvider><JobApplicationDetails /></JobOpeningListStateProvider>} />
-            <Route path="jobOpenings/interviews/schedule" element={<JobOpeningListStateProvider><InterviewSchedule /></JobOpeningListStateProvider>} />
-            <Route path="scheduleinterview" element={<JobOpeningListStateProvider><InterviewSchedule /></JobOpeningListStateProvider>} />
+            <Route path="interviewManagement" element={<InterviewerListStateProvider><Interviewer /></InterviewerListStateProvider>} />
+            <Route path="interviewManagement/evaluation/:interviewId?" element={<InterviewerListStateProvider><CandidateEvaluation /></InterviewerListStateProvider>} />
 
             {/* {TEAM WORK SPACE} */}
 
@@ -658,10 +664,11 @@ function App() {
             <Route path="materialRequisition" element={<MaterialRequisitionListStateProvider><MaterialRequisition /></MaterialRequisitionListStateProvider>} />
             <Route path="materialRequisition/add/:MaterialRequisitionId?" element={<MaterialRequisitionListStateProvider><AddUpdateMaterialRequisition /></MaterialRequisitionListStateProvider>} />
             <Route path="materialRequisition/view" element={<MaterialRequisitionListStateProvider><ViewMaterialRequisition /></MaterialRequisitionListStateProvider>} />
+            <Route path="materialRequisition/stagesSummary" element={<MaterialRequisitionListStateProvider><MaterialRequisitionStagesSummary /></MaterialRequisitionListStateProvider>} />
             <Route path="materialRequisition/grn/add/:MaterialRequisitionId?/:MaterialRequisitionGRNId?" element={<MaterialRequisitionListStateProvider><AddUpdateGRN /></MaterialRequisitionListStateProvider>} />
             <Route path="materialRequisition/invoicePayment/:MaterialRequisitionGRNId?" element={<MaterialRequisitionListStateProvider><InvoicePayment /></MaterialRequisitionListStateProvider>} />
             <Route path="finalizeVendor/add" element={<MaterialRequisitionListStateProvider><AddUpdateGRN /></MaterialRequisitionListStateProvider>} />
-            <Route path="/materialRequisition/addInvoice/add/:MaterialRequisitionGRNId/:MaterialRequisitionInvoiceId?" element={<MaterialRequisitionListStateProvider><CreateInvoice /></MaterialRequisitionListStateProvider>} />
+            <Route path="/materialRequisition/addInvoice/add/:MaterialRequisitionGRNId/:MaterialRequisitionInvoiceId?" element={<MaterialRequisitionListStateProvider><AddUpdateInvoice /></MaterialRequisitionListStateProvider>} />
             <Route path="/materialRequisition/makePayment/add/:MaterialRequisitionInvoiceId?" element={<MaterialRequisitionListStateProvider><MakePayment /></MaterialRequisitionListStateProvider>} />
             <Route path="materialRequisitionReports" element={<ViewMaterialRequisitionReport />} />
 
@@ -672,7 +679,17 @@ function App() {
             <Route path="stock" element={<StockManagementListStateProvider><StockManagement /></StockManagementListStateProvider>} />
             <Route path="stock/view" element={<StockManagementListStateProvider><ViewStockManagement /></StockManagementListStateProvider>} />
 
+            {/* PRE - SALE */}
+            <Route path='customerInfo' element={<PreSaleEnquiryListStateProvider><PreSaleEnquiry /></PreSaleEnquiryListStateProvider>} />
+            <Route path='customerInfo/view/:PreSaleEnquiryId?' element={<PreSaleEnquiryListStateProvider><ViewPreSaleEnquiry /></PreSaleEnquiryListStateProvider>} />
+            <Route path='customerInfo/add/:PreSaleEnquiryId?' element={<PreSaleEnquiryListStateProvider><AddUpdatePreSaleEnquiry /></PreSaleEnquiryListStateProvider>} />
 
+            {/* MANAGMENT REPORT */}
+            <Route path='moduleApprovalReport' element={<ModuleApprovalReportListStateProvider><ModuleApprovalReport /></ModuleApprovalReportListStateProvider>} />
+            <Route path='moduleApprovalReport/view' element={<ModuleApprovalReportListStateProvider><ViewModuleApprovalReport /></ModuleApprovalReportListStateProvider>} />
+
+            {/* DESIGN & DEVELOPMENT */}
+            <Route path="agreementPlan" element={<AgreementPlan />} />
 
           </Route>
 
@@ -681,6 +698,8 @@ function App() {
           <Route path='Terms' element={<Terms />} />
           <Route path='Privacy-Policy' element={<PrivacyPolicy />} />
           <Route path='companyPolicy' element={<CompanyPolicy />} />
+          <Route path="/verifyAsset/:assetMasterId/:uniqueKey" element={<VerifyAssetMaster />} />
+
 
         </Routes>
       </Suspense>

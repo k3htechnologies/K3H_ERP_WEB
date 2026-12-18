@@ -24,11 +24,13 @@ export class ClientLoanReportDatasourceImpl implements ClientLoanReportDatasourc
             if (params.ProjectId) queryParams.append('ProjectId', params.ProjectId.toString());
             if (params.ProjectName) queryParams.append('ProjectName', params.ProjectName);
             if (params.ApplicantName) queryParams.append('ApplicantName', params.ApplicantName);
+            if (params.ApplicantMobileNumber) queryParams.append('ApplicantMobileNumber', params.ApplicantMobileNumber);
             if (params.Wing) queryParams.append('Wing', params.Wing);
             if (params.Flat) queryParams.append('Flat', params.Flat);
             if (params.Floor) queryParams.append('Floor', params.Floor);
             if (params.Configuration) queryParams.append('Configuration', params.Configuration);
             if (params.AgreementValue) queryParams.append('AgreementValue', params.AgreementValue.toString());
+            if (params.BankStatusClosedActive) queryParams.append('BankStatusClosedActive', params.BankStatusClosedActive);
             if (params.SortBy?.trim()) queryParams.append("SortBy", params.SortBy.trim());
             if (params.ExportType) queryParams.append('ExportType', params.ExportType);
 

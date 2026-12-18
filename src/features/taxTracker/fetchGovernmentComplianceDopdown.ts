@@ -13,6 +13,7 @@ export const fetchNoticeSectionDropdown = async (pageNumber: number, governmentC
             PageSize: 50,
             PageNumber: pageNumber,
             GovernmentCompliance: governmentCompliance,
+            IsCheckPermission:false,
             ...(search ? { NoticeSection: search } : {}),
         });
 

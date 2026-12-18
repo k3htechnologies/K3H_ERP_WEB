@@ -1,29 +1,36 @@
 import useToast from "@/core/hooks/useToast";
 import { runApiWithLoader } from "@/core/utils";
-import { useEffect, useState } from "react";
-import type { AddUpdateMaterialRequisitionPurchaseOrder, DeleteMaterialRequisitionPurchaseOrder, FilterWithPaginationMaterialRequisitionPurchaseOrder, GenerateMaterialRequisitionPurchaseOrderPdfData, MaterialRequisitionPurchaseOrderData } from "@/features/materialRequisition/models/MaterialRequisitionPurchaseOrderModel";
+import { useMemo, useState } from "react";
+import type { AddUpdateMaterialRequisitionPurchaseOrder, DeleteMaterialRequisitionPurchaseOrder, GenerateMaterialRequisitionPurchaseOrderPdfData, MaterialRequisitionPurchaseOrderData } from "@/features/materialRequisition/models/MaterialRequisitionPurchaseOrderModel";
 import { useMaterialRequisitionListState } from "@/features/materialRequisition/context/MaterialRequisitionListStateContext";
 import { useParams } from "react-router-dom";
-import { useProject } from "@/features/projectMaster/context/ProjectContext";
 import { materialRequisitionPurchaseOrderService } from "@/features/materialRequisition/services/MaterialRequisitionPurchaseOrderService";
 import * as E from "fp-ts/Either";
 import { Loader } from "@/core/utils/loader";
 import { DeleteDialog } from "@/ui/components/forms/DeleteDialog";
 import { Modal } from "@/ui/components/Modal/Modal";
 import { Button } from "@/ui/components/forms";
-import { Maximize2, Minimize2 } from "lucide-react";
-import { formatDate_dd_MonthName_yy } from "@/core/utils/dateFormat";
+import { Copy, Info, Trash2 } from "lucide-react";
 import { fetchTncMasterDropdown } from "@/features/tnc/tncDropDown";
 import SingleSelectDropdownWithPagination from "@/ui/components/DropDown/SingleSelectDropdownWithPagination";
 import RichTextEditor from "@/ui/components/forms/RichTextEditor";
 import { useMenuPermissions } from "@/features/menu/hooks/useMenuPermissions";
-import { useViewportHeight } from "@/core/utils/useViewportHeight";
 import { TextArea } from "@/ui/components/forms/Textarea";
 import MultiFilePicker from "@/ui/components/ImagePicker/MultiFilePicker";
-import NoDataView from "@/ui/components/NoDataView/NoDataView";
+import type { MaterialRequisitionDetailData } from "@/features/materialRequisition/models/MaterialRequisitionModel";
+import { copyToClipboard, formatCurrency } from "@/core/utils/comman";
+import { CustomTableRowSpan, type CustomTableRowSpanColumn } from "@/ui/components/DataTable/CustomTableRowSpan";
+import TooltipText from "@/ui/components/Tooltip/TooltipText";
+import Checkbox from "@/ui/components/forms/Checkbox";
+import { hasAnyDocumentFile } from "@/core/utils/fileValidation";
+import MultiImageViewer from "@/ui/components/ImageViewer/ImageViewer";
+import { parseDocumentUrls } from "@/core/utils/documentUtils";
+import { getRowSpan } from "@/ui/components/DataTable/DataTableRowSpan";
+import { formatDate_dd_MonthName_yy_hh_mm } from "@/core/utils/dateFormat";
 
 const initialFormState = (): GenerateMaterialRequisitionPurchaseOrderPdfData => ({
     MaterialRequisitionId: 0,
+    MaterialRequisitionDetailId: "",
     Uniquekey: "3fa85f64-5717-4562-b3fc-2c963f66afa6",
     ProjectId: 0,
     Remarks: '',
@@ -32,6 +39,7 @@ const initialFormState = (): GenerateMaterialRequisitionPurchaseOrderPdfData => 
 
 const InitialFormState = (): AddUpdateMaterialRequisitionPurchaseOrder => ({
     MaterialRequisitionPurchaseOrderId: 0,
+    MaterialRequisitionDetailId: "",
     Uniquekey: "3fa85f64-5717-4562-b3fc-2c963f66afa6",
     ProjectId: 0,
     MaterialRequisitionId: 0,
@@ -41,27 +49,27 @@ const InitialFormState = (): AddUpdateMaterialRequisitionPurchaseOrder => ({
 
 interface PurchaseOrderProps {
     onload?: () => Promise<void>;
+    materialRequisitionDetailData: MaterialRequisitionDetailData[];
 }
 
-export const PurchaseOrder: React.FC<PurchaseOrderProps> = ({ onload }) => {
+export const PurchaseOrder: React.FC<PurchaseOrderProps> = ({ onload, materialRequisitionDetailData }) => {
 
     const [loadingMessage, setLoadingMessage] = useState("");
     const [isLoading, setIsLoading] = useState(false);
     const { addToast } = useToast();
-    const [materialRequisitionPurchaseOrder, setMaterialRequisitionPurchaseOrder] = useState<MaterialRequisitionPurchaseOrderData | null>(null);
-    const [isPurchaseOrderLoaded, setIsPurchaseOrderLoaded] = useState(false);
+
     const [formData, setFormData] = useState<GenerateMaterialRequisitionPurchaseOrderPdfData>(() => initialFormState());
     const [uploadData,] = useState<AddUpdateMaterialRequisitionPurchaseOrder>(() => InitialFormState());
-    const { projectId } = useProject();
+
     const [errors, setErrors] = useState<{ [k: string]: string }>({});
     const [isAddUpdateModalOpen, setIsAddUpdateModalOpen] = useState(false);
     const [isConfirmationDialogBoxOpen, setIsConfirmationDialogBoxOpen] = useState(false)
     const [deleteGeneratePurchaseOrderData, setDeleteGeneratePurchaseOrderData] = useState<MaterialRequisitionPurchaseOrderData | null>(null);
     const { MaterialRequisitionId: listMaterialRequisitionId } = useParams<{ MaterialRequisitionId?: string }>();
-    const { listState, updateListState } = useMaterialRequisitionListState();
-    const currentMaterialRequisitionId = listMaterialRequisitionId ? Number(listMaterialRequisitionId) : listState.MaterialRequisitionId;
-    const currentUniquekey = listState.Uniquekey
-    const [isMaximized, setIsMaximized] = useState(false);
+    const { listState } = useMaterialRequisitionListState();
+    const currentMaterialRequisitionId = listMaterialRequisitionId ? Number(listMaterialRequisitionId) : listState.materialRequisitionId;
+    const currentUniquekey = listState.uniquekey
+    const projectId = listState.projectId;
 
     const { canAction: canGeneratePurchaseOrder } = useMenuPermissions('Generate Purchase Order');
 
@@ -72,63 +80,14 @@ export const PurchaseOrder: React.FC<PurchaseOrderProps> = ({ onload }) => {
     const [isUploadPO, setIsUploadPO] = useState(false);
 
 
-    const pdfHeight = useViewportHeight(180, 300, 1200);
+    const [selectedIds, setSelectedIds] = useState<number[]>([]);
 
-    useEffect(() => {
-        if (!projectId) return;
-
-        setIsPurchaseOrderLoaded(false);
-        loadPurchaseOrder();
-    }, [projectId, currentMaterialRequisitionId]);
-
-    const loadPurchaseOrder = async () => {
-        await runApiWithLoader(
-            setIsLoading,
-            setLoadingMessage,
-            async () => {
-                const params: FilterWithPaginationMaterialRequisitionPurchaseOrder = {
-                    PageNumber: 1,
-                    PageSize: 10,
-                    ProjectId: Number(projectId),
-                    MaterialRequisitionId: currentMaterialRequisitionId,
-                    Uniquekey: currentUniquekey
-                }
-
-                const response = await materialRequisitionPurchaseOrderService.apiCallPullMaterialRequisitionPurchaseOrder(params);
-
-                if (E.isRight(response)) {
-
-                    const data = response.right.Data;
-
-                    setMaterialRequisitionPurchaseOrder(Array.isArray(data) ? (data[0] ?? null) : data);
-
-                    setIsPurchaseOrderLoaded(true);
-
-                } else {
-                    setIsPurchaseOrderLoaded(true);
-                    addToast({ type: "error", title: response.left.message });
-                }
-                return response;
-            },
-            undefined,
-            (error: any) => {
-
-                setIsPurchaseOrderLoaded(true);
-
-                addToast({ type: "error", title: error.message });
-            },
-            undefined,
-            "Loading Purchase Order ",
-        );
-    };
-
-    //#region FETCH TNC DROPDOWN WITH MODULE NAME
     const fetchTncByModuleName = (moduleName: string) => (page: number, params?: { value?: string }) =>
         fetchTncMasterDropdown(page, {
             value: params?.value || "",
             moduleName: moduleName,
         });
-    //#endregion
+
 
     const handleFieldChange = (field: keyof GenerateMaterialRequisitionPurchaseOrderPdfData, value: any) => {
         setFormData((prev) => ({ ...prev, [field]: value }));
@@ -144,6 +103,27 @@ export const PurchaseOrder: React.FC<PurchaseOrderProps> = ({ onload }) => {
         setIsAddUpdateModalOpen(true);
     }
 
+    const validateUploadPOVendor = (): boolean => {
+
+        const selectedMaterials = materialRequisitionDetailData.filter(item =>
+            selectedIds.includes(Number(item.MaterialRequisitionDetailId))
+        );
+
+        const uniqueVendorIds = new Set(
+            selectedMaterials.map(item => Number(item.VendorId))
+        );
+
+        if (uniqueVendorIds.size > 1) {
+            addToast({
+                type: "error",
+                title: "Upload PO is allowed only for materials from the same vendor."
+            });
+            return false;
+        }
+
+        return true;
+    };
+
     const validateGeneratePurchaseOrderForm = (): {
 
         isValid: boolean
@@ -152,15 +132,24 @@ export const PurchaseOrder: React.FC<PurchaseOrderProps> = ({ onload }) => {
 
         const newErrors: { [key: string]: string } = {}
 
-        if (!formData.Remarks?.trim()) {
-            newErrors.Remarks = "Remarks is required.";
-        }else if (formData.Remarks.trim().length < 25) {
-            newErrors.Remarks = "Remark must be at least 25 characters";
+        if (!isUploadPO) {
+
+            if (!formData.Remarks?.trim()) {
+                newErrors.Remarks = "Remarks is required.";
+            } else if (formData.Remarks.trim().length < 25) {
+                newErrors.Remarks = "Remark must be at least 25 characters";
+            }
+
+            if (!formData.TermsCondition?.trim()) {
+                newErrors.TermsCondition = "Terms & Condition is required.";
+            }
+        } else {
+
+            if (!hasAnyDocumentFile(purchaseOrderFiles, purchaseOrderURL, removedPurchaseOrderUrls)) {
+                newErrors.PurchaseOrderURL = "Upload Purchase Order Document.";
+            }
         }
-        
-        if (!formData.TermsCondition?.trim()) {
-            newErrors.TermsCondition = "Terms & Condition is required.";
-        }
+
         return {
             isValid: Object.keys(newErrors).length === 0,
             errors: newErrors
@@ -174,11 +163,18 @@ export const PurchaseOrder: React.FC<PurchaseOrderProps> = ({ onload }) => {
             Remarks: formData.Remarks,
             TermsCondition: formData.TermsCondition,
             ProjectId: Number(projectId),
+            MaterialRequisitionDetailId: selectedIds.join(",")
         };
     };
 
     const handleGeneratePurchaseOrder = async (e: React.FormEvent) => {
         e.preventDefault();
+
+        if (selectedIds.length === 0) {
+            addToast({ type: "error", title: "Please select at least one approved material" });
+            return;
+        }
+
 
         setErrors({})
         const validation = validateGeneratePurchaseOrderForm()
@@ -187,6 +183,8 @@ export const PurchaseOrder: React.FC<PurchaseOrderProps> = ({ onload }) => {
             setErrors(validation.errors)
             return
         }
+
+
         await runApiWithLoader(
             setIsLoading,
             setLoadingMessage,
@@ -198,9 +196,9 @@ export const PurchaseOrder: React.FC<PurchaseOrderProps> = ({ onload }) => {
 
                 if (E.isRight(response)) {
 
-                    setIsAddUpdateModalOpen(false);
+                    setSelectedIds([]);
 
-                    loadPurchaseOrder();
+                    setIsAddUpdateModalOpen(false);
 
                     await onload?.();
 
@@ -220,18 +218,33 @@ export const PurchaseOrder: React.FC<PurchaseOrderProps> = ({ onload }) => {
         )
     };
 
-    const handleUploadPurchaseOrder = async () => {
+    const handleUploadPurchaseOrder = async (e: React.FormEvent) => {
+
+        e.preventDefault();
+
+        if (selectedIds.length === 0) {
+            addToast({ type: "error", title: "Please select at least one approved material" });
+            return;
+        }
+
+
+        setErrors({})
+        const validation = validateGeneratePurchaseOrderForm()
+
+        if (!validation.isValid) {
+            setErrors(validation.errors)
+            return
+        }
 
         const fd = new FormData();
         fd.append("MaterialRequisitionPurchaseOrderId", uploadData.MaterialRequisitionPurchaseOrderId.toString());
         fd.append("Uniquekey", uploadData.Uniquekey ?? "");
         fd.append("ProjectId", projectId!.toString());
         fd.append("MaterialRequisitionId", (currentMaterialRequisitionId ?? 0).toString());
+        fd.append("MaterialRequisitionDetailId", selectedIds.join(","))
 
         purchaseOrderFiles.forEach(file => {
-            if (file instanceof File) {
-                fd.append('PurchaseOrderURL', file);
-            }
+            if (file instanceof File) { fd.append('PurchaseOrderURL', file); }
         });
 
         fd.append('RemovePurchaseOrderURL', removedPurchaseOrderUrls.join(','));
@@ -245,11 +258,11 @@ export const PurchaseOrder: React.FC<PurchaseOrderProps> = ({ onload }) => {
 
                 if (E.isRight(response)) {
 
+                    setSelectedIds([]);
+
                     addToast({ type: "success", title: response.right.SuccessMessage?.[0] });
 
                     setIsAddUpdateModalOpen(false);
-
-                    loadPurchaseOrder();
 
                     await onload?.();
 
@@ -281,19 +294,15 @@ export const PurchaseOrder: React.FC<PurchaseOrderProps> = ({ onload }) => {
             setLoadingMessage,
             async () => {
                 const params: DeleteMaterialRequisitionPurchaseOrder = {
-                    MaterialRequisitionId: deleteGeneratePurchaseOrderData.MaterialRequisitionId || 0,
+                    MaterialRequisitionId: Number(currentMaterialRequisitionId),
                     MaterialRequisitionPurchaseOrderId: deleteGeneratePurchaseOrderData.MaterialRequisitionPurchaseOrderId || 0,
                     Uniquekey: deleteGeneratePurchaseOrderData.Uniquekey || "",
-                    ProjectId: Number(projectId)
+                    ProjectId: Number(projectId),
                 };
 
                 const response = await materialRequisitionPurchaseOrderService.apiCallDeleteMaterialRequisitionPurchaseOrder(params);
 
                 if (E.isRight(response)) {
-
-                    updateListState({ MaterialRequisitionStage: 'Generate Purchase Order' });
-
-                    loadPurchaseOrder();
 
                     addToast({ type: 'success', title: response.right.SuccessMessage?.[0] })
 
@@ -302,7 +311,7 @@ export const PurchaseOrder: React.FC<PurchaseOrderProps> = ({ onload }) => {
                     setDeleteGeneratePurchaseOrderData(null);
 
                     await onload?.();
-                    
+
                 } else {
                     addToast({ type: 'error', title: response.left.message });
                     setIsConfirmationDialogBoxOpen(false);
@@ -316,141 +325,459 @@ export const PurchaseOrder: React.FC<PurchaseOrderProps> = ({ onload }) => {
         );
     };
 
-    const hasPurchaseOrder = !!materialRequisitionPurchaseOrder?.PurchaseOrderURL;
-    const isPdf = (url: string) => url.toLowerCase().includes(".pdf") || url.startsWith("blob:");
+    const poAmountMap = useMemo(() => {
+
+        const poMap = new Map<string, { materialAmount: number; servicesCharges: number; }>();
+
+        materialRequisitionDetailData.forEach(item => {
+
+            const poCode = item.POSystemGeneratedCode?.trim();
+
+            if (!poCode || poCode === "-") return;
+
+            if (item.ApprovalStatus?.trim().toUpperCase() !== "APPROVED") return;
+
+            const existing = poMap.get(poCode) ?? { materialAmount: 0, servicesCharges: 0 };
+
+            existing.materialAmount += Number(item.Amount || 0);
+
+            existing.servicesCharges = Math.max(existing.servicesCharges, Number(item.TotalVendorServicesExtraCharges || 0));
+
+            poMap.set(poCode, existing);
+        });
+
+        return poMap;
+
+    }, [materialRequisitionDetailData]);
+
+    const matrialRequisitionDetailColumns = useMemo<CustomTableRowSpanColumn[]>(() => {
+
+        const isDirect = materialRequisitionDetailData?.[0]?.MaterialRequisitionType?.toUpperCase() === "DIRECT";
+
+        const columns: CustomTableRowSpanColumn[] = [];
+
+        columns.push({
+            key: "select",
+            label: "",
+            align: "center",
+            width: "5",
+            render: (_value, row) => {
+
+                const id = Number(row.MaterialRequisitionDetailId);
+
+                return (
+                    <Checkbox
+                        size="sm"
+                        checked={Boolean(row.PurchaseOrderURL?.trim()) || selectedIds.includes(id)}
+                        disabled={Boolean(row.PurchaseOrderURL?.trim())}
+                        onChange={() => {
+                            if (row.PurchaseOrderURL?.trim()) return;
+                            setSelectedIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+                        }}
+                        onClick={(e) => e.stopPropagation()}
+                    />
+                );
+            },
+        },
+        );
+
+        if (isDirect) {
+            columns.push(
+
+                {
+                    key: "Level4Name",
+                    label: "Sub Material",
+                    align: "left",
+                    width: "40",
+                    render: (value) => (
+                        <TooltipText
+                            text={value || "-"}
+                            maxWidth="300px"
+                            tooltipThreshold={40}
+                            tooltipClassName="inline-block px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 overflow-hidden text-ellipsis whitespace-nowrap"
+                        />
+                    )
+                },
+
+            );
+        } else {
+            columns.push(
+                {
+                    key: "MaterialName",
+                    label: "Material",
+                    align: "left",
+                    width: "40",
+                    render: (value, row) => (
+                        <div className="flex flex-col items-start gap-0.5 w-max">
+
+                            <span className="text-xs font-semibold text-slate-800">
+                                {value || "-"}
+                            </span>
+
+                            {row.SubMaterialName && (
+                                <span className="inline-block max-w-full rounded-sm bg-blue-50 px-1.5 py-0.5 text-[12px] leading-tight text-slate-500 whitespace-normal break-words">
+                                    {row.SubMaterialName}
+
+                                </span>
+                            )}
+
+                        </div>
+                    )
+                }
+
+            );
+        }
+
+
+        columns.push(
+            {
+                key: "MaterialQuantity",
+                label: "Quantity & UOM",
+                align: "left",
+                width: "30",
+                render: (value, row) => {
+                    const quantity = value ?? 0;
+                    const unit = isDirect ? row.Level4SubMaterialUomCode : row.UomCode;
+                    return (
+                        <span className="inline-flex items-center rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700 whitespace-nowrap">
+                            {quantity} {unit || ""}
+                        </span>
+                    );
+                }
+            },
+
+            {
+                key: "VendorDetailsGroup",
+                label: "Purchase Order Details",
+                align: "center",
+                children: [
+                    {
+                        key: "VendorName",
+                        label: "Vendor / Company Name",
+                        align: "left",
+                        width: "40",
+                        render: (value, row) => (
+                            <div className="flex flex-col items-start gap-0.5">
+
+                                <span className="text-xs font-semibold text-slate-800">
+                                    {value || "-"}
+                                </span>
+
+                                {row.VendorCompanyName && (
+                                    <span className="inline-block max-w-full rounded-sm bg-blue-50 px-1.5 py-0.5 text-[11px] leading-tight text-slate-500 whitespace-normal break-words">
+                                        {row.VendorCompanyName}
+                                    </span>
+                                )}
+
+                            </div>
+                        )
+                    },
+                    {
+                        key: "Amount",
+                        label: "Material Amount (₹)",
+                        align: "left",
+                        width: "30",
+                        render: (value) => formatCurrency(value) || 0
+                    },
+
+
+                    {
+                        key: "TotalVendorServicesExtraCharges",
+                        label: "Service Charges (₹)",
+                        align: "left",
+                        width: "30",
+                        render: (value) => formatCurrency(value) || 0,
+                        rowSpan: (row, index, data) => {
+                            const poCode = row.POSystemGeneratedCode?.trim();
+
+                            return !poCode || poCode === "-" ? 1 : getRowSpan(data, index, ["POSystemGeneratedCode"]);
+                        }
+                    },
+
+                ]
+            },
+
+            {
+                key: "POSystemGeneratedCode",
+                label: "PO Code / Amount (₹)",
+                sortable: false,
+                width: "30",
+                fixed: "left",
+                align: "left",
+
+                render: (_value, row) => {
+
+                    const poCode = row.POSystemGeneratedCode?.trim();
+
+                    if (!poCode || poCode === "-") {
+                        return <span className="text-xs text-gray-400">-</span>;
+                    }
+
+                    const poData = poAmountMap.get(poCode);
+
+                    const totalPOAmount =   Number(poData?.materialAmount ?? 0) +  Number(poData?.servicesCharges ?? 0);
+
+                    return (
+                        <div className="flex flex-col items-start gap-1">
+
+                            <div className="flex items-center gap-2">
+
+                                <TooltipText
+                                    text={poCode}
+                                    maxWidth="180px"
+                                    tooltipThreshold={30}
+                                    tooltipClassName="inline-block px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 overflow-hidden text-ellipsis whitespace-nowrap"
+                                />
+
+                                <Button
+                                    onClick={async (e) => {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+
+                                        const success = await copyToClipboard(poCode);
+
+                                        if (success) {
+                                            addToast({
+                                                type: "success",
+                                                title: `${poCode} Copied!`
+                                            });
+                                        }
+                                    }}
+                                    color="transparent"
+                                    size="sm"
+                                    style={{
+                                        padding: "2px 6px",
+                                        color: "#6B7280",
+                                        cursor: "pointer"
+                                    }}
+                                    title="Copy"
+                                >
+                                    <Copy className="h-3.5 w-3.5" />
+                                </Button>
+
+                            </div>
+
+                            <span className="inline-flex items-center rounded-md bg-green-50 px-2 py-1 text-xs font-semibold text-green-700 whitespace-nowrap">
+                                {formatCurrency(totalPOAmount) || 0}
+                            </span>
+
+                        </div>
+                    );
+                },
+
+                rowSpan: (row, index, data) => {
+
+                    const poCode = row.POSystemGeneratedCode?.trim();
+
+                    return !poCode || poCode === "-" ? 1 : getRowSpan(data, index, ["POSystemGeneratedCode"]);
+                }
+            },
+            {
+                key: "PurchaseOrderCreatedBy",
+                label: "PO Created By / Date",
+                sortable: false,
+                width: "20",
+                fixed: "left",
+                align: "left",
+                render: (value, row) => (
+                    <div className="flex flex-col items-start gap-1">
+
+                        <span className="text-xs font-semibold text-slate-800">
+                            {value || "-"}
+                        </span>
+
+                        {row.PurchaseOrderCreatedDate && (
+                            <span className="inline-block rounded-sm bg-blue-50 px-1.5 py-0.5 text-[11px] leading-tight text-slate-500">
+                                {formatDate_dd_MonthName_yy_hh_mm(row.PurchaseOrderCreatedDate)}
+                            </span>
+                        )}
+
+                    </div>
+                ),
+                rowSpan: (_row, index, data) =>
+                    getRowSpan(data, index, ["POSystemGeneratedCode"])
+            },
+            {
+                key: "MaterialReceivedQuantityTillDate",
+                label: "Received Quantity (GRN)",
+                align: "left",
+                width: "30",
+                render: (value, row) => {
+                    const quantity = value ?? 0;
+                    const unit = isDirect ? row.Level4SubMaterialUomCode : row.UomCode;
+                    return (
+                        <span className="inline-flex items-center rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700 whitespace-nowrap">
+                            {quantity} {unit || ""}
+                        </span>
+                    );
+                }
+            },
+
+            {
+                key: "PurchaseOrderURL",
+                label: "PO",
+                width: "15",
+                sortable: false,
+                align: "left",
+                fixed: "right",
+
+                render: (value: string, row: any) => {
+
+                    const hasPO = Boolean(value?.trim());
+
+                    const poMaterials = materialRequisitionDetailData.filter(item => item.PurchaseOrderURL === row.PurchaseOrderURL);
+
+                    const hasAnyGRN = poMaterials.some(item => Number(item.MaterialReceivedQuantityTillDate ?? 0) > 0);
+
+                    const canDeletePO = canGeneratePurchaseOrder && hasPO && !hasAnyGRN;
+
+
+                    return (
+                        <div className="flex items-center gap-2">
+
+                            {hasPO ? (
+                                <>
+                                    <MultiImageViewer
+                                        images={parseDocumentUrls(row.PurchaseOrderURL)}
+                                        title={row.POSystemGeneratedCode ? `Purchase Order - ${row.POSystemGeneratedCode}` : "View"}
+                                        isIcon={false}
+                                        triggerLabel="Purchase Order"
+                                    />
+
+
+                                    <Button
+                                        type="button"
+                                        color="transparent"
+                                        size="sm"
+                                        disabled={!canDeletePO}
+                                        style={{
+                                            color: canDeletePO ? "#dc2626" : "#9CA3AF",
+                                            padding: "4px 8px",
+                                            cursor: canDeletePO ? "pointer" : "not-allowed",
+                                            opacity: canDeletePO ? 1 : 0.5
+                                        }}
+                                        onClick={(e) => {
+                                            e.preventDefault();
+                                            e.stopPropagation();
+
+                                            handleConfirmationDialogBoxOpen(row);
+                                        }}
+                                        leftIcon={<Trash2 className="h-4 w-4" />}
+                                    />
+
+                                </>
+                            ) : (
+                                <span className="text-xs text-gray-400">-</span>
+                            )}
+
+                        </div>
+                    );
+                },
+
+                rowSpan: (_row, index, data) => getRowSpan(data, index, ["PurchaseOrderURL"])
+            },
+
+
+
+        )
+        return columns;
+    }, [materialRequisitionDetailData, selectedIds, poAmountMap]);;
 
     return (
         <div className="bg-white p-1 w-full pt-5">
             <Loader loading={isLoading} title={loadingMessage}>{" "}<div></div>{" "}</Loader>
+            <CustomTableRowSpan
+                columns={matrialRequisitionDetailColumns}
+                data={materialRequisitionDetailData.filter(item => item.ApprovalStatus?.trim().toUpperCase() === "APPROVED")}
+                emptyMessage="No Material Requisition Details Found"
+                fixedHeight={false}
+                className="flex-1"
+            />
 
-            <div className="flex justify-end gap-2">
+            {canGeneratePurchaseOrder && !["COMPLETED", "CLOSED"].includes(listState.materialRequisitionStatus?.toUpperCase()) &&
+                (
+                    <>
+                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-blue-100 bg-blue-50/50 px-4 py-3 mt-4">
 
-                {isPurchaseOrderLoaded && !hasPurchaseOrder && canGeneratePurchaseOrder && !["COMPLETED", "CLOSED"].includes(listState.MaterialRequisitionStatus?.toUpperCase()) &&
-                    listState.VendorFinalizationApprovalStatus.toUpperCase() === "APPROVED" && (
-                        <>
-                            <Button
-                                color="red"
-                                size="mxs"
-                                title="Generate"
-                                onClick={() => {
-                                    setIsUploadPO(false);
-                                    setPurchaseOrderFiles([]);
-                                    setPurchaseOrderURL("")
-                                    setRemovedPurchaseOrderUrls([]);
-                                    handleGeneratepurchaseorder();
-                                }}
-                                style={{ width: '100px' }} >
-                                Generate PO
-                            </Button>
+                            <div className="flex min-w-0 flex-1 items-start gap-2">
 
-                            <Button
-                                onClick={() => {
-                                    setIsUploadPO(true);
-                                    setPurchaseOrderFiles([]);
-                                    setPurchaseOrderURL("")
-                                    setRemovedPurchaseOrderUrls([]);
-                                    setIsAddUpdateModalOpen(true);
-                                }}
-                                color="blue"
-                                size="mxs"
-                                variant="solid"
-                                colorMode="gradient_dark"
-                                defineWidth
-                                style={{ width: '100px' }}
-                            >
-                                Upload PO
-                            </Button>
-                        </>
-                    )}
-            </div>
+                                <Info size={15} className="mt-0.5 shrink-0 text-blue-500" />
 
-            {hasPurchaseOrder ? (
-                <div className="bg-white rounded-lg border border-gray-300 shadow-sm p-1 mt-1 mb-4">
+                                <div className="text-xs leading-5 text-slate-600">
 
+                                    <span className="font-semibold text-slate-700">
+                                        Notes:
+                                    </span>
 
-                    <div className="flex justify-between items-center">
-                        <h2 className="text-lg font-semibold mb-2">
-                            Purchase Order
-                        </h2>
+                                    <ol className="list-decimal pt-3 space-y-1">
+                                        <li>
+                                            Selected materials from the same vendor can be combined
+                                            into a single Purchase Order or generated as seperate
+                                            Purchase Orders.
+                                        </li>
 
-                        <button
-                            onClick={() => setIsMaximized(true)}
-                            className="px-2 py-2 mb-2 hover:bg-gray-100 rounded"
-                        >
-                            <Maximize2 className="h-5 w-5 text-gray-700" />
-                        </button>
-                    </div>
+                                        <li>
+                                            Service charges may vary from one Purchase Order to
+                                            another and from vendor to vendor.
+                                        </li>
 
+                                        <li>
+                                            Material Amount, Service Charges Amount and PO Amount is including GST.
+                                        </li>
+                                    </ol>
 
-                    <div
-                        className="w-full" style={{ height: `${pdfHeight - 180}px` }}  >
-                        {isPdf(materialRequisitionPurchaseOrder?.PurchaseOrderURL ?? '') && (
-                            <iframe
-                                src={materialRequisitionPurchaseOrder?.PurchaseOrderURL ?? ''}
-                                className="w-full h-full border-0"
-                                title="pdf-preview"
-                            />
-                        )}
-                    </div>
+                                </div>
 
-                    <div className="flex justify-between items-center mt-2 mb-2 mr-2">
-                        <div className="text-sm text-gray-600">
-                            <span className="font-medium">
-                                Created By {materialRequisitionPurchaseOrder?.CreatedBy || "-"} on{" "}
-                                {materialRequisitionPurchaseOrder?.CreatedDate
-                                    ? formatDate_dd_MonthName_yy(
-                                        materialRequisitionPurchaseOrder.CreatedDate
-                                    )
-                                    : "-"}
-                            </span>
-                        </div>
-
-                        {isPurchaseOrderLoaded && canGeneratePurchaseOrder && materialRequisitionPurchaseOrder?.NumberOfGRN === 0 && !["COMPLETED", "CLOSED"].includes(listState.MaterialRequisitionStatus?.toUpperCase()) && (
-                            <Button
-                                color="red"
-                                variant="solid"
-                                onClick={() =>
-                                    handleConfirmationDialogBoxOpen(materialRequisitionPurchaseOrder as MaterialRequisitionPurchaseOrderData)
-                                }
-                                className="px-4 py-2 rounded-md"
-                            >
-                                Delete
-                            </Button>
-                        )}
-                    </div>
-
-                </div>
-            ) :
-                <section className="md:col-span-4 bg-white rounded-xl p-6 border-[0.1px] border-[#3333334f] mt-5">
-                    <NoDataView message="No Purchase Order Found" />
-                </section>}
-
-            {isMaximized && (
-                <div className="fixed inset-0 z-[9999] bg-black/60 flex items-center justify-center">
-                    <div className="w-full h-full bg-white flex flex-col">
-                        <div className="flex justify-between items-center p-3 border-b">
-
-                            <h2 className="font-semibold">Purchase Order File</h2>
-                            <div className="flex justify-end gap-1">
-                                <button
-                                    onClick={() => setIsMaximized(false)}
-                                    className="px-2 py-2 hover:bg-gray-100 rounded" >
-                                    <Minimize2 className="h-5 w-5 text-gray-700" />
-                                </button>
                             </div>
-                        </div>
 
-                        <div className="flex-1">
-                            <iframe
-                                src={materialRequisitionPurchaseOrder?.PurchaseOrderURL ?? ''}
-                                className="w-full h-full"
-                                title="pdf-preview"
-                            />
-                        </div>
 
-                    </div>
-                </div>
-            )}
+                            <div className="flex shrink-0 items-center gap-2">
+
+                                <Button
+                                    color="red"
+                                    size="mxs"
+                                    title="Generate"
+                                    disabled={selectedIds.length === 0}
+                                    onClick={() => {
+
+                                        setIsUploadPO(false);
+                                        setPurchaseOrderFiles([]);
+                                        setPurchaseOrderURL("")
+                                        setRemovedPurchaseOrderUrls([]);
+                                        handleGeneratepurchaseorder();
+                                    }}
+                                    style={{ width: '100px' }} >
+                                    Generate PO
+                                </Button>
+
+                                <Button
+                                    onClick={() => {
+
+                                        if (!validateUploadPOVendor()) return;
+
+                                        setIsUploadPO(true);
+                                        setPurchaseOrderFiles([]);
+                                        setPurchaseOrderURL("")
+                                        setRemovedPurchaseOrderUrls([]);
+                                        setIsAddUpdateModalOpen(true);
+                                    }}
+                                    color="blue"
+                                    size="mxs"
+                                    variant="solid"
+                                    colorMode="gradient_dark"
+                                    defineWidth
+                                    style={{ width: '100px' }}
+                                    disabled={selectedIds.length === 0}
+                                >
+                                    Upload PO
+                                </Button>
+
+                            </div>
+
+                        </div>
+                    </>
+
+                )}
 
             <Modal
                 isOpen={isAddUpdateModalOpen}
@@ -462,20 +789,23 @@ export const PurchaseOrder: React.FC<PurchaseOrderProps> = ({ onload }) => {
                     setErrors({});
                     setPurchaseOrderFiles([]);
                 }}
-                title={isUploadPO ? "Upload Purchase Order" : "Purchase Order"}
+
+                title={isUploadPO ? "Upload Purchase Order" : "Generate Purchase Order"}
+
                 onSubmit={(e) => {
                     e.preventDefault();
 
                     if (isUploadPO) {
-                        handleUploadPurchaseOrder();
+                        handleUploadPurchaseOrder(e);
                     } else {
                         handleGeneratePurchaseOrder(e);
                     }
+
                 }}
                 saveText={isUploadPO ? "Upload" : "Generate"}
 
                 loading={isLoading}
-                size="xl"
+                size="large-half"
             >
                 <div className="space-y-10 p-6 bg-blue-100">
                     {isUploadPO ? (
@@ -483,8 +813,8 @@ export const PurchaseOrder: React.FC<PurchaseOrderProps> = ({ onload }) => {
 
                         <div>
                             <MultiFilePicker
-                                label="Upload PO"
-                                placeholder="Select PO"
+                                label="Upload Purchase Order"
+                                placeholder="Select Purchase Order"
                                 required
                                 error={errors.PurchaseOrderURL}
                                 value={purchaseOrderFiles}

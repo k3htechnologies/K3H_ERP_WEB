@@ -13,7 +13,7 @@ import type {
 
 export abstract class JobRoleMasterDatasource {
 
-    abstract pullJobDepartment(signal?: AbortSignal): Promise<JobDepartmentListResponse>
+    abstract pullJobDepartment(isCheckPermission?: boolean, signal?: AbortSignal): Promise<JobDepartmentListResponse>
     abstract pullJobRoleMaster(params: FilterWithPaginationJobRoleMasterRequest, signal?: AbortSignal): Promise<JobRoleMasterListResponse>
     abstract addUpdateJobRoleMaster(data: AddUpdateJobRoleMasterRequest): Promise<JobRoleMasterSaveResponse>
     abstract deleteJobRoleMaster(params: DeleteJobRoleMasterRequest): Promise<JobRoleMasterDeleteResponse>
@@ -24,10 +24,19 @@ export class JobRoleMasterDatasourceImpl implements JobRoleMasterDatasource {
         return baseClient
     }
 
-    async pullJobDepartment(signal?: AbortSignal): Promise<JobDepartmentListResponse> {
+    async pullJobDepartment(isCheckPermission?: boolean, signal?: AbortSignal): Promise<JobDepartmentListResponse> {
         try {
+            const queryParams = new URLSearchParams()
+            if (isCheckPermission !== undefined) {
+                queryParams.append('IsCheckPermission', isCheckPermission.toString())
+            }
+            const queryString = queryParams.toString()
+            const url = queryString
+                ? `${JobRoleMasterApi.PULL_DEPARTMENTS}?${queryString}`
+                : JobRoleMasterApi.PULL_DEPARTMENTS
+
             const response = await this.k3hHttpClient.getRequestWithAuthentication(
-                JobRoleMasterApi.PULL_DEPARTMENTS, { signal }
+                url, { signal }
             )
 
             return response;
@@ -35,7 +44,7 @@ export class JobRoleMasterDatasourceImpl implements JobRoleMasterDatasource {
             console.error('ERROR: PULL JOB DEPARTMENT :', error)
 
             if (error instanceof TokenExpiredException) {
-                return await this.pullJobDepartment(signal)
+                return await this.pullJobDepartment(isCheckPermission, signal)
             }
             throw error
         }

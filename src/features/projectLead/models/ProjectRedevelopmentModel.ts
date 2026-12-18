@@ -6,6 +6,8 @@ export interface FilterWithPaginationProjectRedevelopmentRequest {
     ProjectRedevelopmentId?: number;
     IsCheckPermission?: boolean;
     BuildingName?: string;
+    Category?: string;
+    ResponsibleEmployeeName?: string;
     BuildingAddress?: string;
     ContactPersonName?: string;
     ContactPersonMobile?: string;
@@ -75,6 +77,21 @@ export interface ProjectRedevelopmentData {
     DeletedById: number | 0;
     DeletedBy: string | "";
     DeletedDate: string | null;
+
+    Category: string | '';
+    TenderAmount: number | 0;
+    TenderPurchaseStartDate: string | null;
+    TenderPurchaseEndDate: string | null;
+    TenderEMDAmount: number | 0;
+    TenderPaperCutoutURL: string | null;
+
+    NumberOfResidentialUnits: number | 0;
+    TotalAreaUtlizedByResidentialUnits: number | 0;
+    NumberOfCommercialUnits: number | 0;
+    TotalAreaUtlizedByCommercialUnits: number | 0;
+
+    ResponsibleEmployeeId: number | 0;
+    ResponsibleEmployeeName: string | '';
 }
 
 export interface AddUpdateProjectRedevelopmentData {
@@ -118,6 +135,22 @@ export interface AddUpdateProjectRedevelopmentData {
     PhotoURL: string | null;
     RemovePhotoURL: string | "";
     IsConveyanceDeed: boolean;
+
+    Category: string | '';
+    TenderAmount: number | 0;
+    TenderPurchaseStartDate: string | null;
+    TenderPurchaseEndDate: string | null;
+    TenderEMDAmount: number | 0;
+    TenderPaperCutoutURL: string | null;
+    RemoveTenderPaperCutoutURL: string | "";
+
+    NumberOfResidentialUnits: number | 0;
+    TotalAreaUtlizedByResidentialUnits: number | 0;
+    NumberOfCommercialUnits: number | 0;
+    TotalAreaUtlizedByCommercialUnits: number | 0;
+
+    ResponsibleEmployeeId: number | 0;
+
 }
 
 export interface DeleteProjectRedevelopmentRequest {

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useProject } from "@/features/projectMaster/context/ProjectContext";
 import useToast from "@/core/hooks/useToast";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMaterialRequisitionListState } from "@/features/materialRequisition/context/MaterialRequisitionListStateContext";
@@ -27,6 +26,7 @@ import FieldInfoTooltip from "@/ui/components/forms/FieldInfoTooltip";
 import { useMenuPermissions } from "@/features/menu/hooks/useMenuPermissions";
 import { Trash2 } from "lucide-react";
 import { DeleteDialog } from "@/ui/components/forms/DeleteDialog";
+import { ExpandableCard } from "@/ui/components/Card/ExpandableCard";
 
 const InvoicePayment: React.FC = () => {
 
@@ -35,15 +35,15 @@ const InvoicePayment: React.FC = () => {
     const [invoiceData, setInvoiceData] = useState<MaterialRequisitionInvoiceData | null>(null);
     const [loadingMessage, setLoadingMessage] = useState("");
     const [isLoading, setIsLoading] = useState(false);
-    const { projectId } = useProject();
+
     const { addToast } = useToast();
     const { MaterialRequisitionId: listMaterialRequisitionId } = useParams<{ MaterialRequisitionId?: string }>();
     const { MaterialRequisitionGRNId } = useParams<{ MaterialRequisitionGRNId?: string; }>();
     const { listState } = useMaterialRequisitionListState();
-    const materialRequisitionStatus = ["COMPLETED", "CLOSED"].includes(listState.MaterialRequisitionStatus?.toUpperCase())
-    const currentMaterialRequisitionId = listMaterialRequisitionId ? Number(listMaterialRequisitionId) : listState.MaterialRequisitionId;
-    const currentUniquekey = listState.Uniquekey
-    const systemGeneratedCode = listState.SystemGeneratedCode;
+    const projectId = listState.projectId;
+    const materialRequisitionStatus = ["COMPLETED", "CLOSED"].includes(listState.materialRequisitionStatus?.toUpperCase())
+    const currentMaterialRequisitionId = listMaterialRequisitionId ? Number(listMaterialRequisitionId) : listState.materialRequisitionId;
+    const currentUniquekey = listState.uniquekey
     const navigate = useNavigate();
     const [isApprovalLogModalOpen, setIsApprovalLogModalOpen] = useState(false);
     const [approvalLogRequest, setApprovalLogRequest] = useState<ModulesApprovalStatusRequest | null>(null);
@@ -69,7 +69,7 @@ const InvoicePayment: React.FC = () => {
 
     const handleApprovalLog = (row: MaterialRequisitionInvoiceData) => {
         const request: ModulesApprovalStatusRequest = {
-            ModuleName: "ADD INVOICE",
+            ModuleName: "INVOICE APPROVAL",
             Id: currentMaterialRequisitionId ?? 0,
             SubId: row.MaterialRequisitionInvoiceId ?? 0,
             ProjectId: projectId ?? 0,
@@ -310,7 +310,7 @@ const InvoicePayment: React.FC = () => {
 
     const tdsPaid = invoiceData?.InvoiceTDSPaidTillDate ? Number(invoiceData.InvoiceTDSPaidTillDate) : 0;
 
-    const PendingAmount = Math.max(InvoiceAmount - amountPaid - tdsPaid);
+    const PendingAmount = Math.max(InvoiceAmount - amountPaid - tdsPaid - (Number(invoiceData?.DebitNoteAmount ?? 0) + Number(invoiceData?.CreditNoteAmount ?? 0) + Number(invoiceData?.RetentionAmount ?? 0)), 0);
 
     const handleConfirmationDialogBoxOpenForPayment = useCallback((row: MaterialRequisitionPaymentData) => {
         setDeletePaymentData(row)
@@ -367,9 +367,9 @@ const InvoicePayment: React.FC = () => {
             <div className="pb-4">
                 <HeaderActionBar
                     titleText={'Make Payment :'}
-                    subTitleText={systemGeneratedCode ?? "-"}
-                    subSubTitleText={listState.MaterialRequisitionStatus ?? ''}
-                    subSubSubTitleText={listState.VendorName ?? ''}
+                    subTitleText={`${listState.systemGeneratedCode ?? "-"}`}
+                    subSubTitleText={listState?.projectName ?? "-"}
+                    subSubSubTitleText={listState.materialRequisitionStatus ?? ''}
                     cancelText="Cancel"
                     onCancel={() =>
                         navigate("/materialRequisition/view", {
@@ -378,15 +378,16 @@ const InvoicePayment: React.FC = () => {
                 />
             </div>
 
-            <div className="gap-x-4 bg-[#EFF6FF] rounded-lg shadow-sm border border-gray-300 p-4 mb-4">
+            <div className="gap-x-4 bg-[#EFF6FF] rounded-lg border border-gray-300 p-4 mb-4">
                 <div className="lg:col-span-5 pb-5">
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-
+                        <FieldItem label="Vendor Name" value={materialRequisitionGRNData?.VendorName || '-'} />
+                        <FieldItem label="Vendor Company Name" value={materialRequisitionGRNData?.CompanyName || '-'} />
                         <FieldItem label="Challan Number" value={materialRequisitionGRNData?.ChallanNumber || '-'} />
                         <FieldItem label="Challan" urls={materialRequisitionGRNData?.UploadChallanURL} isIcon isSetValue={false} />
                         <FieldItem label="Vehicle Number" value={materialRequisitionGRNData?.VehicleNumber || '-'} />
-                        <FieldInfoTooltip label="Remarks" value={materialRequisitionGRNData?.Remarks || '-'} />
-
+                        <FieldItem label="Proof Of Document" urls={materialRequisitionGRNData?.ProofOfDocumentURL} isIcon isSetValue={false} />
+                        {materialRequisitionGRNData?.Remarks?.trim() ? (<FieldInfoTooltip label="Remarks" value={materialRequisitionGRNData?.Remarks} />) : (<FieldItem label="Remarks" value="-" />)}
                     </div>
                 </div>
 
@@ -398,20 +399,19 @@ const InvoicePayment: React.FC = () => {
                     recordsPerPage={3}
                     className="flex-1"
                 />
-            </div>
 
-            <div className="space-y-4">
-                <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 mb-5">
+
+                <div className="bg-white border border-gray-200 rounded-xl p-4 mt-5">
 
                     <div className="mb-4">
                         <div className="flex items-center justify-between border-b border-gray-200 pb-2 mb-2">
                             <h3 className="text-md  font-semibold text-gray-700">
-                                Invoice Details (₹)
+                                Invoice Details
                             </h3>
 
                             <div className="flex items-center gap-2">
                                 <ApprovalActions
-                                    approvalStatus={invoiceData?.InvoiceStatus}
+                                    approvalStatus={invoiceData?.ApprovalStatus}
                                     isIcons={true}
                                     onHistory={() => handleApprovalLog(invoiceData as MaterialRequisitionInvoiceData)}
                                 />
@@ -445,11 +445,14 @@ const InvoicePayment: React.FC = () => {
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                             <FieldItem label="Invoice Number" value={invoiceData?.InvoiceNumber || "-"} />
                             <FieldItem label="Invoice Amount" value={formatCurrency(invoiceData?.InvoiceAmount)} />
+                            <FieldItem label="Total Adjustment Amount (₹)" value={formatCurrency((Number(invoiceData?.DebitNoteAmount ?? 0) + Number(invoiceData?.CreditNoteAmount ?? 0) + Number(invoiceData?.RetentionAmount ?? 0)))} />
+
+                            <FieldItem label="Payable Amount (₹)" value={formatCurrency(Number(invoiceData?.InvoiceAmount ?? 0) - (Number(invoiceData?.DebitNoteAmount ?? 0) + Number(invoiceData?.CreditNoteAmount ?? 0) + Number(invoiceData?.RetentionAmount ?? 0)))} />
 
                             <FieldItem
                                 label="Amount Paid Till Date"
                                 value={
-                                    <span className="text-green-600 font-semibold">
+                                    <span className="text-green-500 text-[15px] font-semibold">
                                         {formatCurrency(invoiceData?.InvoiceAmountPaidTillDate)}
                                     </span>
                                 }
@@ -458,16 +461,16 @@ const InvoicePayment: React.FC = () => {
                             <FieldItem
                                 label="TDS Paid Till Date"
                                 value={
-                                    <span className="text-green-600 font-semibold">
+                                    <span className="text-green-500 font-semibold text-[15px]">
                                         {formatCurrency(invoiceData?.InvoiceTDSPaidTillDate)}
                                     </span>
                                 }
 
                             />
 
-                            <FieldItem label=" Amount to be Paid"
+                            <FieldItem label="Outstanding Amount (₹)"
                                 value={
-                                    <span className="text-red-600 font-semibold">
+                                    <span className="text-red-500 text-[15px] font-semibold">
                                         {formatCurrency(PendingAmount)}
                                     </span>
                                 } />
@@ -486,10 +489,56 @@ const InvoicePayment: React.FC = () => {
 
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                             <FieldItem label="Invoice" urls={invoiceData?.UploadInvoiceURL} isSetValue={false} isIcon />
-                            <FieldItem label="Performance Report" urls={invoiceData?.PerformaInvoiceURL} isSetValue={false} isIcon />
+                            <FieldItem label="Proforma Invoice" urls={invoiceData?.PerformaInvoiceURL} isSetValue={false} isIcon />
                             <FieldItem label="Measurement Report" urls={invoiceData?.MeasurementReportURL} isSetValue={false} isIcon />
                         </div>
                     </div>
+
+                    {(Number(invoiceData?.DebitNoteAmount ?? 0) > 0 || Number(invoiceData?.CreditNoteAmount ?? 0) > 0 || Number(invoiceData?.RetentionAmount ?? 0) > 0 ||
+                        invoiceData?.DebitNoteURL?.trim() || invoiceData?.CreditNoteURL?.trim()) && (
+
+                            <div className="mb-5">
+
+                                <h3 className="text-md font-semibold text-gray-700 border-b border-gray-200 pb-2 mb-3">
+                                    Invoice Adjustment Details (₹)
+                                </h3>
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+
+                                    {(Number(invoiceData?.DebitNoteAmount ?? 0) > 0 || invoiceData?.DebitNoteURL?.trim()) && (
+                                        <>
+                                            <FieldItem label="Debit Note Number" value={invoiceData?.DebitNoteNumber || "-"} />
+
+                                            <FieldItem label="Debit Note Date" value={invoiceData?.DebitNoteDate ? formatDate_dd_MonthName_yy(invoiceData.DebitNoteDate) : "-"} />
+
+                                            <FieldItem label="Debit Note Amount (₹)" value={formatCurrency(invoiceData?.DebitNoteAmount ?? 0)} />
+
+                                            <FieldItem label="Debit Note Document" urls={invoiceData?.DebitNoteURL} isSetValue={false} isIcon />
+                                        </>
+                                    )}
+
+                                    {(Number(invoiceData?.CreditNoteAmount ?? 0) > 0 || invoiceData?.CreditNoteURL?.trim()) && (
+                                        <>
+                                            <FieldItem label="Credit Note Number" value={invoiceData?.CreditNoteNumber || "-"} />
+
+                                            <FieldItem label="Credit Note Date" value={invoiceData?.CreditNoteDate ? formatDate_dd_MonthName_yy(invoiceData.CreditNoteDate) : "-"} />
+
+                                            <FieldItem label="Credit Note Amount (₹)" value={formatCurrency(invoiceData?.CreditNoteAmount ?? 0)} />
+
+                                            <FieldItem label="Credit Note Document" urls={invoiceData?.CreditNoteURL} isSetValue={false} isIcon />
+                                        </>
+                                    )}
+
+                                    {(Number(invoiceData?.RetentionAmount ?? 0) > 0) && (
+                                        <>
+                                            <FieldItem label="Retention Amount (₹)" value={formatCurrency(invoiceData?.RetentionAmount ?? 0)} />
+
+                                        </>
+                                    )}
+
+                                </div>
+                            </div>
+                        )}
 
                     <div className="mb-4">
                         <h3 className="text-md font-semibold text-gray-700 border-b border-gray-200 pb-2 mb-3">
@@ -504,98 +553,198 @@ const InvoicePayment: React.FC = () => {
                         </div>
                     </div>
                 </div>
-
+            </div>
+            
+            <div className="space-y-4">
                 {paymentData.map((item, index) => (
-                    <div key={index} className="bg-gray-50 border border-gray-200 rounded-xl p-4 mb-1">
+                    <ExpandableCard
+                        key={index}
+                        showline
+                        height={100}
+                        expandedheight={900}
+                        bgColor="bg-white"
+                        isShadow={false}
+                        defaultOpen={false}
+                        titleClassName="flex-1 min-w-0"
+                        title={
+                            <div className="flex items-center justify-between w-full gap-4">
 
-                        <div className="mb-4">
-                            <div className="flex items-center justify-between border-b border-gray-200 pb-2 mb-2">
-                                <h3 className="text-md font-semibold text-gray-700">
-                                    Customer Bank Details
-                                </h3>
+                                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 flex-1">
 
-                                <div className="flex items-center gap-1">
-                                    {index === 0 && !["COMPLETED", "CLOSED"].includes(listState.MaterialRequisitionStatus?.toUpperCase()) && (
-                                        
-                                        <Button
-                                            onClick={(e) => {
-                                                e.preventDefault();
-                                                e.stopPropagation();
-                                                handleConfirmationDialogBoxOpenForPayment(item);
-                                            }}
-                                            color="transparent"
-                                            isborderRadius
-                                            size="sm"
-                                            style={{
-                                                color: canAction ? "red" : "#9CA3AF",
-                                                cursor: canAction ? "pointer" : "not-allowed",
-                                                opacity: canAction ? 1 : 0.5,
-                                            }}
-                                            title="Delete"
-                                        >
-                                            <Trash2 className="h-4 w-4" />
-                                        </Button>
+                                    <div>
+                                        <div className="text-sm text-gray-500">
+                                            Payment Mode
+                                        </div>
+
+                                        <span className="inline-block mt-1 px-3 py-1 rounded-md bg-blue-50 text-blue-700 text-sm font-semibold">
+                                            {item.PaymentMode || "-"}
+                                        </span>
+                                    </div>
+
+                                    <div>
+                                        <div className="text-sm text-gray-500">
+                                            Amount Paid (₹)
+                                        </div>
+
+                                        <div className="text-md font-semibold text-green-700">
+                                            {formatCurrency(item.AmountPaid)}
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <div className="text-sm text-gray-500">
+                                            TDS Amount (₹)
+                                        </div>
+
+                                        <div className="text-md font-semibold text-gray-800">
+                                            {formatCurrency(item.TDSAmount)}
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <div className="text-sm text-gray-500">
+                                            Payment Date
+                                        </div>
+
+                                        <div className="text-sm font-medium text-gray-800 mt-1">
+                                            {formatDate_dd_MonthName_yy_hh_mm(item?.CreatedDate ?? "-")}
+                                        </div>
+                                    </div>
+
+                                </div>
+
+                                {index === 0 &&
+                                    !["COMPLETED", "CLOSED"].includes(listState.materialRequisitionStatus?.toUpperCase()) && (
+
+                                        <div onClick={(e) => e.stopPropagation()}>
+
+                                            <Button
+                                                disabled={!canAction}
+                                                onClick={(e) => {
+                                                    e.preventDefault();
+                                                    e.stopPropagation();
+                                                    handleConfirmationDialogBoxOpenForPayment(item);
+                                                }}
+                                                color="transparent"
+                                                isborderRadius
+                                                size="sm"
+                                                style={{
+                                                    color: canAction ? "red" : "#9CA3AF",
+                                                    cursor: canAction ? "pointer" : "not-allowed",
+                                                    opacity: canAction ? 1 : 0.5,
+                                                }}
+                                                title="Delete"
+                                            >
+                                                <Trash2 className="h-4 w-4" />
+                                            </Button>
+
+                                        </div>
                                     )}
+
+                            </div>
+                        }
+                        child={
+                            <div className="space-y-4">
+
+                                <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+
+                                    <h3 className="text-md font-semibold text-gray-700 border-b border-gray-200 pb-2 mb-4">
+                                        Customer Bank Details
+                                    </h3>
+
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+
+                                        {item.AccountNumber && (
+                                            <FieldItem label="Account Number" value={item.AccountNumber || "-"} />
+                                        )}
+
+                                        {item.IFSCCode && (
+                                            <FieldItem label="IFSC Code" value={item.IFSCCode || "-"} />
+                                        )}
+
+                                        {item.PaymentType && (
+                                            <FieldItem label="Payment Type" value={item.PaymentType || "-"} />
+                                        )}
+
+                                        {item.TransactionNumber && (
+                                            <FieldItem
+                                                label={
+                                                    item.PaymentMode === "Demand Draft"
+                                                        ? "DD Number"
+                                                        : item.PaymentMode === "Cheque"
+                                                            ? "Cheque Number"
+                                                            : item.PaymentMode === "UPI"
+                                                                ? "UPI Reference Number"
+                                                                : "Transaction Number"
+                                                }
+                                                urls={item.TransactionReceiptURL} value={item.TransactionNumber || "-"} isIcon />
+                                        )}
+
+                                        {item.BankName && (
+                                            <FieldItem label="Bank Name" value={item.BankName || "-"} />
+                                        )}
+
+                                        <FieldItem label="Advance" value={item.IsAdvance ? "Yes" : "No"} />
+
+                                    </div>
+
                                 </div>
-                            </div>
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                                <FieldItem label="Amount Paid (₹)" value={formatCurrency(item.AmountPaid)} isIcon={true} />
-                                <FieldItem label="TDS Amount (₹)" value={formatCurrency(item.TDSAmount)} isIcon={true} />
-                                <FieldItem label="Payment Mode" value={item.PaymentMode || "-"} />
-                                {item.AccountNumber && (<FieldItem label="Account Number" value={item.AccountNumber || "-"} />)}
-                                {item.IFSCCode && (<FieldItem label="IFSC Code" value={item.IFSCCode || "-"} />)}
-                                {item.PaymentType && (<FieldItem label="Payment Type" value={item.PaymentType ?? ''} />)}
-                                {item.TransactionNumber && (<FieldItem
-                                    label="Transaction Number"
-                                    urls={item.TransactionReceiptURL}
-                                    value={item.TransactionNumber || "-"}
-                                    isIcon
-                                />)}
+                                <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
 
-                                {item.BankName && (<FieldItem label="Bank" value={item.BankName || "-"} />)}
-                                {item.IsAdvance && (<FieldItem label="Advance" value={item.IsAdvance === true ? "Yes" : "No"} />)}
+                                    <h3 className="text-md font-semibold text-gray-700 border-b border-gray-200 pb-2 mb-4">
+                                        Developer Bank Details
+                                    </h3>
 
-                            </div>
-                        </div>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
 
-                        <div className="mb-4">
-                            <h3 className="text-md font-semibold text-gray-700 border-b border-gray-200 pb-2 mb-3">
-                                Developer Bank Details
-                            </h3>
+                                        <FieldItem label="Account Number" value={item.ProjectAccountNumber || "-"} isRow={false} />
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                                <FieldItem label="Account Number" value={item.ProjectAccountNumber || "-"} isRow={false} />
-                                <FieldItem label="Bank Name" value={item.ProjectBankName || "-"} isRow={false} />
-                                <FieldItem label="IFSC Code" value={item.ProjectIFSCCode || "-"} isRow={false} />
+                                        <FieldItem label="Bank Name" value={item.ProjectBankName || "-"} isRow={false} />
 
-                                <div>
-                                    <p className="text-sm font-medium text-[#1D1D1D80] pb-1">
-                                        Nature Of Account
-                                    </p>
+                                        <FieldItem label="IFSC Code" value={item.ProjectIFSCCode || "-"} isRow={false} />
 
-                                    <span className="inline-block px-2 py-1 rounded text-sm font-medium bg-[#DBEAFE] text-[#1E40AF]">
-                                        {item.ProjectNatureOfAccount ?? "-"}
-                                    </span>
+                                        <div>
+                                            <p className="text-sm font-medium text-[#1D1D1D80] pb-1">
+                                                Nature Of Account
+                                            </p>
+
+                                            <span className="inline-block px-2 py-1 rounded text-sm font-medium bg-[#DBEAFE] text-[#1E40AF]">
+                                                {item.ProjectNatureOfAccount || "-"}
+                                            </span>
+                                        </div>
+
+                                        <FieldItem label="Account Type" value={item.ProjectAcType || "-"} isRow={false} />
+
+                                    </div>
+
                                 </div>
 
-                                <FieldItem label="Account Type" value={item.ProjectAcType || "-"} isRow={false} />
-                            </div>
-                        </div>
+                                {/* ACTION DETAILS */}
 
-                        <div className="mb-4">
-                            <h3 className="text-md font-semibold text-gray-700 border-b border-gray-200 pb-2 mb-3">
-                                Action Details
-                            </h3>
+                                <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                                <FieldItem label="Created By" value={item?.CreatedBy ?? "-"} />
-                                <FieldItem label="Created Date" value={formatDate_dd_MonthName_yy_hh_mm(item?.CreatedDate ?? "-")} />
+                                    <h3 className="text-md font-semibold text-gray-700 border-b border-gray-200 pb-2 mb-4">
+                                        Action Details
+                                    </h3>
+
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+
+                                        <FieldItem label="Created By" value={item?.CreatedBy ?? "-"} />
+
+                                        <FieldItem label="Created Date" value={formatDate_dd_MonthName_yy_hh_mm(item?.CreatedDate ?? "-")}
+                                        />
+
+                                    </div>
+
+                                </div>
+
                             </div>
-                        </div>
-                    </div>
+                        }
+                    />
                 ))}
             </div>
+
 
 
             <ApprovalLogModal

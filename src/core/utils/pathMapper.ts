@@ -33,6 +33,7 @@ export const mapPathToRoute = (apiPath: string): string => {
         '/weekoffmappingmaster': '/weekOffMappingMaster',
         '/companymaster': '/companyMaster',
         '/vendor': '/vendor',
+        '/vendormanagementdashboard': '/vendorManagementDashboard',
         '/employeemaster': '/employeeMaster',
         '/profile': '/profile',
         '/tnc': '/tnc',
@@ -99,7 +100,7 @@ export const mapPathToRoute = (apiPath: string): string => {
         '/paymentschedules': '/paymentSchedules',
         '/channelpartnercategory': '/channelPartnerCategory',
         '/aopachievement': '/aopAchievement',
-        '/darallocation':'darAllocation',
+        '/darallocation': 'darAllocation',
 
 
         // INVENTORY
@@ -120,6 +121,7 @@ export const mapPathToRoute = (apiPath: string): string => {
         '/brokerage': '/brokerage',
         '/collectionreport': '/collectionReport',
         '/dailycollectionreport': '/dailyCollectionReport',
+        '/clientloanreport': '/clientLoanReport',
 
         //MORE
         '/inwardoutward': '/inwardOutward',
@@ -149,6 +151,8 @@ export const mapPathToRoute = (apiPath: string): string => {
         //  HIRESPACE & JON OPENING
         '/jobrolemaster': '/jobRoleMaster',
         '/jobopenings': '/jobOpenings',
+        '/interviewmanagement': '/InterviewManagement',
+        '/interviewmanagement/evaluation': '/InterviewManagement/evaluation',
 
         // PURCHASE MATERIAL REQUISITION
         '/materialrequisition': '/materialRequisition',
@@ -171,6 +175,19 @@ export const mapPathToRoute = (apiPath: string): string => {
 
         //PAYROLL
         '/costtocompany': '/costToCompany',
+        '/processsalary': '/processSalary',
+
+        // PRE - SALE
+        '/customerinfo': '/customerInfo',
+
+        // MANAGEMENT REPORT
+        '/moduleapprovalreport': '/moduleApprovalReport',
+
+        //DESIGN & DEVELOPMENT 
+        '/agreementplan': '/agreementPlan',
+
+
+
 
     }
 

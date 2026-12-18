@@ -19,8 +19,8 @@ export interface Table0 {
     TotalPositions: number | 0
     FilledPositions: number | 0
     RemainingPositions: number | 0
-    TotalCandidates: number | 0
-    ActiveCandidates: number | 0
+    TotalActiveCandidates: number | 0
+    TotalInactiveOpenings: number | 0
 }
 
 export interface Table1 {
@@ -54,8 +54,10 @@ export interface Table4 {
     MobileNo: string | null
     Email: string | null
     InterviewPanel: string | null
+    InterviewerName: string | null
     JobRole: string | null
     Stage: string | null
+    Location?: string | null
     InterviewDate: string | null
     InterviewTime: string | null
     Remarks: string | null

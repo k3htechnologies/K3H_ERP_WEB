@@ -17,6 +17,8 @@ export class UserModuleApprovalDatasourceImpl implements UserModuleApprovalDatas
         try {
 
             const queryParams = new URLSearchParams();
+            
+            if (params?.EmployeeId) queryParams.append("EmployeeId", params.EmployeeId.toString());
 
             if (params?.ExportType) queryParams.append("ExportType", params.ExportType);
 

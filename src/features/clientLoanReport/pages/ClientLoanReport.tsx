@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ClientLoanReportData, FilterWithPaginationClientLoanReport } from "@/features/clientLoanReport/models/ClientLoanReportModel";
 import usePagination from "@/core/hooks/usePagination";
 import useToast from "@/core/hooks/useToast";
-import { DataTable, type FilterInfo, type PaginationInfo, type SortInfo, type TableColumn } from "@/ui/components/DataTable/DataTable";
+import { type FilterInfo, type PaginationInfo, type SortInfo, type TableColumn } from "@/ui/components/DataTable/DataTable";
 import { runApiWithLoader } from "@/core/utils";
 import { useProject } from "@/features/projectMaster/context/ProjectContext";
 import { clientLoanReportService } from "@/features/clientLoanReport/services/ClientLoanReportService";
@@ -16,10 +16,14 @@ import useDebouncedCallback from "@/core/hooks/useDebouncedCallback";
 import { Modal } from "@/ui/components/Modal/Modal";
 import { Input } from "@/ui/components/forms";
 import { updateFilter } from "@/core/utils/filterHelper";
-import { filterNumbers } from "@/core/utils/fileValidation";
+import { filterNumbers, filterNumbersWithDecimal } from "@/core/utils/fileValidation";
 import { formatDate_dd_MonthName_yy } from "@/core/utils/dateFormat";
+import { CustomTable } from "@/ui/components/DataTable/CustomTable";
+import { formatCurrency } from "@/core/utils/comman";
+import { SinglePageSelection } from "@/ui/components/DropDown/SinglePageSelection";
 
 export const ClientLoanReport: React.FC = () => {
+
     const [isLoading, setIsLoading] = useState(false);
     const [loadingMessage, setLoadingMessage] = useState("");
     const [clientLoanReportData, setClientLoanReportData] = useState<ClientLoanReportData[]>([]);
@@ -31,11 +35,13 @@ export const ClientLoanReport: React.FC = () => {
     const [filters, setFilters] = useState<FilterInfo>({});
     const { canExport } = useMenuPermissions();
     const { addToast } = useToast();
-
     const { projectId } = useProject();
 
     useEffect(() => {
         if (!projectId) return;
+        setFilters({});
+        setSearchTerm("");
+        setSortInfo(undefined);
         loadingClientLoanReport(1, {});
     }, [projectId]);
 
@@ -65,11 +71,13 @@ export const ClientLoanReport: React.FC = () => {
                     ProjectId: Number(projectId),
                     ProjectName: filterParams.ProjectName,
                     ApplicantName: searchtext || filterParams.ApplicantName?.trim(),
+                    ApplicantMobileNumber: filterParams.ApplicantMobileNumber,
                     Wing: filterParams.Wing,
                     Flat: filterParams.Flat,
                     Floor: filterParams.Floor,
                     Configuration: filterParams.Configuration,
-                    AgreementValue: 0,
+                    AgreementValue: Number(filterParams.AgreementValue) ?? 0,
+                    BankStatusClosedActive: filterParams.BankStatusClosedActive,
                     SortBy: getSortByParam(sortInfo ?? null, clientLoanReportColumns),
                 };
 
@@ -103,13 +111,10 @@ export const ClientLoanReport: React.FC = () => {
         loadingClientLoanReport(1, filters, sortInfo, "");
     };
 
-    const handleSortColumn = useCallback(
-        (sort: SortInfo) => {
-            setSortInfo(sort);
-            loadingClientLoanReport(1, filters, sort, searchTerm);
-        },
-        [filters, searchTerm],
-    );
+    const handleSortColumn = useCallback((sort: SortInfo) => {
+        setSortInfo(sort);
+        loadingClientLoanReport(1, filters, sort, searchTerm);
+    }, [filters, searchTerm, projectId]);
 
     const clientLoanReportTable = useMemo(() => clientLoanReportData, [clientLoanReportData]);
 
@@ -135,6 +140,7 @@ export const ClientLoanReport: React.FC = () => {
                 width: "15",
                 align: "left",
                 sortable: true,
+                fixed: "left",
                 render: (value) => value || "-",
             },
             {
@@ -145,126 +151,279 @@ export const ClientLoanReport: React.FC = () => {
                 align: "left",
                 render: (value, row) => (value ? `${row.ApplicantMobileNumberCountryCode || "+91"} ${value}` : "-"),
             },
+
             {
-                key: "BuildingNumber",
-                label: "Building Number",
-                width: "15",
-                align: "left",
-                sortable: true,
-                render: (value) => value || "-",
-            },
-            {
-                key: "Wing",
-                label: "Wing",
-                width: "15",
-                align: "left",
-                sortable: true,
-                render: (value) => value || "-",
-            },
-            {
-                key: "Floor",
-                label: "Floor",
-                width: "15",
-                align: "left",
-                sortable: true,
-                render: (value) => value || "-",
-            },
-            {
-                key: "Flat",
-                label: "Flat",
-                width: "15",
-                align: "left",
-                sortable: true,
-                render: (value) => value || "-",
-            },
-            {
-                key: "FlatType",
-                label: "Flat Type",
-                width: "15",
-                align: "left",
-                sortable: true,
-                render: (value) => value || "-",
-            },
-            {
-                key: "RERACarpetAreaSqFt",
-                label: "RERA CARPET AREA Sq Ft",
-                width: "15",
-                align: "left",
-                sortable: true,
-                render: (value) => value || "-",
+                key: "NewUnitGroup",
+                label: "New Unit Details",
+                align: "center",
+                theadStyle: {
+                    backgroundColor: '#F0FDF4',
+                    color: '#60D669'
+                },
+                children: [
+
+                    {
+                        key: "BuildingNumber",
+                        label: "Building Number",
+                        width: "12",
+                        sortable: false,
+                        align: "center",
+                        theadStyle: {
+                            backgroundColor: '#FFF',
+                            color: '#64748B'
+                        },
+                        tdStyle: {
+                            backgroundColor: '#F0FDF4'
+                        },
+                        render: (value) => value || "-",
+                    },
+
+                    {
+                        key: "Wing",
+                        label: "Wing",
+                        width: "12",
+                        sortable: false,
+                        align: "center",
+                        theadStyle: {
+                            backgroundColor: '#FFF',
+                            color: '#64748B'
+                        },
+                        tdStyle: {
+                            backgroundColor: '#F0FDF4'
+                        },
+                        render: (value) => value || "-",
+                    },
+                    {
+                        key: "Floor",
+                        label: "Floor",
+                        width: "12",
+                        sortable: false,
+                        align: "center",
+                        theadStyle: {
+                            backgroundColor: '#FFF',
+                            color: '#64748B'
+                        },
+                        tdStyle: {
+                            backgroundColor: '#F0FDF4'
+                        },
+                        render: (value) => value || "-",
+                    },
+                    {
+                        key: "Flat",
+                        label: "Unit Number",
+                        width: "12",
+                        sortable: false,
+                        align: "center",
+                        theadStyle: {
+                            backgroundColor: '#FFF',
+                            color: '#64748B'
+                        },
+                        tdStyle: {
+                            backgroundColor: '#F0FDF4'
+                        },
+                        render: (value) => value || "-",
+                    },
+                    {
+                        key: "RERACarpetAreaSqFt",
+                        label: "RERA Carpet Area (SqFt)",
+                        width: "12",
+                        sortable: false,
+                        align: "center",
+                        theadStyle: {
+                            backgroundColor: '#FFF',
+                            color: '#64748B'
+                        },
+                        tdStyle: {
+                            backgroundColor: '#F0FDF4'
+                        },
+                        render: (value) => value || "-",
+                    },
+                    {
+                        key: "FlatType",
+                        label: "Unit Type",
+                        width: "12",
+                        sortable: false,
+                        align: "center",
+                        theadStyle: {
+                            backgroundColor: '#FFF',
+                            color: '#64748B'
+                        },
+                        tdStyle: {
+                            backgroundColor: '#F0FDF4'
+                        },
+                        render: (value) => value || "-",
+                    },
+                    {
+                        key: "FlatConfiguration",
+                        label: "Configuration",
+                        width: "12",
+                        sortable: false,
+                        align: "center",
+                        theadStyle: {
+                            backgroundColor: '#FFF',
+                            color: '#64748B'
+                        },
+                        tdStyle: {
+                            backgroundColor: '#F0FDF4'
+                        },
+                        render: (value) => value || "-",
+                    },
+
+                    {
+                        key: "AgreementValue",
+                        label: "Agreement Value (₹)",
+                        width: "15",
+                        align: "left",
+                        sortable: false,
+                        theadStyle: {
+                            backgroundColor: '#FFF',
+                            color: '#64748B'
+                        },
+                        tdStyle: {
+                            backgroundColor: '#F0FDF4'
+                        },
+                        render: (value) => formatCurrency(value ?? 0)
+                    },
+
+
+                ]
             },
 
             {
-                key: "FlatConfiguration",
-                label: "Flat Configuration",
-                width: "15",
-                align: "left",
-                sortable: true,
-                render: (value) => value || "-",
-            },
-            {
-                key: "AgreementValue",
-                label: "Agreement Value",
-                width: "15",
-                align: "left",
-                sortable: true,
-                render: (value) => value || "-",
+                key: "BankLoanDetailsGroup",
+                label: "Bank Loan Details",
+                align: "center",
+                theadStyle: {
+                    backgroundColor: '#FBF5FF',
+                    color: '#8A38F5'
+                },
+                children: [
+
+                    {
+                        key: "LoanSanctionAmount",
+                        label: "Sanction Amount (₹)",
+                        width: "12",
+                        sortable: false,
+                        align: "left",
+                        theadStyle: {
+                            backgroundColor: '#FFF',
+                            color: '#64748B'
+                        },
+                        tdStyle: {
+                            backgroundColor: '#FBF5FF'
+                        },
+                        render: (value) => formatCurrency(value ?? 0)
+                    },
+                    {
+                        key: "LoanSanctionDate",
+                        label: "Sanction Date",
+                        width: "15",
+                        align: "left",
+                        theadStyle: {
+                            backgroundColor: '#FFF',
+                            color: '#64748B'
+                        },
+                        tdStyle: {
+                            backgroundColor: '#FBF5FF'
+                        },
+                        render: (value?: string) => value ? formatDate_dd_MonthName_yy(value) : "-"
+                    },
+                    {
+                        key: "BankName",
+                        label: "Bank Name",
+                        width: "15",
+                        align: "left",
+                        theadStyle: {
+                            backgroundColor: '#FFF',
+                            color: '#64748B'
+                        },
+                        tdStyle: {
+                            backgroundColor: '#FBF5FF'
+                        },
+                        render: (value) => value || "-",
+                    },
+                    {
+                        key: "LoanAccountNumber",
+                        label: "Account Number",
+                        width: "15",
+                        align: "left",
+                        theadStyle: {
+                            backgroundColor: '#FFF',
+                            color: '#64748B'
+                        },
+                        tdStyle: {
+                            backgroundColor: '#FBF5FF'
+                        },
+                        render: (value) => value || "-",
+                    },
+                    {
+                        key: "BankBranchName",
+                        label: "Branch Name",
+                        width: "15",
+                        align: "left",
+                        theadStyle: {
+                            backgroundColor: '#FFF',
+                            color: '#64748B'
+                        },
+                        tdStyle: {
+                            backgroundColor: '#FBF5FF'
+                        },
+                        render: (value) => value || "-",
+                    },
+                    {
+                        key: "BankStatusClosedActive",
+                        label: "Status",
+                        width: "15",
+                        align: "left",
+                        theadStyle: {
+                            backgroundColor: '#FFF',
+                            color: '#64748B'
+                        },
+                        tdStyle: {
+                            backgroundColor: '#FBF5FF'
+                        },
+                        render: (value: string) => {
+
+                            if (!value) return "-";
+
+                            const isActive = value.toLowerCase() === "active";
+
+                            return (
+                                <span
+                                    className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${isActive
+                                        ? "bg-green-100 text-green-700"
+                                        : "bg-red-100 text-red-700"
+                                        }`}
+                                >
+                                    <span className={`mr-2 h-2 w-2 rounded-full ${isActive ? "bg-green-500" : "bg-red-500"}`} />
+                                    {value}
+                                </span>
+                            );
+                        },
+                    },
+
+
+                    {
+                        key: "Address",
+                        label: "Address",
+                        width: "15",
+                        align: "left",
+                        theadStyle: {
+                            backgroundColor: '#FFF',
+                            color: '#64748B'
+                        },
+                        tdStyle: {
+                            backgroundColor: '#FBF5FF'
+                        },
+                        render: (value) => value || "-",
+                    },
+
+                ]
             },
 
-            {
-                key: "LoanSanctionAmount",
-                label: "Loan Sanction Amount",
-                width: "15",
-                align: "left",
-                sortable: true,
-                render: (value) => value || "-",
-            },
-            {
-                key: "LoanSanctionDate",
-                label: "Loan Sanction Date",
-                width: "15",
-                align: "left",
 
-                render: (value?: string) => value ? formatDate_dd_MonthName_yy(value) : "-"
-            },
-            {
-                key: "BankName",
-                label: "Bank Name",
-                width: "15",
-                align: "left",
-                sortable: true,
-                render: (value) => value || "-",
-            },
-            {
-                key: "LoanAccountNumber",
-                label: "Loan Account Number",
-                width: "15",
-                align: "left",
 
-                render: (value) => value || "-",
-            },
-            {
-                key: "BankBranchName",
-                label: "Bank Branch Name",
-                width: "15",
-                align: "left",
-                sortable: true,
-                render: (value) => value || "-",
-            },
-            {
-                key: "Address",
-                label: "Address",
-                width: "15",
-                align: "left",
-                render: (value) => value || "-",
-            },
-            {
-                key: "BankStatusClosedActive",
-                label: "Bank Status Closed Active",
-                width: "15",
-                align: "left",
-                render: (value) => value || "-",
-            },
+
         ],
         [],
     );
@@ -302,12 +461,14 @@ export const ClientLoanReport: React.FC = () => {
                     PageSize: pagination.totalRecords,
                     ProjectId: Number(projectId),
                     ApplicantName: filters.ApplicantName,
+                    ApplicantMobileNumber: filters.ApplicantMobileNumber,
                     ProjectName: filters.ProjectName,
                     Wing: filters.Wing,
                     Flat: filters.Flat,
                     Floor: filters.Floor,
                     Configuration: filters.Configuration,
-                    AgreementValue: 0,
+                    AgreementValue: Number(filters.AgreementValue) ?? 0,
+                    BankStatusClosedActive: filters.BankStatusClosedActive,
                     SortBy: getSortByParam(sortInfo ?? null, clientLoanReportColumns),
 
                     ExportType: exportType,
@@ -331,10 +492,7 @@ export const ClientLoanReport: React.FC = () => {
 
     return (
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-5">
-            <Loader loading={isLoading} title={loadingMessage}>
-                {" "}
-                <div></div>{" "}
-            </Loader>
+            <Loader loading={isLoading} title={loadingMessage}> {" "} <div></div>{" "} </Loader>
 
             <TableActionToolbar
                 isShowSearchBar
@@ -358,7 +516,7 @@ export const ClientLoanReport: React.FC = () => {
                 exportLoading={isLoading}
             />
 
-            <DataTable
+            <CustomTable
                 data={clientLoanReportTable}
                 columns={clientLoanReportColumns}
                 pagination={ClientLoanReportPaginationInfo}
@@ -400,10 +558,10 @@ export const ClientLoanReport: React.FC = () => {
                     <div>
                         <Input
                             type="text"
-                            label="Mobile Number"
-                            value={tempFilters?.MobileNumber ?? ''}
-                            onChange={e => handleFilterChange('MobileNumber', filterNumbers(e.target.value))}
-                            placeholder="Enter Mobile Number"
+                            label="Applicant Mobile Number"
+                            value={tempFilters?.ApplicantMobileNumber ?? ''}
+                            onChange={e => handleFilterChange('ApplicantMobileNumber', filterNumbers(e.target.value))}
+                            placeholder="Enter Applicant Mobile Number"
                         />
                     </div>
 
@@ -429,13 +587,66 @@ export const ClientLoanReport: React.FC = () => {
 
                     <div>
                         <Input
+                            label='Floor'
                             type="text"
-                            label="Flat Type"
-                            value={tempFilters?.FlatType ?? ""}
-                            onChange={(e) => handleFilterChange("FlatType", e.target.value)}
-                            placeholder="Enter Flat"
+                            value={tempFilters.Floor || ''}
+                            onChange={e => handleFilterChange('Floor', e.target.value)}
+                            placeholder="Enter Floor"
                         />
                     </div>
+                    <div>
+                        <Input
+                            label='Unit Number'
+                            type="text"
+                            value={tempFilters.Flat || ''}
+                            onChange={e => handleFilterChange('Flat', e.target.value)}
+                            placeholder="Enter Unit Number"
+                        />
+                    </div>
+
+                    <div>
+                        <Input
+                            type="text"
+                            label="Unit Type"
+                            value={tempFilters?.FlatType ?? ""}
+                            onChange={(e) => handleFilterChange("FlatType", e.target.value)}
+                            placeholder="Enter Unit Type"
+                        />
+                    </div>
+                    <div>
+                        <Input
+                            label='Agreement Value'
+                            value={tempFilters.AgreementValue || ''}
+                            onChange={(e) => {
+                                const value = filterNumbersWithDecimal(e.target.value);
+                                handleFilterChange('AgreementValue', value)
+                            }}
+
+                            placeholder="Enter Agreement Value"
+                            maxLength={9}
+                        />
+                    </div>
+
+
+
+                    <div>
+                        <SinglePageSelection
+                            label="Status"
+                            placeholder="Select Status"
+                            value={tempFilters.BankStatusClosedActive || ""}
+                            onChange={(val) =>
+                                handleFilterChange("BankStatusClosedActive", String(val))
+                            }
+                            options={[
+                                { label: "Active", value: "Active" },
+                                { label: "Closed", value: "Closed" }
+                            ]}
+                        />
+                    </div>
+
+
+
+
 
                 </div>
             </Modal>

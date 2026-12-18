@@ -100,6 +100,14 @@ export const VendorWiseMaterialCountReport: React.FC = () => {
 
     const VendorWiseMaterialCountReportColumns = useMemo<TableColumn[]>(() => [
         {
+            key: "CompanyName",
+            label: "Company Name",
+            width: "15",
+            align: "left",
+            sortable: true,
+            render: value => value || ""
+        },
+        {
             key: "VendorName",
             label: "Vendor Name",
             width: "15",
@@ -121,7 +129,14 @@ export const VendorWiseMaterialCountReport: React.FC = () => {
             width: '15',
             align: "left",
             sortable: false,
-            render: value => value || "-"
+            render: (value) => {
+                const noOfMaterial = value ?? 0;
+                return (
+                    <span className="inline-flex items-center rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700 whitespace-nowrap">
+                        {noOfMaterial} 
+                    </span>
+                );
+            }
         },
     ], []);
 
@@ -222,13 +237,22 @@ export const VendorWiseMaterialCountReport: React.FC = () => {
             sortable: false,
             render: value => value || "-"
         },
-        {
+       {
             key: "MaterialQuantityRequested",
             label: "Requested Quantity",
             width: '15',
             align: "left",
             sortable: false,
-            render: (value, row) =>   value != null && value !== "" ? `${value} ${row?.UomCode ?? ""}` : "-"
+            render: (value, row) => {
+                const quantity = value ?? 0;
+                const unit = row.UomCode;
+                return (
+                    <span className="inline-flex items-center rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700 whitespace-nowrap">
+                        {quantity} {unit || ""}
+                    </span>
+                );
+            }
+            
         },
         {
             key: "MaterialQuantityReceived",
@@ -236,7 +260,15 @@ export const VendorWiseMaterialCountReport: React.FC = () => {
             width: '15',
             align: "left",
             sortable: false,
-            render: (value, row) =>   value != null && value !== "" ? `${value} ${row?.UomCode ?? ""}` : "-"
+            render: (value, row) => {
+                const quantity = value ?? 0;
+                const unit = row.UomCode;
+                return (
+                    <span className="inline-flex items-center rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700 whitespace-nowrap">
+                        {quantity} {unit || ""}
+                    </span>
+                );
+            }
         },
 
     ], []);

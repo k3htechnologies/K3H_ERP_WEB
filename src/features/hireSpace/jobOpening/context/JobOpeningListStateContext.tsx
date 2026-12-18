@@ -13,6 +13,7 @@ export type JobOpeningListState = {
   candidateId: number;
   candidateName: string;
   candidateCurrentRole: string;
+  totalApplications?: number;
 };
 
 const STORAGE_KEY = LOCAL_STORAGE_FOR_STATE_KEYS.JOB_OPENING;
@@ -34,6 +35,7 @@ const getInitialState = (): JobOpeningListState => {
         candidateId: parsed.candidateId || 0,
         candidateName: parsed.candidateName || '',
         candidateCurrentRole: parsed.candidateCurrentRole || '',
+        totalApplications: parsed.totalApplications || 0,
       };
     }
   } catch (error) {
@@ -51,6 +53,7 @@ const getInitialState = (): JobOpeningListState => {
     candidateId: 0,
     candidateName: '',
     candidateCurrentRole: '',
+    totalApplications: 0,
   };
 };
 

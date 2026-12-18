@@ -78,6 +78,13 @@ export const getPageInfo = (path: string) => {
         description: "Standardized Units for Accurate Property Management.",
       };
 
+    case "vendorManagementDashboard":
+      return {
+        title: "Vendor Management Dashboard",
+        description: "Centralized dashboard for vendor management operations",
+      };
+
+
     case "vendor":
       return {
         title: "Vendor Management",
@@ -217,6 +224,13 @@ export const getPageInfo = (path: string) => {
         title: "Cost To Company",
         description: "Overview of your system and key metrics",
       };
+
+    case "processSalary":
+      return {
+        title: "Process Salary",
+        description: "Manage and process employee salaries efficiently",
+      };
+
 
     //DOCUMENT MANAGEMENT
     case "category":
@@ -539,7 +553,7 @@ export const getPageInfo = (path: string) => {
         title: "AOP Achievement",
         description: "Recognize and Reward Top Performers",
       };
-      case "darAllocation":
+    case "darAllocation":
       return {
         title: "DAR Allocation",
         description: "Recognize and Reward Top Performers",
@@ -600,6 +614,12 @@ export const getPageInfo = (path: string) => {
       return {
         title: "Daily Collection Report",
         description: "Comprehensive report for collection management with real-time insights and actionable data",
+      };
+
+    case "clientLoanReport":
+      return {
+        title: "Client Loan Report",
+        description: "Comprehensive report for client loan management with real-time insights and actionable data",
       };
 
     case "brokerage":
@@ -738,6 +758,26 @@ export const getPageInfo = (path: string) => {
       };
 
 
+    //PRE -SALE
+    case "customerInfo":
+      return {
+        title: "Customer Info",
+        description: "Manage customer profiles, contact information, and related details in one place",
+      };
+
+      //MANAGMENT REPORT
+    case "moduleApprovalReport":
+      return {
+        title: "Module Approval Report",
+        description: "Manage customer profiles, contact information, and related details in one place",
+      };
+
+      //DESIGN & DEVELOPMENT
+    case "agreementPlan":
+      return {
+        title: "Agreement Plan",
+        description: "Manage and track agreement plans for real estate projects",
+      };
 
     default:
       return {

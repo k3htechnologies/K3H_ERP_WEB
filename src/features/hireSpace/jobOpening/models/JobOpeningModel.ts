@@ -8,7 +8,7 @@ export interface FilterWithPaginationJobOpeningRequest {
     JobRoleMasterId?: number
     WorkMode?: string
     EmploymentType?: string
-    ExperienceYears?: number
+    ExperienceYears?: string | null
     RoleName?: string
     JobRoleStatus?: boolean
     ShowAll?: boolean
@@ -28,14 +28,16 @@ export interface JobOpeningData {
     JobQualification?: string
     JobSkills?: string
     WorkMode?: string
-    ExperienceYears?: number
-    ExperienceMonths?: number
+    ExperienceYears?: string | null
     NumberOfOpenings?: number
     WorkLocation?: string
     EmploymentType?: string
     JobRoleStatus?: boolean
-    ApplicationCount?: number
     CreatedAt?: string
+    CreatedBy?: string
+    CreatedDate?: string
+    ModifiedBy?: string
+    ModifiedDate?: string
     TotalApplications: number
 }
 
@@ -50,8 +52,7 @@ export interface AddUpdateJobOpeningRequest {
     JobQualification: string
     JobSkills: string
     WorkMode: string
-    ExperienceYears: number | null
-    ExperienceMonths: number | null
+    ExperienceYears: string | null
     NumberOfOpenings: number
     WorkLocation: string
     EmploymentType: string

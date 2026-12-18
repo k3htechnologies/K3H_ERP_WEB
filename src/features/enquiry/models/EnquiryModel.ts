@@ -95,6 +95,7 @@ export interface EnquiryData {
     ChannelPartnerMobileNumberCountryCode: string | null;
     ChannelPartnerMobileNumber: number | null;
     ChannelPartnerCompany: string | null;
+    ChannelPartnerRERANumber: string | null;
     ChannelPartnerFirmsType: string | null;
     ChannelPartnerDesignation: string | null;
     ChannelPartnerType: string | null;

@@ -290,7 +290,8 @@ const ViewDashboardApprovals: React.FC = () => {
                 ];
 
             // FINALIZED VENDOR / INVOICE APPROVAL
-            case "Finalized Vendor":
+            case "Material Requisition":
+            case "Finalize Vendor":
             case "Invoice Approval":
                 return [
                      {

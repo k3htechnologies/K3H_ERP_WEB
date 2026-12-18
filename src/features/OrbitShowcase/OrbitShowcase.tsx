@@ -33,7 +33,7 @@ const OrbitShowcase = ({ logo }: { logo: string }) => {
 
     return (
         <div className="relative flex items-center justify-center w-[500px] h-[500px] select-none scale-75 sm:scale-90 lg:scale-100">
-            {/* Custom Keyframes for Clockwise, Anti-clockwise & Counter-rotation */}
+
             <style>{`
         @keyframes spinClockwise {
           from { transform: rotate(0deg); }
@@ -54,11 +54,9 @@ const OrbitShowcase = ({ logo }: { logo: string }) => {
         }
       `}</style>
 
-            {/* Outer Faint Ring */}
             <div className="absolute w-[430px] h-[430px] rounded-full border border-indigo-200/70" />
             <div className="absolute w-[475px] h-[475px] rounded-full border border-indigo-100/50" />
 
-            {/* 1. OUTER ORBIT (Clockwise) */}
             <div className="absolute inset-0 flex items-center justify-center orbit-cw">
                 {ORBIT_ITEMS.map((item, index) => {
                     const angle = (360 / ORBIT_ITEMS.length) * index - 90;
@@ -83,15 +81,15 @@ const OrbitShowcase = ({ logo }: { logo: string }) => {
                 })}
             </div>
 
-            {/* 2. INNER ORBIT WITH DOTS (Anti-Clockwise) */}
+
             <div className="absolute w-[235px] h-[235px] rounded-full border border-dashed border-gray-300 inner-orbit-ccw">
-                {/* Top-Left Dot */}
-                <span className="absolute top-[22px] left-[28px] w-3 h-3 rounded-full bg-[#0ea5e9] shadow-sm" />
-                {/* Top-Right Dot */}
-                <span className="absolute top-[30px] right-[22px] w-2.5 h-2.5 rounded-full bg-[#0284c7] shadow-sm" />
-                {/* Bottom-Right Dot */}
-                <span className="absolute bottom-[25px] right-[26px] w-3.5 h-3.5 rounded-full bg-[#2563eb] shadow-sm" />
-                {/* Bottom-Left Dot */}
+
+                <span className="absolute top-[22px] left-[28px]  w-2.5 h-2.5 rounded-full bg-[#1d4ed8] shadow-sm" />
+
+                <span className="absolute top-[30px] right-[22px]  w-2.5 h-2.5 rounded-full bg-[#1d4ed8] shadow-sm" />
+
+                <span className="absolute bottom-[25px] right-[26px] w-2.5 h-2.5 rounded-full bg-[#1d4ed8] shadow-sm" />
+
                 <span className="absolute bottom-[32px] left-[22px] w-2.5 h-2.5 rounded-full bg-[#1d4ed8] shadow-sm" />
             </div>
 
@@ -107,4 +105,4 @@ const OrbitShowcase = ({ logo }: { logo: string }) => {
     );
 };
 
-export default OrbitShowcase;  
+export default OrbitShowcase;

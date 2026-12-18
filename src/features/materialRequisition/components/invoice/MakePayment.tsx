@@ -1,4 +1,4 @@
-import {  PAYMENT_MODE } from "@/core/constants/staticData";
+import { PAYMENT_MODE } from "@/core/constants/staticData";
 import { SinglePageSelection } from "@/ui/components/DropDown/SinglePageSelection";
 import SingleSelectDropdownWithPagination from "@/ui/components/DropDown/SingleSelectDropdownWithPagination";
 import { createDropdownInitialValue } from "@/core/utils/createDropdownInitialValue";
@@ -14,27 +14,28 @@ import useToast from "@/core/hooks/useToast";
 import * as E from "fp-ts/Either";
 import { materialRequisitionPaymentService } from "@/features/materialRequisition/services/MaterialRequisitionPaymentService";
 import { materialRequisitionInvoiceService } from "@/features/materialRequisition/services/MaterialRequisitionInvoiceService";
-import type { FilterWithPaginationMaterialRequisitionInvoice } from "@/features/materialRequisition/models/MaterialRequisitionInvoiceModel";
+import type { FilterWithPaginationMaterialRequisitionInvoice, MaterialRequisitionInvoiceData } from "@/features/materialRequisition/models/MaterialRequisitionInvoiceModel";
 import { useCallback, useEffect, useState } from "react";
 import { useMaterialRequisitionListState } from "@/features/materialRequisition/context/MaterialRequisitionListStateContext";
 import { Loader } from "@/core/utils/loader";
-import { useProject } from "@/features/projectMaster/context/ProjectContext";
 import { useMenuPermissions } from "@/features/menu/hooks/useMenuPermissions";
 import HeaderActionBar from "@/ui/components/forms/HeaderActionBar";
 import { fetchProjectBankDropdown } from "@/features/projectMaster/projectBankDropdown";
 import type { ProjectWithBankDetails } from "@/features/projectMaster/models/ProjectMasterModel";
+import { formatCurrency } from "@/core/utils/comman";
+import { FieldItem } from "@/ui/components/forms/FieldItem";
 
 const MakePayment: React.FC<{ totalAmount?: number; editData?: any }> = ({ totalAmount = 0, editData }) => {
 
     const navigate = useNavigate();
     const { addToast } = useToast();
     const { MaterialRequisitionId, MaterialRequisitionInvoiceId } = useParams();
+    const [invoiceData, setInvoiceData] = useState<MaterialRequisitionInvoiceData | null>(null);
     const { listState } = useMaterialRequisitionListState();
-    const { projectId } = useProject();
+    const projectId = listState.projectId
     const { canAction: canMakePayments } = useMenuPermissions('Make Payments');
-    const currentMaterialRequisitionId = MaterialRequisitionId ? Number(MaterialRequisitionId) : listState.MaterialRequisitionId;
+    const currentMaterialRequisitionId = MaterialRequisitionId ? Number(MaterialRequisitionId) : listState.materialRequisitionId;
     const [remainingInvoiceAmount, setRemainingInvoiceAmount] = useState(totalAmount);
-    const systemGeneratedCode = listState.SystemGeneratedCode;
 
     const initialFormState = () => ({
         PaymentMode: "",
@@ -77,18 +78,23 @@ const MakePayment: React.FC<{ totalAmount?: number; editData?: any }> = ({ total
     const sanitizeAmount = (value: string) => value.replace(/[^0-9.]/g, "");
 
     const handleFieldChange = (field: string, value: any) => {
+
         setFormData(prev => {
-            const updated = {
-                ...prev, [field]: value
-            };
+            const updated = { ...prev, [field]: value };
 
             if (field === "PaymentMode") {
-                updated.BankListMasterId = 0;
-                updated.BankName = "";
-                updated.AccountNumber = "";
-                updated.IFSCCode = "";
+
+                if (!["IMPS", "NEFT", "RTGS", "Online Transfer", "Cheque", "Demand Draft"].includes(value)) {
+                    updated.BankListMasterId = 0;
+                    updated.BankName = "";
+                }
+
+                if (!["IMPS", "NEFT", "RTGS", "Online Transfer"].includes(value)) {
+                    updated.AccountNumber = "";
+                    updated.IFSCCode = "";
+                }
             }
-           
+
             return updated;
         });
 
@@ -98,9 +104,15 @@ const MakePayment: React.FC<{ totalAmount?: number; editData?: any }> = ({ total
             }));
         }
 
+        if (field === "PaymentMode" && !["IMPS", "NEFT", "RTGS", "Online Transfer", "Cheque", "Demand Draft"].includes(value)) {
+
+            setDropdownLabels(prev => ({
+                ...prev,
+                bankName: ""
+            }));
+        }
+
         setErrors({});
-
-
     };
 
     const validate = () => {
@@ -110,7 +122,7 @@ const MakePayment: React.FC<{ totalAmount?: number; editData?: any }> = ({ total
         if (!formData.PaymentMode) {
             newErrors.PaymentMode = " Payment Mode is Required";
         }
-        
+
         if (!formData.AmountPaid) {
             newErrors.AmountPaid = " Amount Paid is Required";
         } else if (toNumber(formData.AmountPaid) <= 0) {
@@ -295,11 +307,13 @@ const MakePayment: React.FC<{ totalAmount?: number; editData?: any }> = ({ total
 
                             const paidAmt = toNumber(invoice.InvoiceAmountPaidTillDate);
 
-                             const tdsAmt = toNumber(invoice.InvoiceTDSPaidTillDate);
+                            const tdsAmt = toNumber(invoice.InvoiceTDSPaidTillDate);
 
-                            const pendingAmt = Math.max(invoiceAmt - paidAmt -tdsAmt, 0);
+                            const pendingAmt = Math.max(invoiceAmt - paidAmt - tdsAmt - (Number(invoice?.DebitNoteAmount ?? 0) + Number(invoice?.CreditNoteAmount ?? 0) + Number(invoice?.RetentionAmount ?? 0)), 0);
 
                             setRemainingInvoiceAmount(pendingAmt);
+
+                            setInvoiceData(invoice)
 
                             setFormData(prev => ({
                                 ...prev,
@@ -327,19 +341,78 @@ const MakePayment: React.FC<{ totalAmount?: number; editData?: any }> = ({ total
             <Loader loading={isLoading} title={loadingMessage}> <div /> </Loader>
 
             <div className="pb-5">
+
                 <HeaderActionBar
                     titleText={'Make Payment :'}
-                    subTitleText={systemGeneratedCode ?? "-"}
-                    subSubTitleText={listState.MaterialRequisitionStatus ?? ''}
-                    subSubSubTitleText={listState.VendorName ?? ''}
+                    subTitleText={`${listState.systemGeneratedCode ?? "-"}`}
+                    subSubTitleText={listState?.projectName ?? "-"}
+                    subSubSubTitleText={listState.materialRequisitionStatus ?? ''}
                     cancelText="Cancel"
                     onCancel={() =>
                         navigate("/materialRequisition/view", {
                             state: { activeTab: "Invoice" }
                         })}
                 />
+
+
             </div>
-            <div className="space-y-4">
+
+            <div className="gap-x-4 bg-[#EFF6FF] rounded-lg border border-gray-300 p-4 mb-4">
+                <h3 className="text-sm font-semibold text-gray-700 border-b border-gray-300 pb-2 mb-4">
+                    Payment Details
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+
+                    <FieldItem
+                        label="Total Invoice Amount (₹)"
+                        value={formatCurrency(invoiceData?.InvoiceAmount ?? 0)}
+                    />
+
+                    <FieldItem
+                        label="Amount Paid Till Date (₹)"
+                        value={formatCurrency(invoiceData?.InvoiceAmountPaidTillDate ?? 0)}
+                    />
+
+                    <FieldItem
+                        label="TDS Paid Till Date (₹)"
+                        value={formatCurrency(invoiceData?.InvoiceTDSPaidTillDate ?? 0)}
+                    />
+
+                    <FieldItem
+                        label="Adjustment Amount (Debit / Credit / Retention) (₹)"
+                        value={formatCurrency(
+                            Number(invoiceData?.DebitNoteAmount ?? 0) +
+                            Number(invoiceData?.CreditNoteAmount ?? 0) +
+                            Number(invoiceData?.RetentionAmount ?? 0)
+                        )}
+                    />
+
+                    <FieldItem
+                        label="Outstanding Amount (₹)"
+                        value={
+                            <span className="font-bold text-red-600">
+                                {formatCurrency(Math.max(
+                                    Number(invoiceData?.InvoiceAmount ?? 0) -
+                                    Number(invoiceData?.InvoiceAmountPaidTillDate ?? 0) -
+                                    Number(invoiceData?.InvoiceTDSPaidTillDate ?? 0) -
+                                    Number(invoiceData?.DebitNoteAmount ?? 0) -
+                                    Number(invoiceData?.CreditNoteAmount ?? 0) -
+                                    Number(invoiceData?.RetentionAmount ?? 0),
+                                    0
+                                ))}
+                            </span>
+                        }
+                    />
+
+
+                </div>
+
+            </div>
+
+
+
+
+            <div className="space-y-4 pt-5">
                 <h3 className="text-lg font-semibold text-gray-900 border-b border-gray-300 pb-2">Customer Bank Details</h3>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-6"  >
@@ -358,6 +431,7 @@ const MakePayment: React.FC<{ totalAmount?: number; editData?: any }> = ({ total
                         <SingleSelectDropdownWithPagination
                             label="Bank Name"
                             required
+                            size="lg"
                             title="Select Bank"
                             dataFetchCallBack={fetchBankListMasterDropdown}
                             initialValue={createDropdownInitialValue(formData.BankListMasterId, dropdownLabels.bankName)}
@@ -395,9 +469,9 @@ const MakePayment: React.FC<{ totalAmount?: number; editData?: any }> = ({ total
                         />
                     )}
 
-                     <Input
+                    <Input
                         label="Invoice Amount"
-                        value={String(formData.PendingAmount)}
+                        value={String(formData.PendingAmount.toFixed(2))}
                         disabled
                         rightIcon="₹"
                     />
@@ -518,7 +592,7 @@ const MakePayment: React.FC<{ totalAmount?: number; editData?: any }> = ({ total
                     )}
                 </div>
             </div>
-            
+
             <div className="pt-5">
                 <BottomActionBar
                     cancelText="Cancel"

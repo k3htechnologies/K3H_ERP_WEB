@@ -3,12 +3,12 @@ import * as E from 'fp-ts/Either';
 import { CandidateService } from './services/CandidateService';
 import { JobOpeningService } from './services/JobOpeningService';
 
-export const fetchJobOpeningDepartmentDropdown = async () => {
+export const fetchJobOpeningDepartmentDropdown = async (params?: { isCheckPermission?: boolean }) => {
     try {
-        const responseEither = await JobRoleMasterService.apiCallPullJobDepartment();
+        const responseEither = await JobRoleMasterService.apiCallPullJobDepartment(params);
 
         if (E.isLeft(responseEither)) {
-            return { totalNumberOfRecord: 0, itemList: [] as { id: string; label: string; count: number }[] };
+            return { totalNumberOfRecord: 0, itemList: [] as { id: string; label: string; count: number; totalRoles?: number; totalJobOpenings?: number }[] };
         }
 
         const apiResponse = responseEither.right;
@@ -16,7 +16,9 @@ export const fetchJobOpeningDepartmentDropdown = async () => {
         const itemList = (apiResponse?.Data || []).map((d: any) => ({
             id: String(d.DepartmentId),
             label: d.DepartmentName,
-            count: d.TotalRoles,
+            count: d.TotalJobOpenings !== undefined ? d.TotalJobOpenings : d.TotalRoles,
+            totalRoles: d.TotalRoles ?? 0,
+            totalJobOpenings: d.TotalJobOpenings ?? 0,
         }));
 
         return {
@@ -24,9 +26,8 @@ export const fetchJobOpeningDepartmentDropdown = async () => {
             itemList
         };
 
-    } catch (err) {
-        console.error('FETCH JOB OPENING DEPARTMENT DROPDOWN ERROR', err);
-        return { totalNumberOfRecord: 0, itemList: [] as { id: string; label: string; count: number }[] };
+    } catch {
+        return { totalNumberOfRecord: 0, itemList: [] as { id: string; label: string; count: number; totalRoles?: number; totalJobOpenings?: number }[] };
     }
 };
 
@@ -39,7 +40,7 @@ export const fetchJobOpeningJobTitleDropdown = async (
             PageSize: 20,
             PageNumber: pageNumber,
             DepartmentId: params?.departmentId,
-            JobRoleName: params?.value || '',
+            JobRoleName: params?.value,
         });
 
         if (E.isLeft(responseEither)) {
@@ -63,8 +64,7 @@ export const fetchJobOpeningJobTitleDropdown = async (
             itemList,
         };
 
-    } catch (err) {
-        console.error('FETCH JOB OPENING JOB TITLE DROPDOWN ERROR', err);
+    } catch {
         return { totalNumberOfRecord: 0, itemList: [] as { label: string; value: string }[] };
     }
 };
@@ -78,7 +78,9 @@ export const fetchJobOpeningMasterDropdown = async (
             PageSize: 20,
             PageNumber: pageNumber,
             DepartmentMasterId: params?.departmentId,
-            RoleName: params?.value || '',
+            RoleName: params?.value,
+            ShowAll: true,
+            JobRoleStatus: true,
         });
 
         if (E.isLeft(responseEither)) {
@@ -101,8 +103,7 @@ export const fetchJobOpeningMasterDropdown = async (
             itemList,
         };
 
-    } catch (err) {
-        console.error('FETCH JOB OPENING MASTER DROPDOWN ERROR', err);
+    } catch {
         return { totalNumberOfRecord: 0, itemList: [] as { label: string; value: string }[] };
     }
 };
@@ -117,7 +118,7 @@ export const fetchCandidateDropdown = async (
 ) => {
     try {
         const responseEither = await CandidateService.apiCallPullCandidate({
-            FullName: params?.value || '',
+            FullName: params?.value,
             JobOpeningId: params?.jobOpeningId,
             DepartmentId: params?.departmentId,
         });
@@ -141,8 +142,7 @@ export const fetchCandidateDropdown = async (
             itemList,
         };
 
-    } catch (err) {
-        console.error('FETCH CANDIDATE DROPDOWN ERROR', err);
+    } catch {
         return { totalNumberOfRecord: 0, itemList: [] as { label: string; value: string }[] };
     }
 };

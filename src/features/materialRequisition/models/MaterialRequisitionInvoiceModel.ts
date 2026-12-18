@@ -30,8 +30,23 @@ export interface MaterialRequisitionInvoiceData {
     InvoiceAmountPaidTillDate: number | 0;
     InvoiceTDSPaidTillDate: number | 0;
     InvoiceDueDate: string | null;
+    // DEBIT NOTE
+    DebitNoteNumber: string | null;
+    DebitNoteDate: string | null;
+    DebitNoteAmount: number | 0;
+    DebitNoteURL: string | null;
+
+    // CREDIT NOTE
+    CreditNoteNumber: string | null;
+    CreditNoteDate: string | null;
+    CreditNoteAmount: number | 0;
+    CreditNoteURL: string | null;
+
+    // RETENTION
+    RetentionAmount: number | 0;
+
     Remarks: string | null;
-    InvoiceStatus: string;
+    ApprovalStatus: string;
     MaterialRequisitionGRNId: number | 0;
     IsApproval: boolean
     CreatedById: number;
@@ -40,12 +55,22 @@ export interface MaterialRequisitionInvoiceData {
     ModifiedById: number;
     ModifiedBy: string;
     ModifiedDate: string;
+
+    VendorName: string;
+    VendorCompanyName: string;
+    VendorMobileNumber: string;
+    VendorMobileNumberCountryCode: string;
+    VendorGSTNumber: string;
+    VendorId: number | 0,
+    POSystemGeneratedCode: string | null;
 }
 
 export interface AddUpdateMaterialRequisitionInvoice {
     MaterialRequisitionInvoiceId: number | 0;
     Uniquekey: string | null;
     ProjectId: number | 0;
+    VendorId: number | 0;
+    POSystemGeneratedCode: string | null;
     MaterialRequisitionId: number | 0;
     InvoiceNumber: string | null;
     InvoiceDate: string | null;
@@ -57,6 +82,22 @@ export interface AddUpdateMaterialRequisitionInvoice {
     RemoveMeasurementReportURL: string | null;
     InvoiceAmount: number | 0;
     InvoiceDueDate: string | null;
+    // DEBIT NOTE
+    DebitNoteNumber: string | null;
+    DebitNoteDate: string | null;
+    DebitNoteAmount: number | 0;
+    DebitNoteURL: string | null;
+    RemoveDebitNoteURL: string | null;
+
+    // CREDIT NOTE
+    CreditNoteNumber: string | null;
+    CreditNoteDate: string | null;
+    CreditNoteAmount: number | 0;
+    CreditNoteURL: string | null;
+    RemoveCreditNoteURL: string | null;
+
+    // RETENTION
+    RetentionAmount: number | 0;
     Remarks: string | null;
     MaterialRequisitionGRNId: number | 0;
 }
@@ -70,6 +111,7 @@ export interface DeleteMaterialRequisitionInvoice {
 
 export interface FilterWithPaginationMaterialRequisitionInvoiceSummary {
     MaterialRequisitionId?: number
+    VendorId: number | 0,
 }
 
 export interface MaterialRequisitionInvoiceSummaryData {
@@ -78,14 +120,20 @@ export interface MaterialRequisitionInvoiceSummaryData {
     TotalAmountPaid: number | 0,
     TotalTDSAmountPaid: number | 0,
     RemainingInvoiceAmount: number | 0,
-    TotalRequisitionAmount: number | 0,
-    PaidRequisitionAmount: number | 0,
-    PendingRequisitionAmount: number | 0
+    POAmount: number | 0,
+    POPaidAmount: number | 0,
+    POPendingAmount: number | 0
+    TotalCreditNoteAmount: number | 0
+    TotalDebitNoteAmount: number | 0
+    TotalRetentionAmount: number | 0
     FinalVendor: string;
     FinalVendorCompanyName: string;
     FinalVendorMobileNumber: string;
     FinalVendorMobileNumberCountryCode: string;
     FinalVendorGSTNumber: string;
+    VendorId: number | 0,
+    PurchaseOrderURL: string,
+    POSystemGeneratedCode: string
 }
 
 export type MaterialRequisitionInvoiceListResponse = ApiResponse<MaterialRequisitionInvoiceData[]>;

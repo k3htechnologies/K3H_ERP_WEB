@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import * as E from 'fp-ts/Either';
 
 import { Input } from '@/ui/components/forms';
+import { TextArea } from '@/ui/components/forms/Textarea';
 import { runApiWithLoader } from '@/core/utils';
 import { useToast } from '@/core/hooks/useToast';
 import { Loader } from '@/core/utils/loader';
@@ -19,7 +20,7 @@ import {
   fetchJobOpeningJobTitleDropdown,
 } from '@/features/hireSpace/jobOpening/jobOpeningDropDown';
 import { useJobOpeningListState } from '@/features/hireSpace/jobOpening/context/JobOpeningListStateContext';
-import { getExperienceRangeValue, getExperienceYearsFromRange } from '@/features/hireSpace/jobOpening/utils/jobOpeningUtils';
+import { getExperienceRangeValue } from '@/features/hireSpace/jobOpening/utils/jobOpeningUtils';
 import type {
   AddUpdateJobOpeningRequest,
   FilterWithPaginationJobOpeningRequest,
@@ -30,7 +31,7 @@ import { SinglePageSelection } from '@/ui/components/DropDown/SinglePageSelectio
 import SingleSelectDropdownWithPagination from '@/ui/components/DropDown/SingleSelectDropdownWithPagination';
 import BottomActionBar from '@/ui/components/forms/BottomActionBar';
 
-const INITIAL_FORM_STATE: AddUpdateJobOpeningRequest = {
+const initialFormState = (): AddUpdateJobOpeningRequest => ({
   JobOpeningMasterId: 0,
   UniqueKey: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
   DepartmentMasterId: 0,
@@ -42,41 +43,41 @@ const INITIAL_FORM_STATE: AddUpdateJobOpeningRequest = {
   JobSkills: '',
   WorkMode: '',
   ExperienceYears: null,
-  ExperienceMonths: null,
   NumberOfOpenings: 0,
   WorkLocation: '',
   EmploymentType: '',
   JobRoleStatus: null,
-}
+});
 
 export const AddUpdateJobOpening: React.FC = () => {
+  const navigate = useNavigate();
+  const { jobOpeningId } = useParams<{ jobOpeningId?: string }>();
+  const { addToast } = useToast();
+  const { canAction } = useMenuPermissions('/jobOpenings');
   const { listState } = useJobOpeningListState();
+
   const departmentId = listState.departmentId;
   const departmentName = departmentId > 0 ? listState.departmentName : '';
-
-  const [formData, setFormData] = useState<AddUpdateJobOpeningRequest>(() => ({
-    ...INITIAL_FORM_STATE,
-    DepartmentMasterId: departmentId,
-  }));
-  const [isLoading, setIsLoading] = useState(false);
-  const [loadingMessage, setLoadingMessage] = useState('');
-
-  const navigate = useNavigate();
-
-  const { jobOpeningId } = useParams<{ jobOpeningId?: string }>();
   const JobOpeningId = jobOpeningId ? Number(jobOpeningId) : 0;
   const isAddMode = JobOpeningId === 0;
   const isDepartmentSelectable = isAddMode && departmentId === 0;
 
-  const { addToast } = useToast();
-
-  const { canAction } = useMenuPermissions('/jobOpenings');
-
+  const [formData, setFormData] = useState<AddUpdateJobOpeningRequest>(() => ({
+    ...initialFormState(),
+    DepartmentMasterId: departmentId,
+  }));
+  const [isLoading, setIsLoading] = useState(false);
+  const [loadingMessage, setLoadingMessage] = useState('');
+  const [totalApplications, setTotalApplications] = useState<number>(
+    () => (isAddMode ? 0 : Number(listState.totalApplications ?? 0))
+  );
   const [errors, setErrors] = useState<{ [k: string]: string }>({});
   const [departments, setDepartments] = useState<{ id: string; label: string; count: number }[]>([]);
   const [dropdownLabels, setDropdownLabels] = useState<{ departmentName?: string; jobTitleName?: string }>({
     departmentName,
   });
+
+  const isFieldsDisabled = !isAddMode && totalApplications > 0;
 
 
   const handleFieldChange = (field: keyof AddUpdateJobOpeningRequest, value: any) => {
@@ -135,25 +136,24 @@ export const AddUpdateJobOpening: React.FC = () => {
           const e = response.right.Data?.[0];
 
           if (e) {
-            setFormData((prev) => ({
-              ...prev,
-              JobOpeningMasterId: e.JobOpeningMasterId ?? prev.JobOpeningMasterId,
-              UniqueKey: e.UniqueKey ?? prev.UniqueKey,
-              DepartmentMasterId: e.DepartmentMasterId ?? prev.DepartmentMasterId,
-              JobRoleMasterId: e.JobRoleMasterId ?? prev.JobRoleMasterId,
-              JobDescription: e.JobDescription ?? prev.JobDescription,
-              JobResponsibilities: e.JobResponsibilities ?? prev.JobResponsibilities,
-              JobRequirement: e.JobRequirement ?? prev.JobRequirement,
-              JobQualification: e.JobQualification ?? prev.JobQualification,
-              JobSkills: e.JobSkills ?? prev.JobSkills,
-              WorkMode: e.WorkMode ?? prev.WorkMode,
-              ExperienceYears: e.ExperienceYears ?? prev.ExperienceYears,
-              ExperienceMonths: e.ExperienceMonths ?? prev.ExperienceMonths,
-              NumberOfOpenings: e.NumberOfOpenings ?? prev.NumberOfOpenings,
-              WorkLocation: e.WorkLocation ?? prev.WorkLocation,
-              EmploymentType: e.EmploymentType ?? prev.EmploymentType,
-              JobRoleStatus: e.JobRoleStatus ?? prev.JobRoleStatus,
-            }));
+            setTotalApplications(Number(e.TotalApplications ?? 0));
+            setFormData({
+              JobOpeningMasterId: e.JobOpeningMasterId,
+              UniqueKey: e.UniqueKey,
+              DepartmentMasterId: e.DepartmentMasterId,
+              JobRoleMasterId: e.JobRoleMasterId,
+              JobDescription: e.JobDescription || '',
+              JobResponsibilities: e.JobResponsibilities || '',
+              JobRequirement: e.JobRequirement || '',
+              JobQualification: e.JobQualification || '',
+              JobSkills: e.JobSkills || '',
+              WorkMode: e.WorkMode || '',
+              ExperienceYears: e.ExperienceYears ? String(e.ExperienceYears) : null,
+              NumberOfOpenings: e.NumberOfOpenings || 0,
+              WorkLocation: e.WorkLocation || '',
+              EmploymentType: e.EmploymentType || '',
+              JobRoleStatus: e.JobRoleStatus ?? null,
+            });
             setDropdownLabels({
               departmentName: e.DepartmentName,
               jobTitleName: e.JobRoleName,
@@ -242,26 +242,11 @@ export const AddUpdateJobOpening: React.FC = () => {
   };
 
 
-  const PushJobOpeningFormData = (): AddUpdateJobOpeningRequest => {
-    return {
-      JobOpeningMasterId: formData.JobOpeningMasterId,
-      UniqueKey: formData.UniqueKey,
-      DepartmentMasterId: formData.DepartmentMasterId,
-      JobRoleMasterId: formData.JobRoleMasterId,
-      JobDescription: formData.JobDescription,
-      JobResponsibilities: formData.JobResponsibilities,
-      JobRequirement: formData.JobRequirement,
-      JobQualification: formData.JobQualification,
-      JobSkills: formData.JobSkills,
-      WorkMode: formData.WorkMode,
-      ExperienceYears: formData.ExperienceYears,
-      ExperienceMonths: 0,
-      NumberOfOpenings: formData.NumberOfOpenings,
-      WorkLocation: formData.WorkLocation,
-      EmploymentType: formData.EmploymentType,
-      JobRoleStatus: formData.JobRoleStatus ?? false,
-    };
-  };
+  const PushJobOpeningFormData = (): AddUpdateJobOpeningRequest => ({
+    ...formData,
+    ExperienceYears: formData.ExperienceYears ? String(formData.ExperienceYears) : null,
+    JobRoleStatus: formData.JobRoleStatus ?? false,
+  });
 
   const handleAddUpdateJobOpening = async () => {
     setErrors({});
@@ -303,11 +288,16 @@ export const AddUpdateJobOpening: React.FC = () => {
   return (
     <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-5">
       <Loader loading={isLoading} title={loadingMessage}>
-        <div></div>
+        <div />
       </Loader>
 
       <div className="flex-1 space-y-2 px-6 py-3 overflow-y-auto thin-scroll">
-        <form onSubmit={handleAddUpdateJobOpening}>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleAddUpdateJobOpening();
+          }}
+        >
           <div className="space-y-4 pb-3">
             <h3 className="text-lg font-semibold text-gray-900 border-b border-gray-300 pb-2">Job Details</h3>
 
@@ -321,14 +311,15 @@ export const AddUpdateJobOpening: React.FC = () => {
                     value={formData.DepartmentMasterId ? String(formData.DepartmentMasterId) : ''}
                     valueKey="id"
                     onChange={(e) => {
-                      handleFieldChange('DepartmentMasterId', Number(e) || 0);
-                      handleFieldChange('JobRoleMasterId', 0);
-                      handleFieldChange('JobDescription', '');
-                      handleFieldChange('JobResponsibilities', '');
-                      handleFieldChange('JobRequirement', '');
-                      handleFieldChange('JobQualification', '');
-                      handleFieldChange('JobSkills', '');
-                      setDropdownLabels((prev) => ({ ...prev, jobTitleName: '' }));
+                      const nextDepartmentId = Number(e) || 0;
+                      if (nextDepartmentId !== formData.DepartmentMasterId) {
+                        setFormData({
+                          ...initialFormState(),
+                          DepartmentMasterId: nextDepartmentId,
+                        });
+                        setDropdownLabels((prev) => ({ ...prev, jobTitleName: '' }));
+                        setErrors({});
+                      }
                     }}
                     options={departments}
                     error={errors.DepartmentMasterId}
@@ -388,61 +379,56 @@ export const AddUpdateJobOpening: React.FC = () => {
               </div>
 
               <div>
-                <Input
+                <TextArea
                   label="Job Description"
                   placeholder="Job Description"
-                  value={formData.JobDescription}
-                  title={formData.JobDescription}
-                  onChange={(e) => handleFieldChange('JobDescription', e.target.value)}
+                  value={formData.JobDescription || ''}
                   disabled
+                  rows={3}
                   error={errors.JobDescription}
                 />
               </div>
 
               <div>
-                <Input
+                <TextArea
                   label="Job Responsibilities"
                   placeholder="Job Responsibilities"
-                  value={formData.JobResponsibilities}
-                  title={formData.JobResponsibilities}
-                  onChange={(e) => handleFieldChange('JobResponsibilities', e.target.value)}
+                  value={formData.JobResponsibilities || ''}
                   disabled
+                  rows={3}
                   error={errors.JobResponsibilities}
                 />
               </div>
 
               <div>
-                <Input
+                <TextArea
                   label="Job Requirement"
                   placeholder="Job Requirement"
-                  value={formData.JobRequirement}
-                  title={formData.JobRequirement}
-                  onChange={(e) => handleFieldChange('JobRequirement', e.target.value)}
+                  value={formData.JobRequirement || ''}
                   disabled
+                  rows={3}
                   error={errors.JobRequirement}
                 />
               </div>
 
               <div>
-                <Input
+                <TextArea
                   label="Qualifications"
                   placeholder="Qualifications"
-                  value={formData.JobQualification}
-                  title={formData.JobQualification}
-                  onChange={(e) => handleFieldChange('JobQualification', e.target.value)}
+                  value={formData.JobQualification || ''}
                   disabled
+                  rows={3}
                   error={errors.JobQualification}
                 />
               </div>
 
               <div className="md:col-span-2">
-                <Input
+                <TextArea
                   label="Skills"
                   placeholder="Skills"
-                  value={formData.JobSkills}
-                  title={formData.JobSkills}
-                  onChange={(e) => handleFieldChange('JobSkills', e.target.value)}
+                  value={formData.JobSkills || ''}
                   disabled
+                  rows={3}
                   error={errors.JobSkills}
                 />
               </div>
@@ -463,19 +449,21 @@ export const AddUpdateJobOpening: React.FC = () => {
                   options={WORK_MODE_OPTIONS.map((opt) => ({ label: opt.name, value: opt.id }))}
                   required
                   error={errors.WorkMode}
+                  disabled={isFieldsDisabled}
                 />
               </div>
 
               <div>
                 <SinglePageSelection
-                  label="Experience"
-                  placeholder="Select Experience"
+                  label="Experience (Years)"
+                  placeholder="Select Experience (Years)"
                   value={getExperienceRangeValue(formData.ExperienceYears)}
-                  onChange={(e) => handleFieldChange('ExperienceYears', getExperienceYearsFromRange(String(e)))}
+                  onChange={(e) => handleFieldChange('ExperienceYears', e ? String(e) : null)}
                   options={EXPERIENCE_RANGE_OPTIONS.map((opt) => ({ label: opt.name, value: opt.id }))}
                   searchable={false}
                   required
                   error={errors.ExperienceYears}
+                  disabled={isFieldsDisabled}
                 />
               </div>
 
@@ -490,6 +478,7 @@ export const AddUpdateJobOpening: React.FC = () => {
                   }
                   required
                   error={errors.NumberOfOpenings}
+                  disabled={isFieldsDisabled}
                 />
               </div>
 
@@ -501,6 +490,7 @@ export const AddUpdateJobOpening: React.FC = () => {
                   onChange={(e) => handleFieldChange('WorkLocation', e.target.value)}
                   required
                   error={errors.WorkLocation}
+                  disabled={isFieldsDisabled}
                 />
               </div>
 
@@ -513,9 +503,10 @@ export const AddUpdateJobOpening: React.FC = () => {
                   options={EMPLOYMENT_TYPE_OPTIONS.map((opt) => ({ label: opt.name, value: opt.id }))}
                   required
                   error={errors.EmploymentType}
+                  disabled={isFieldsDisabled}
                 />
               </div>
-              
+
               <div>
                 <SinglePageSelection
                   label="Job Role Status"

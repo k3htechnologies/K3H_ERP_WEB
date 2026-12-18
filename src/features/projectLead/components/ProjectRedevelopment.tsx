@@ -62,7 +62,7 @@ export const ProjectRedevelopment: React.FC = () => {
             debouncedSearch.cancel?.()
         }
     }, [debouncedSearch])
-    
+
 
     const loadProjectRedevelopment = async (page: number, filterParams: FilterInfo, sortInfo?: SortInfo, searchtext?: string) => {
         await runApiWithLoader(
@@ -74,6 +74,8 @@ export const ProjectRedevelopment: React.FC = () => {
                     PageSize: pagination.pageSize,
                     BuildingName: searchtext ?? filterParams.BuildingName?.trim() ?? undefined,
                     BuildingAddress: filterParams.BuildingAddress?.trim() || undefined,
+                    Category: filterParams.Category?.trim() || undefined,
+                    ResponsibleEmployeeName: filterParams.ResponsibleEmployeeName?.trim() || undefined,
                     ContactPersonName: filterParams.ContactPersonName?.trim() || undefined,
                     ContactPersonMobile: filterParams.ContactPersonMobile?.trim() || undefined,
                     PinCode: filterParams.PinCode?.trim() || undefined,
@@ -247,6 +249,20 @@ export const ProjectRedevelopment: React.FC = () => {
             ),
         },
         {
+            key: "Category",
+            label: "Category",
+            width: "15",
+            align: "left",
+            render: (value) => value || "-"
+        },
+        {
+            key: "ResponsibleEmployeeName",
+            label: "Responsible Employee",
+            width: "15",
+            align: "left",
+            render: (value) => value || "-"
+        },
+        {
             key: "BuildingAddress",
             label: "Building Address",
             width: "15",
@@ -369,7 +385,7 @@ export const ProjectRedevelopment: React.FC = () => {
             width: "15",
             sortable: false,
             align: "left",
-             render: (value) => (value ? `+91 ${value}` : "-"),
+            render: (value) => (value ? `+91 ${value}` : "-"),
         },
         {
             key: "ContactPersonEmail",
@@ -513,7 +529,7 @@ export const ProjectRedevelopment: React.FC = () => {
         setTempFilters({});
         updateListState({ filters: {}, page: 1, searchTerm: '', sortInfo: undefined });
     };
-    
+
 
     const handleFilterChange = (key: string, value: string) => {
         setTempFilters(prev => updateFilter(prev, key, value));
@@ -528,7 +544,21 @@ export const ProjectRedevelopment: React.FC = () => {
                     PageNumber: 1,
                     PageSize: pagination.totalRecords,
                     BuildingName: filters.BuildingName?.trim() || undefined,
+                    BuildingAddress: filters.BuildingAddress?.trim() || undefined,
+                    Category: filters.Category?.trim() || undefined,
+                    ResponsibleEmployeeName: filters.ResponsibleEmployeeName?.trim() || undefined,
+                    ContactPersonName: filters.ContactPersonName?.trim() || undefined,
+                    ContactPersonMobile: filters.ContactPersonMobile?.trim() || undefined,
+                    PinCode: filters.PinCode?.trim() || undefined,
+                    PlotNumber: filters.PlotNumber?.trim() || undefined,
+                    WardNumberZone: filters.WardNumberZone?.trim() || undefined,
+                    ExistingBuildingType: filters.ExistingBuildingType?.trim() || undefined,
+                    ConstructionType: filters.ConstructionType?.trim() || undefined,
+                    TypeOfLandTenure: filters.TypeOfLandTenure?.trim() || undefined,
+                    FromDate: filters.FromDate ? convert_dd_mm_yyyy_To_Yyyy_mm_dd(filters.FromDate) || undefined : undefined,
+                    ToDate: filters.ToDate ? convert_dd_mm_yyyy_To_Yyyy_mm_dd(filters.ToDate) || undefined : undefined,
                     SortBy: getSortByParam(sortInfo ?? null, ProjectRedevelopmentColumns),
+                    IsCheckPermission: false,
                     ExportType: exportType
                 }
 
@@ -673,13 +703,30 @@ export const ProjectRedevelopment: React.FC = () => {
                         <Input
                             type="text"
                             label="Building Name"
-                            value={tempFilters.BuildingName  ?? ""}
+                            value={tempFilters.BuildingName ?? ""}
                             onChange={e => handleFilterChange("BuildingName", e.target.value)}
                             placeholder="Enter Building Name"
                             maxLength={100}
                         />
                     </div>
-
+                    <div>
+                        <Input
+                            label='Category'
+                            type="text"
+                            value={tempFilters.Category || ''}
+                            onChange={e => handleFilterChange('Category', e.target.value)}
+                            placeholder="Enter Category"
+                        />
+                    </div>
+                    <div>
+                        <Input
+                            label='Responsible Employee Name'
+                            type="text"
+                            value={tempFilters.ResponsibleEmployeeName || ''}
+                            onChange={e => handleFilterChange('ResponsibleEmployeeName', e.target.value)}
+                            placeholder="Enter Responsible Employee Name"
+                        />
+                    </div>
                     <div>
                         <Input
                             type="text"

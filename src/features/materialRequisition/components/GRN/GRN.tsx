@@ -1,9 +1,8 @@
 import { runApiWithLoader } from "@/core/utils";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { type MaterialRequisitionGRNData, type FilterWithPaginationMaterialRequisitionGRN, type MaterialRequisitionDetailGRNData, type DeleteMaterialRequisitionGRN, type FilterWithGenerateMaterialRequisitionGRNPDF } from "@/features/materialRequisition/models/MaterialRequisitionGRNModel";
+import { type MaterialRequisitionGRNData, type FilterWithPaginationMaterialRequisitionGRN, type DeleteMaterialRequisitionGRN, type FilterWithGenerateMaterialRequisitionGRNPDF } from "@/features/materialRequisition/models/MaterialRequisitionGRNModel";
 import { useMaterialRequisitionListState } from "@/features/materialRequisition/context/MaterialRequisitionListStateContext";
 import { useNavigate, useParams } from "react-router-dom";
-import { useProject } from "@/features/projectMaster/context/ProjectContext";
 import useToast from "@/core/hooks/useToast";
 import { type TableColumn } from "@/ui/components/DataTable/DataTable";
 import { materialRequisitionGRNService } from "@/features/materialRequisition/services/MaterialRequisitionGRNService";
@@ -15,7 +14,7 @@ import TooltipText from "@/ui/components/Tooltip/TooltipText";
 import { formatDate_dd_MonthName_yy, formatDate_dd_MonthName_yy_hh_mm } from "@/core/utils/dateFormat";
 import TableActionToolbar from "@/ui/components/TableAction/TableActionToolbar";
 import DataTableExpandable from "@/ui/components/DataTable/DataTableExpandable";
-import { ClipboardList, Edit, Trash2 } from "lucide-react";
+import { ClipboardList, Copy, Edit, Trash2 } from "lucide-react";
 import { Loader } from "@/core/utils/loader";
 import { Button } from "@/ui/components/forms";
 import NoDataView from "@/ui/components/NoDataView/NoDataView";
@@ -26,31 +25,36 @@ import { parseDocumentUrls } from "@/core/utils/documentUtils";
 import FieldInfoTooltip from "@/ui/components/forms/FieldInfoTooltip";
 import { DeleteDialog } from "@/ui/components/forms/DeleteDialog";
 import { handleExportFile } from "@/core/utils/exportFile";
-import { useMenuPermissions } from "@/features/menu/hooks/useMenuPermissions";
+
+import { LocalStorageHelper } from "@/core/utils/localStorageHelper";
+import { copyToClipboard } from "@/core/utils/comman";
 
 interface GRNProps {
-    matrialRequisitionDetailData: MaterialRequisitionDetailData[];
+    materialRequisitionDetailData: MaterialRequisitionDetailData[];
     onload?: () => Promise<void>;
 }
 
-export const GRN: React.FC<GRNProps> = ({ matrialRequisitionDetailData, onload }) => {
+export const GRN: React.FC<GRNProps> = ({ materialRequisitionDetailData, onload }) => {
 
     const [loadingMessage, setLoadingMessage] = useState("");
     const [isLoading, setIsLoading] = useState(false);
-    const { projectId } = useProject();
     const { addToast } = useToast();
     const { MaterialRequisitionId: listMaterialRequisitionId } = useParams<{ MaterialRequisitionId?: string }>();
     const { listState } = useMaterialRequisitionListState();
-    const isVendorFinalizationApproved = listState.VendorFinalizationApprovalStatus?.trim().toUpperCase() === "APPROVED";
-    const currentMaterialRequisitionId = listMaterialRequisitionId ? Number(listMaterialRequisitionId) : listState.MaterialRequisitionId;
-    const currentUniquekey = listState.Uniquekey
+    const currentMaterialRequisitionId = listMaterialRequisitionId ? Number(listMaterialRequisitionId) : listState.materialRequisitionId;
+    const currentUniquekey = listState.uniquekey;
+    const projectId = listState.projectId;
 
-    const materialRequisitionStatus = ["COMPLETED", "CLOSED"].includes(listState.MaterialRequisitionStatus?.toUpperCase())
+    const materialRequisitionStatus = ["COMPLETED", "CLOSED"].includes(listState.materialRequisitionStatus?.toUpperCase())
 
-    const [, SetGRNData] = useState<MaterialRequisitionDetailGRNData[]>([]);
+
     const [GRN, SetGRN] = useState<MaterialRequisitionGRNData[]>([]);
     const [isViewGRNSummaryModalOpen, setIsViewGRNSummaryModalOpen] = useState(false);
-    const { canAction } = useMenuPermissions('Get Material Requisition');
+
+    const employeeDepartmentMasterId = LocalStorageHelper.getStoredEmployeeData()?.DepartmentMasterId;
+
+    const canAction = Number(employeeDepartmentMasterId) === Number(listState.departmentMasterId);
+
     const navigate = useNavigate();
     const [searchTerm, setSearchTerm] = useState('');
 
@@ -59,25 +63,17 @@ export const GRN: React.FC<GRNProps> = ({ matrialRequisitionDetailData, onload }
 
     useEffect(() => {
         if (!projectId) return;
-        loadGRNData()
+        loadMaterialRequisitionGRN()
     }, [projectId, currentMaterialRequisitionId]);
 
     const handleAddGRN = useCallback(async () => {
         await onload?.();
-
-        navigate('/materialRequisition/grn/add', {
-            state: {
-                matrialRequisitionDetailData,
-            },
-        });
-    }, [navigate, matrialRequisitionDetailData, onload]);
+        navigate('/materialRequisition/grn/add', { state: { materialRequisitionDetailData, }, });
+    }, [navigate, materialRequisitionDetailData, onload]);
 
     const filteredGRN = useMemo(() => {
         if (!searchTerm.trim()) return GRN;
-
-        return GRN.filter(item =>
-            item.ChallanNumber?.toLowerCase().includes(searchTerm.toLowerCase())
-        );
+        return GRN.filter(item => item.ChallanNumber?.toLowerCase().includes(searchTerm.toLowerCase()));
     }, [GRN, searchTerm]);
 
     const clearSearchGRN = () => {
@@ -89,13 +85,13 @@ export const GRN: React.FC<GRNProps> = ({ matrialRequisitionDetailData, onload }
             `/materialRequisition/grn/add/${row.MaterialRequisitionId}/${row.MaterialRequisitionGRNId}`,
             {
                 state: {
-                    matrialRequisitionDetailData: row.MaterialRequisitionDetailGRNData ?? [],
+                    materialRequisitionDetailData: row.MaterialRequisitionDetailGRNData ?? [],
                 },
             }
         );
     }, [navigate]);
 
-    const loadGRNData = async () => {
+    const loadMaterialRequisitionGRN = async () => {
         await runApiWithLoader(
             setIsLoading,
             setLoadingMessage,
@@ -112,9 +108,7 @@ export const GRN: React.FC<GRNProps> = ({ matrialRequisitionDetailData, onload }
 
                     const data = response.right.Data;
 
-                    SetGRN(data)
-
-                    SetGRNData(data?.[0]?.MaterialRequisitionDetailGRNData ?? []);
+                    SetGRN(data);
 
                 } else {
                     addToast({ type: "error", title: response.left.message });
@@ -130,17 +124,10 @@ export const GRN: React.FC<GRNProps> = ({ matrialRequisitionDetailData, onload }
         );
     };
 
-
-
     const MaterialRequisitionGRNColumns = useMemo<TableColumn[]>(() => {
 
-        // const isDirect = matrialRequisitionDetailData?.[0]?.MaterialRequisitionType?.toUpperCase() === "DIRECT";
+        const isDirect = GRN?.[0]?.MaterialRequisitionDetailGRNData?.[0]?.MaterialRequisitionType?.trim().toUpperCase() === "DIRECT";
 
-        const isDirect =
-    GRN?.[0]?.MaterialRequisitionDetailGRNData?.[0]?.MaterialRequisitionType
-        ?.trim()
-        .toUpperCase() === "DIRECT";
-        
         const columns: TableColumn[] = [];
 
         if (isDirect) {
@@ -235,17 +222,31 @@ export const GRN: React.FC<GRNProps> = ({ matrialRequisitionDetailData, onload }
                 align: "left",
                 width: "30",
                 render: (value, row) => {
-                    return isDirect ? `${value ?? 0} ${row.Level4SubMaterialUomCode ?? ""}`.trim() : `${value ?? 0} ${row.UomCode ?? ""}`.trim() ?? 0;
+                    const quantity = value ?? 0;
+                    const unit = isDirect ? row.Level4SubMaterialUomCode : row.UomCode;
+
+                    return (
+                        <span className="inline-flex items-center rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700 whitespace-nowrap">
+                            {quantity} {unit || ""}
+                        </span>
+                    );
                 }
             },
             {
-                key: 'TotalReceivedMaterialQuantity',
-                label: 'Received Quantity',
-                width: '10',
+                key: "TotalReceivedMaterialQuantity",
+                label: "Received Quantity",
+                width: "10",
                 sortable: false,
-                align: 'left',
+                align: "left",
                 render: (value, row) => {
-                    return isDirect ? `${value ?? 0} ${row.Level4SubMaterialUomCode ?? ""}`.trim() : `${value ?? 0} ${row.UomCode ?? ""}`.trim() ?? 0;
+                    const quantity = value ?? 0;
+                    const unit = isDirect ? row.Level4SubMaterialUomCode : row.UomCode;
+
+                    return (
+                        <span className="inline-flex items-center rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700 whitespace-nowrap">
+                            {quantity} {unit || ""}
+                        </span>
+                    );
                 }
             },
         );
@@ -253,10 +254,6 @@ export const GRN: React.FC<GRNProps> = ({ matrialRequisitionDetailData, onload }
         return columns;
     }, [GRN]);
 
-    const firstGRNId = useMemo(() => {
-        const id = GRN[0]?.MaterialRequisitionGRNId;
-        return id != null ? String(id) : undefined;
-    }, [GRN]);
 
     const handleConfirmationDialogBoxOpen = useCallback((row: MaterialRequisitionGRNData) => {
         setDeleteMaterialRequisitionDetailGRNData(row);
@@ -264,6 +261,77 @@ export const GRN: React.FC<GRNProps> = ({ matrialRequisitionDetailData, onload }
     }, []);
 
     const GRNColumns = useMemo<TableColumn[]>(() => [
+        {
+
+            key: "VendorName",
+            label: "Vendor / Company Name",
+            align: "left",
+            width: "20",
+            render: (value: string, row: any) => (
+                <div className="flex flex-col items-start gap-0.5">
+
+                    <span className="text-xs font-semibold text-slate-800">
+                        {value || "-"}
+                    </span>
+
+                    {row.CompanyName && (
+                        <span className="inline-block max-w-full rounded-sm bg-blue-50 px-1.5 py-0.5 text-[11px] leading-tight text-slate-500 whitespace-normal break-words">
+                            {row.CompanyName}
+                        </span>
+                    )}
+
+                </div>
+            )
+        },
+        {
+            key: 'POSystemGeneratedCode',
+            label: 'PO Code',
+            sortable: false,
+            width: '20',
+            fixed: 'left',
+            align: 'left',
+            render: (value) => {
+
+                if (!value?.trim()) {
+                    return <span className="text-xs text-gray-400">-</span>;
+                }
+
+                return (
+                    <div className="flex items-center gap-2">
+
+                        <TooltipText
+                            text={value || '-'}
+                            maxWidth="180px"
+                            tooltipThreshold={30}
+                            tooltipClassName="inline-block px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 overflow-hidden text-ellipsis whitespace-nowrap" />
+
+                        {value && (
+                            <Button
+                                onClick={async (e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    const success = await copyToClipboard(value);
+                                    if (success) {
+                                        addToast({ type: 'success', title: `${value} Copied!` });
+                                    }
+                                }}
+                                color="transparent"
+                                size="sm"
+                                style={{
+                                    padding: '2px 6px',
+                                    color: '#6B7280',
+                                    cursor: 'pointer'
+                                }}
+                                title="Copy"
+                            >
+                                <Copy className="h-3.5 w-3.5" />
+                            </Button>
+                        )}
+                    </div>
+                );
+            },
+        },
+
         {
             key: 'ChallanNumber',
             label: 'Challan Number',
@@ -328,20 +396,26 @@ export const GRN: React.FC<GRNProps> = ({ matrialRequisitionDetailData, onload }
         },
         {
             key: "ModifiedBy",
-            label: "Last Modified By",
-            width: "15",
+            label: "Last Modified By / Date",
+            width: "20",
             sortable: false,
             align: "left",
-            render: (value, row) => <TooltipText text={value || row.CreatedBy || "-"} maxWidth="180px" tooltipThreshold={18} />,
-        },
-        {
-            key: "ModifiedDate",
-            label: "Last Modified Date",
-            width: "15",
-            sortable: false,
-            align: "left",
-            render: (value, row) =>
-                value ? formatDate_dd_MonthName_yy_hh_mm(value) : row.CreatedDate ? formatDate_dd_MonthName_yy_hh_mm(row.CreatedDate) : "-",
+            render: (value, row) => (
+
+                <div className="flex flex-col items-start gap-1">
+
+                    <span className="text-xs font-semibold text-slate-800">
+                        {value || row.CreatedBy || "-"}
+                    </span>
+
+                    {(row.ModifiedDate || row.CreatedDate) && (
+                        <span className="inline-block rounded-sm bg-blue-50 px-1.5 py-0.5 text-[11px] leading-tight text-slate-500">
+                            {formatDate_dd_MonthName_yy_hh_mm(row.ModifiedDate || row.CreatedDate)}
+                        </span>
+                    )}
+
+                </div>
+            ),
         },
         {
             key: 'actions',
@@ -349,9 +423,7 @@ export const GRN: React.FC<GRNProps> = ({ matrialRequisitionDetailData, onload }
             width: '10',
             align: 'center',
             render: (_: any, row: MaterialRequisitionGRNData) => {
-
-
-                const isFirstRow = String(row.MaterialRequisitionGRNId) === firstGRNId;
+                const isFirstRow = GRN.find(item => item.VendorId === row.VendorId)?.MaterialRequisitionGRNId === row.MaterialRequisitionGRNId;
 
 
                 const canEditDelete =
@@ -403,7 +475,7 @@ export const GRN: React.FC<GRNProps> = ({ matrialRequisitionDetailData, onload }
                 );
             }
         }
-    ], [canAction, materialRequisitionStatus, firstGRNId, handleConfirmationDialogBoxOpen, handleGRNEdit]);
+    ], [GRN, canAction, materialRequisitionStatus, handleConfirmationDialogBoxOpen, handleGRNEdit]);
 
     const handleDeleteMaterialRequisitionDetailGRNRequest = async () => {
 
@@ -433,7 +505,7 @@ export const GRN: React.FC<GRNProps> = ({ matrialRequisitionDetailData, onload }
 
                     setDeleteMaterialRequisitionDetailGRNData(null);
 
-                    await loadGRNData();
+                    await loadMaterialRequisitionGRN();
 
                     await onload?.();
 
@@ -453,15 +525,15 @@ export const GRN: React.FC<GRNProps> = ({ matrialRequisitionDetailData, onload }
 
     const isAllQuantityReceived = useMemo(() => {
 
-        if (!matrialRequisitionDetailData?.length) return false;
+        if (!materialRequisitionDetailData?.length) return false;
 
-        return matrialRequisitionDetailData.every((item) => {
+        return materialRequisitionDetailData.every((item) => {
             const requiredQuantity = Number(item.MaterialQuantity ?? 0);
             const receivedQuantity = Number(item.MaterialReceivedQuantityTillDate ?? 0);
 
             return receivedQuantity >= requiredQuantity;
         });
-    }, [matrialRequisitionDetailData]);
+    }, [materialRequisitionDetailData]);
 
 
     const handleExportMaterialRequisitionGRN = async (exportType: 'PDF') => {
@@ -492,6 +564,9 @@ export const GRN: React.FC<GRNProps> = ({ matrialRequisitionDetailData, onload }
 
     const handleExportMaterialRequisitionGRNPdf = () => handleExportMaterialRequisitionGRN('PDF')
 
+    const hasPurchaseOrder = useMemo(() => {
+        return materialRequisitionDetailData?.some(item => Boolean(item.PurchaseOrderURL?.trim())) ?? false;
+    }, [materialRequisitionDetailData]);
     return (
         <div className="pt-5">
             <Loader loading={isLoading} title={loadingMessage}> {" "}<div></div>{" "} </Loader>
@@ -504,18 +579,16 @@ export const GRN: React.FC<GRNProps> = ({ matrialRequisitionDetailData, onload }
                     setSearchTerm(v);
                 }}
                 onClearSearch={clearSearchGRN}
-                isShowAddButton={canAction && isVendorFinalizationApproved && !materialRequisitionStatus && !isAllQuantityReceived}
+                isShowAddButton={canAction && !materialRequisitionStatus && !isAllQuantityReceived && hasPurchaseOrder}
                 addTitle="Add"
                 onAdd={handleAddGRN}
-                isShowAddExtraButton={true}
+                isShowAddExtraButton={filteredGRN.length > 0}
                 addExtraTitle='Summary'
                 onAddExtra={() => {
                     setIsViewGRNSummaryModalOpen(true);
-                    loadGRNData();
+                    loadMaterialRequisitionGRN();
                 }}
-                
                 addExtraButtonIcon={<ClipboardList className="h-4 w-4" />}
-
                 isShowExportButton={filteredGRN.length > 0}
                 onExportPdf={handleExportMaterialRequisitionGRNPdf}
 
@@ -572,11 +645,13 @@ export const GRN: React.FC<GRNProps> = ({ matrialRequisitionDetailData, onload }
                             {GRN?.map((item, index) => (
                                 <div key={index} className="bg-[#EFF6FF] rounded-lg border border-gray-300 p-4">
                                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                        <FieldItem label="Vendor Name" value={item?.VendorName || '-'} />
+                                        <FieldItem label="Company Name" value={item?.CompanyName || '-'} />
                                         <FieldItem label="Challan Number" value={item?.ChallanNumber || '-'} />
                                         <FieldItem label="Challan" urls={item?.UploadChallanURL} isIcon isSetValue={false} />
                                         <FieldItem label="Proof Of Document" urls={item?.ProofOfDocumentURL} isIcon isSetValue={false} />
                                         <FieldItem label="Vehicle Number" value={item?.VehicleNumber || '-'} />
-                                        <FieldInfoTooltip label="Remarks" value={item?.Remarks || '-'} />
+                                        {item?.Remarks?.trim() ? (<FieldInfoTooltip label="Remarks" value={item.Remarks} />) : (<FieldItem label="Remarks" value="-" />)}
                                         <FieldItem label="Created By / Date" value={item.CreatedBy + ' - ' + formatDate_dd_MonthName_yy_hh_mm(item.CreatedDate || '-')} />
 
                                         {item.ModifiedBy !== '' ?

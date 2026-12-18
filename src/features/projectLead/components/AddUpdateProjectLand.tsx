@@ -340,7 +340,7 @@ export const AddUpdateProjectLand: React.FC = () => {
         fd.append("SoilType", LandformData.SoilType ?? "");
         fd.append("ExistingGroundCondition", LandformData.ExistingGroundCondition ?? "");
         fd.append("IsLandConvertedToNonAgricultural", String(LandformData.IsLandConvertedToNonAgricultural ?? false));
-        fd.append("IsAccessRoadAvailable", String(LandformData.IsAccessRoadAvailable ?? false));
+        fd.append("IsAccessRoadAvailable", String(LandformData.RoadWidth ==="" ? false :true));
         fd.append("IsElectricityConnectionNearby", String(LandformData.IsElectricityConnectionNearby ?? false));
         fd.append("IsUnderLitigationOrStayOrder", String(LandformData.IsUnderLitigationOrStayOrder ?? false));
         fd.append("Is712Available", String(LandformData.Is712Available ?? false));
@@ -937,11 +937,7 @@ export const AddUpdateProjectLand: React.FC = () => {
                         onChange={(e) => handleFieldChange("IsLandConvertedToNonAgricultural", e.target.checked)}
                     />
 
-                    <Checkbox
-                        label="Availability of Access Road?"
-                        checked={LandformData.IsAccessRoadAvailable ?? false}
-                        onChange={(e) => handleFieldChange("IsAccessRoadAvailable", e.target.checked)}
-                    />
+                   
 
                     <Checkbox
                         label="Electricity Connection Nearby?"
@@ -956,7 +952,7 @@ export const AddUpdateProjectLand: React.FC = () => {
                     />
 
                     <Checkbox
-                        label="7 / 12?"
+                        label="7 / 12 or Property Card?"
                         checked={LandformData.Is712Available ?? false}
                         onChange={(e) => handleFieldChange("Is712Available", e.target.checked)}
                     />

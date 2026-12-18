@@ -14,12 +14,12 @@ import * as E from 'fp-ts/Either';
 
 const jobRoleMasterDatasource = new JobRoleMasterDatasourceImpl();
 
-export const jobRoleMasterService = {
+export const JobRoleMasterService = {
 
-    apiCallPullJobDepartment: async (options?: { signal?: AbortSignal }): Promise<E.Either<Failure, JobDepartmentListResponse>> => {
+    apiCallPullJobDepartment: async (options?: { isCheckPermission?: boolean; signal?: AbortSignal }): Promise<E.Either<Failure, JobDepartmentListResponse>> => {
         try {
 
-            return E.right(await jobRoleMasterDatasource.pullJobDepartment(options?.signal));
+            return E.right(await jobRoleMasterDatasource.pullJobDepartment(options?.isCheckPermission, options?.signal));
 
         } catch (error: any) {
 
@@ -64,5 +64,3 @@ export const jobRoleMasterService = {
         }
     },
 }
-
-export const JobRoleMasterService = jobRoleMasterService;

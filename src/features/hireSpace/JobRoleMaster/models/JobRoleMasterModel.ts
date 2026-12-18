@@ -15,9 +15,11 @@ export interface JobDepartmentData {
     DepartmentId: number
     DepartmentName: string
     TotalRoles: number
+    TotalJobOpenings?: number
 }
 
 export interface JobRoleMasterData {
+    AllRoles?: string
     JobRoleId: number
     UniqueKey: string
     DepartmentId: number
@@ -29,15 +31,19 @@ export interface JobRoleMasterData {
     JobRequirement: string
     RoleSkills: string
     IsCopy?: string
+    IsDisable?: boolean | null
     IsActive?: boolean
     Status?: string
     WorkMode?: string
-    ExperienceYears?: number
-    ExperienceMonths?: number
+    ExperienceYears?: string | null
     NumberOfOpenings?: number
     WorkLocation?: string
     EmploymentType?: string
     CreatedAt?: string
+    CreatedBy?: string
+    CreatedDate?: string
+    ModifiedBy?: string
+    ModifiedDate?: string
 }
 
 export interface AddUpdateJobRoleMasterRequest {

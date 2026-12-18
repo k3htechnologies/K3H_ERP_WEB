@@ -280,7 +280,7 @@ export const ViewProjectLand: React.FC = () => {
                             />
 
                             <FieldItem
-                                label="7 / 12"
+                                label="7 / 12 or Property Card"
                                 value={
                                     ProjectLandData?.Is712Available === true
                                         ? "Yes"

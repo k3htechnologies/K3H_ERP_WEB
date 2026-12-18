@@ -63,12 +63,18 @@ export const shouldShowProjectSelection = (pathname: string): boolean => {
         , 'projectLead'
         , 'jobRoleMaster'
         , 'jobOpenings'
-        , 'scheduleinterview'
+        , 'InterviewManagement'
+        , 'hireSpaceDashboard'
         , 'purchaseMasterReport'
         , 'erpRoadmap'
         , 'visitorManagementDashboard'
         , 'costToCompany',
         , 'darAllocation'
+        , 'vendorManagementDashboard'
+        , 'processSalary'
+        , 'materialRequisition'
+        , 'customerInfo'
+        , 'moduleApprovalReport'
 
     ];
 

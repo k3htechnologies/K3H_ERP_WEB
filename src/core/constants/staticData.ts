@@ -54,7 +54,7 @@ export const MASTER_DATA = {
 
   bloodGroups: ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"],
 
-  firmsType: ["LLP", "Private Limited Company", "Proprietorship"],
+  firmsType: ["LLP", "Partnership", "Private Limited Company", "Proprietorship"],
 
   ownershipType: ["Owner", "Partner"],
 
@@ -241,6 +241,7 @@ export const MASTER_DATA = {
     "SMS",
     "Site Branding",
     "Reference",
+    "WhatsApp",
     "Other",
   ],
 
@@ -409,7 +410,7 @@ export const MASTER_DATA = {
     "Arrears",
     "Ex-Gratia",
     "Relocation Allowance",
-   
+
   ],
   leaveTypeMaster: [
     "Adoption - Adoption Leave",
@@ -477,7 +478,7 @@ export const MASTER_DATA = {
 
   parkingSize: ["Big", "Small"],
 
-  parkingStatus: ["Available", "Blocked", "Hold", "Member","Booked"],
+  parkingStatus: ["Available", "Blocked", "Hold", "Member", "Booked"],
 
   // unitLayout: ['Entire Flat','Living / Dining', 'Passage', 'Kitchen', 'Toilet', 'Master Bed Room', 'Main Door JAMB', 'KIT / Bed Door Jamb', 'Toilet Door Jamb'],
 
@@ -545,7 +546,7 @@ export const MASTER_DATA = {
 
   monthsShots: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
 
-  activeInactive: ["Active","Closed", "Inactive"],
+  activeInactive: ["Active", "Closed", "Inactive"],
 
   paymentFor: [
     "Stamp Duty",
@@ -686,7 +687,7 @@ export const MASTER_DATA = {
 
   ],
 
-  financialYear: ["2019-20", "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27", "2027-28", "2028-29", "2029-30", "2030-31","2031-32","2032-33","2033-34"],
+  financialYear: ["2019-20", "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27", "2027-28", "2028-29", "2029-30", "2030-31", "2031-32", "2032-33", "2033-34"],
 
   termSheetDocument: [
     "Board Resolution",
@@ -760,8 +761,6 @@ export const MASTER_DATA = {
     "JobSkills",
   ],
 
-  materialRequisitionStages: [' Get Quotation', 'Finalize Vendor', 'Get Compare', 'Generate Purchase Order', 'Add GRN', 'Add Invoice', 'Make Payments'],
-
   materialRequisitionStatus: ['Closed', 'Completed', 'Ongoing'],
 
   priorityOptions: ['Critical', 'Non - Critical'],
@@ -796,7 +795,12 @@ export const MASTER_DATA = {
     "Provisional Balance Sheet",
     "Solvency Certificate",
     "Tax Audit Report"
-],
+  ],
+  holdRelease: ['Hold', 'Release'],
+
+  interviewStage: ["Interview Round 1", "Interview Round 2"],
+
+
 } as const;
 
 // ============================================================================
@@ -951,12 +955,13 @@ export const WORK_MODE_OPTIONS = toOptions(MASTER_DATA.workMode);
 export const EXPERIENCE_RANGE_OPTIONS = toOptions(MASTER_DATA.experienceYears);
 
 export const JOB_OPENING_LOCKED_EDIT_FIELDS = MASTER_DATA.jobOpeningLockedEditFields;
-export const MATERIAL_REQUISITION_STAGES_OPTIONS = toOptions(MASTER_DATA.materialRequisitionStages);
+
 export const MATERIAL_REQUISITION_STATUS_OPTIONS = toOptions(MASTER_DATA.materialRequisitionStatus);
 export const APPLICABLE_FOR_OPTIONS = toOptions(MASTER_DATA.applicableFor);
 export const EMPLOYEE_LETTER_TYPE_OPTIONS = toOptions(MASTER_DATA.employeeLetterType);
 export const COMPANY_DOCUMENT = toOptions(MASTER_DATA.companyDocument);
-
+export const HOLD_RELEASE_TYPE_OPTIONS = toOptions(MASTER_DATA.holdRelease);
+export const INTERVIEW_STAGE_OPTIONS = toOptions(MASTER_DATA.interviewStage);
 
 
 // ============================================================================

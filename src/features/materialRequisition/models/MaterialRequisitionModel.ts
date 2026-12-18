@@ -9,9 +9,11 @@ export interface FilterWithPaginationMaterialRequisition {
     SystemGeneratedCode?: string | null
     FromDate?: string | null
     ToDate?: string | null
-    MaterialRequisitionStage?: string | null
     MaterialRequisitionStatus?: string | null
-    VendorName?: string | null
+    MaterialRequisitionType?: string | null
+    CompanyName?: string | null
+    Department?: string | null
+    ApprovalStatus?: string | null
     SortBy?: string
     ExportType?: "PDF" | "Excel"
 }
@@ -21,27 +23,17 @@ export interface FilterMaterialRequisitionOverview {
     MaterialRequisitionId?: number | 0
     ExportType?: "PDF" | "Excel" | "MATERIAL REQUISITION PDF"
 }
+export interface FilterMaterialRequisitionStagesSummary {
+    ProjectId: number
+    MaterialRequisitionId?: number | 0
+    MaterialSubMaterial?:string
+    ExportType?: "PDF" | "Excel" | "MATERIAL REQUISITION PDF"
+}
 export interface FilterMaterialRequisitionDetails {
     ProjectId: number
     MaterialRequisitionId?: number | 0
     ExportType?: "PDF" | "Excel"
 }
-
-export interface FilterWithPaginationMaterialRequisition {
-    PageSize: number
-    PageNumber: number
-    ProjectId: number
-    MaterialRequisitionId?: number | 0
-    SystemGeneratedCode?: string | null
-    FromDate?: string | null
-    ToDate?: string | null
-    MaterialRequisitionStage?: string | null
-    MaterialRequisitionStatus?: string | null
-    VendorName?: string | null
-    SortBy?: string
-    ExportType?: "PDF" | "Excel"
-}
-
 export interface MaterialRequisitionData {
     MaterialRequisitionId: number;
     Uniquekey: string;
@@ -51,43 +43,33 @@ export interface MaterialRequisitionData {
     AttachmentsURL: string;
     Remarks: string;
     ClientRegistrationId: number;
-    MaterialRequisitionStage: string;
     MaterialRequisitionStatus: string;
     CloseCompletionRemark: string;
-    FinalVendor: string;
-    FinalVendorCompanyName: string;
-    FinalVendorMobileNumber: string;
-    FinalVendorGSTNumber: string;
-    FinalVendorEmailId: string;
-    FinalVendorPANNumber: string;
     IsSplit: boolean;
     IsCopy: boolean;
     IsRequisitionAction: boolean;
-    IsApprovalVendorFinalization: boolean;
-    IsApprovalInvoice: boolean;
-    VendorFinalizationApprovalStatus: string;
-    InvoiceApprovalStatus: string;
     CreatedById: number;
     CreatedBy: string;
     CreatedDate: string;
+    Department: string;
+    DepartmentMasterId: number;
     ModifiedById: number;
     ModifiedBy: string;
     ModifiedDate: string;
+    MaterialRequisitionDetailData: MaterialRequisitionDetailData[];
+    MaterialRequisitionInvoiceData: MaterialRequisitionInvoiceData[];
+    CompanyName: string | null
+    CompanyGSTNumber: string | null
+    CompanyPANNumber: string | null
+    IsApproval: boolean;
+    ApprovalStatus: string | null;
+    RequisitionApprovedDate: string | null;
     PaidAmount: number;
     TDSPaidAmount: number;
     TotalPoAmount: number;
     TotalInvoiceAmount: number;
+    TotalInvoiceAdjustmentAmount: number;
     TotalInvoice: number;
-    TotalTaxAmount: number;
-    PurchaseOrderURL: string;
-    MaterialRequisitionDetailData: MaterialRequisitionDetailData[];
-    MaterialRequisitionInvoiceData: MaterialRequisitionInvoiceData[];
-    VendorName: string | null
-    CompanyName: string | null
-    CompanyGSTNumber: string | null
-    CompanyPANNumber: string | null
-    ExpectedDeliveryInDays: number | 0
-    ExpectedPaymentInDays: number | 0
 }
 
 export interface MaterialRequisitionDetailData {
@@ -122,6 +104,19 @@ export interface MaterialRequisitionDetailData {
     ModifiedById: number;
     ModifiedBy: string;
     ModifiedDate: null;
+
+    ApprovalStatus: string;
+    VendorSystemGeneratedCode: string;
+    VendorCompanyName: string;
+    VendorName: string;
+    VendorId: number;
+    Amount: number;
+    TotalVendorServicesExtraCharges: number;
+    PurchaseOrderURL: string;
+    POSystemGeneratedCode: string;
+    MaterialRequisitionPurchaseOrderId:number
+    PurchaseOrderCreatedBy: Date;
+    PurchaseOrderCreatedDate: Date;
 }
 
 export interface AddUpdateMaterialRequisitionRequest {
@@ -174,7 +169,116 @@ export interface CloseMaterialRequisitionRequest {
     CloseCompletionRemark: string | null,
 }
 
+export interface MaterialRequisitionStagesSummary {
 
+    // ================= REQUISITION DETAILS =================
+
+    MaterialRequisitionId: number;
+    SystemGeneratedCode: string;
+    ProjectId: number;
+    MaterialRequisitionStatus: string;
+    RequisitionApprovalStatus: string;
+
+    // ================= MATERIAL DETAILS =================
+
+    MaterialRequisitionDetailId: number;
+    Uniquekey: string | null;
+    MaterialRequisitionType: string;
+
+    Level1Name: string | null;
+    Level2Name: string | null;
+    Level3Name: string | null;
+    Level4Name: string | null;
+
+    Level4SubMaterialUomCode: string | null;
+    Level4SubMaterialUom: string | null;
+
+    MaterialMasterId: number | null;
+    MaterialName: string | null;
+    MaterialCode: string | null;
+
+    SubMaterialName: string | null;
+    SubMaterialMasterId: number | null;
+
+    MaterialQuantity: number | null;
+
+    UomMasterId: number | null;
+    UomCode: string | null;
+    Uom: string | null;
+
+    RequiredDate: string | null;
+    Remark: string | null;
+    MaterialApprovalStatus: string | null;
+
+    // ================= REQUISITION STAGE =================
+
+    RequisitionAppliedDate: string | null;
+    RequisitionApprovedDate: string | null;
+    RequisitionStageStatus: string;
+
+    // ================= ENQUIRY STAGE =================
+
+    EnquiryFloatDate: string | null;
+    TotalEnquiryCount: number;
+    EnquiryStageStatus: string;
+
+    // ================= QUOTATION STAGE =================
+
+    QuotationReceivedDate: string | null;
+    LastQuotationReceivedDate: string | null;
+    TotalQuotationReceivedCount: number;
+    QuotationStageStatus: string;
+
+    // ================= FINALIZED VENDOR STAGE =================
+
+    MaterialRequisitionDetailEnquiryId: number | null;
+    FinalizedVendorId: number | null;
+
+    VendorName: string | null;
+    VendorCompanyName: string | null;
+    VendorSystemGeneratedCode: string | null;
+
+    FinalizedVendorApprovalStatus: string | null;
+    FinalizedVendorApprovedDate: string | null;
+    FinalizedVendorStageStatus: string;
+    MaterialAmount:number;
+
+    // ================= PURCHASE ORDER STAGE =================
+
+    MaterialRequisitionPurchaseOrderId: number | null;
+    POSystemGeneratedCode: string;
+    PurchaseOrderGeneratedDate: string | null;
+    PurchaseOrderURL: string;
+    POStageStatus: string;
+
+    // ================= GRN STAGE =================
+
+    FirstMaterialReceivedDate: string | null;
+    LastMaterialReceivedDate: string | null;
+    TotalGRNCount: number;
+
+    TotalReceivedMaterialQuantity: number;
+    PendingMaterialQuantity: number;
+
+    MaterialReceivedCompletedDate: string | null;
+    GRNStageStatus: string;
+
+    // ================= INVOICE STAGE =================
+
+    InvoiceReceivedDate: string | null;
+    LastInvoiceReceivedDate: string | null;
+    TotalInvoiceCount: number;
+    ApprovedInvoiceCount: number;
+    InvoiceStageStatus: string;
+
+    // ================= CURRENT STAGE =================
+
+    CurrentStage: string;
+
+    // ================= CLIENT REGISTRATION =================
+
+    ClientRegistrationId: number;
+}
 
 export type MaterialRequisitionListResponse = ApiResponse<MaterialRequisitionData[]>;
 export type MaterialRequisitionOverviewResponse = ApiResponse<MaterialRequisitionData[]>;
@@ -182,3 +286,4 @@ export type MaterialRequisitionDetailsResponse = ApiResponse<MaterialRequisition
 export type MaterialRequisitionSaveReponse = ApiResponse<MaterialRequisitionData>;
 export type MaterialRequisitionDeleteResponse = ApiResponse<number>;
 export type MaterialRequisitionCloseResponse = ApiResponse<number>;
+export type MaterialRequisitionStagesSummaryResponse = ApiResponse<MaterialRequisitionStagesSummary[]>;

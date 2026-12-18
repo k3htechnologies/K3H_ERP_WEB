@@ -1,7 +1,8 @@
 import { useNavigate } from "react-router-dom";
 import NoDataView from "@/ui/components/NoDataView/NoDataView";
 import type { Table4 } from "@/features/hireSpaceDashboard/models/HireSpaceDashboardModel";
-import { format24To12Hour } from "@/core/utils/comman";
+import { convert_hh_mm_ss_to_hh_mm } from "@/core/utils/dateFormat";
+import { useMenuPermissions } from "@/features/menu/hooks/useMenuPermissions";
 
 interface Props {
   interviewsData: Table4[];
@@ -9,6 +10,7 @@ interface Props {
 
 export default function UpcomingInterviews({ interviewsData }: Props) {
   const navigate = useNavigate();
+  const { canView: canInterviewManagementView } = useMenuPermissions("/InterviewManagement");
 
   return (
     <div className="pt-5">
@@ -30,20 +32,25 @@ export default function UpcomingInterviews({ interviewsData }: Props) {
             interviewsData.map((item, i) => (
               <div key={i} className="bg-[#F9F9FF] rounded-lg p-4 mb-3 grid grid-cols-12 items-center gap-4">
                 <span className="col-span-3 inline-flex items-center justify-center shrink-0 px-3 py-2 rounded-lg bg-[#D6E4FF] text-[#0058BE] text-xs font-semibold whitespace-nowrap w-fit">
-                  TIME : {item.InterviewTime
-                    ? format24To12Hour(item.InterviewTime.split(":")[0], item.InterviewTime.split(":")[1])
-                    : "-"}
+                  TIME : {convert_hh_mm_ss_to_hh_mm(item.InterviewTime ?? undefined) || "-"}
                 </span>
 
                 <div className="col-span-4 min-w-0">
                   <p className="font-semibold text-[#2D2D2D]">{item.CandidateName || "-"}</p>
                   <p className="text-sm text-gray-500">{item.MobileNo || "-"}</p>
+                  {item.Stage && (
+                    <span className="inline-block mt-1 px-2 py-0.5 rounded text-[11px] font-medium bg-purple-100 text-purple-700">
+                      {item.Stage}
+                    </span>
+                  )}
                 </div>
 
                 <div className="col-span-5 min-w-0 space-y-2">
                   <div>
                     <p className="text-sm text-gray-500">Interviewer</p>
-                    <p className="font-semibold text-[#2D2D2D]">{item.InterviewPanel || "-"}</p>
+                    <p className="font-semibold text-[#2D2D2D]">
+                      {item.InterviewerName || "-"}
+                    </p>
                   </div>
                   <div>
                     <p className="text-sm text-gray-500">Role</p>
@@ -55,14 +62,16 @@ export default function UpcomingInterviews({ interviewsData }: Props) {
           )}
         </div>
 
-        <div className="flex justify-center">
-          <span
-            className="cursor-pointer text-blue-600 hover:underline"
-            onClick={() => navigate("/scheduleinterview")}
-          >
-            View Interview Schedule →
-          </span>
-        </div>
+        {canInterviewManagementView && (
+          <div className="flex justify-center">
+            <span
+              className="cursor-pointer text-blue-600 hover:underline"
+              onClick={() => navigate("/InterviewManagement")}
+            >
+              View Interview Management →
+            </span>
+          </div>
+        )}
       </div>
     </div>
   );

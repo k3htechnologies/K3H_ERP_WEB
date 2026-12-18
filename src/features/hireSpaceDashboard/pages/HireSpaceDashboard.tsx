@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import * as E from "fp-ts/Either";
 import { runApiWithLoader } from "@/core/utils";
-import { handleExportFile } from "@/core/utils/exportFile";
 import { Loader } from "@/core/utils/loader";
 import useToast from "@/core/hooks/useToast";
-import HireSpaceHeader from "@/features/hireSpaceDashboard/components/HireSpaceHeader";
 import OverviewCards from "@/features/hireSpaceDashboard/components/OverviewCards";
 import CandidatePipeline from "@/features/hireSpaceDashboard/components/CandidatePipeline";
 import CandidateByDepartment from "@/features/hireSpaceDashboard/components/CandidateByDepartment";
@@ -13,12 +11,18 @@ import UpcomingInterviews from "@/features/hireSpaceDashboard/components/Upcomin
 import UpcomingDeadlines from "@/features/hireSpaceDashboard/components/UpcomingDeadlines";
 import { hireSpaceDashboardService } from "@/features/hireSpaceDashboard/services/HireSpaceDashboardService";
 import type { Table0, Table1, Table2, Table3, Table4, Table5 } from "@/features/hireSpaceDashboard/models/HireSpaceDashboardModel";
+import { Button } from "@/ui/components/forms";
+import { useNavigate } from "react-router-dom";
+import { Plus } from "lucide-react";
+import { useMenuPermissions } from "@/features/menu/hooks/useMenuPermissions";
 
 const HireSpaceDashboard: React.FC = () => {
+  const navigate = useNavigate();
+  const { addToast } = useToast();
+  const { canAction: canJobOpeningAction } = useMenuPermissions("/jobOpenings");
+
   const [isLoading, setIsLoading] = useState(false);
   const [loadingMessage, setLoadingMessage] = useState("");
-  const { addToast } = useToast();
-
   const [overViewData, setOverViewData] = useState<Table0[]>([]);
   const [pipelineData, setPipelineData] = useState<Table1[]>([]);
   const [departmentData, setDepartmentData] = useState<Table2[]>([]);
@@ -35,11 +39,9 @@ const HireSpaceDashboard: React.FC = () => {
       setIsLoading,
       setLoadingMessage,
       async () => {
-
         const response = await hireSpaceDashboardService.apiCallPullHireSpaceDashboard({});
 
         if (E.isRight(response)) {
-
           const e = response.right.Data;
           setOverViewData(e.Table0 || []);
           setPipelineData(e.Table1 || []);
@@ -61,32 +63,26 @@ const HireSpaceDashboard: React.FC = () => {
     );
   }, [addToast]);
 
-  const handleGenerateReport = async (exportType: 'Excel' | 'PDF') => {
-    await runApiWithLoader(
-      setIsLoading,
-      setLoadingMessage,
-      async () => {
-        const response = await hireSpaceDashboardService.apiCallPullHireSpaceDashboard({
-          ExportType: exportType,
-        });
-
-        handleExportFile(response, exportType, 'Hire Space Dashboard', addToast);
-        return response;
-      },
-      undefined,
-      (error: any) => addToast({ type: 'error', title: error.message }),
-      undefined,
-      'Exporting Hire Space Dashboard',
-    );
-  };
-
   return (
     <div className="bg-[#F9FAFB] rounded-lg shadow-sm border border-gray-200 p-5">
       <Loader loading={isLoading} title={loadingMessage}><div /></Loader>
 
-      <HireSpaceHeader onGenerateReport={() => handleGenerateReport('Excel')} />
+      <div
+        className="bg-white rounded-xl p-3 flex items-center justify-end"
+        style={{ boxShadow: "0px 1px 2px rgba(0,0,0,0.05)" }}
+      >
+        <Button
+          variant="solid"
+          color="blue"
+          className={!canJobOpeningAction ? "invisible" : ""}
+          onClick={() => navigate("/jobOpenings/add")}
+          leftIcon={<Plus size={14} />}
+        >
+          Add Job Opening
+        </Button>
+      </div>
 
-      <OverviewCards overViewData={overViewData} />
+      <OverviewCards overViewData={overViewData} openingsData={openingsData} />
 
       <div className="grid grid-cols-1 md:grid-cols-1 lg:grid-cols-2 gap-4">
         <CandidatePipeline pipelineData={pipelineData} />
@@ -94,7 +90,7 @@ const HireSpaceDashboard: React.FC = () => {
       </div>
 
       <ActiveJobRoleOpenings openingsData={openingsData} />
-
+ 
       <div className="grid grid-cols-1 md:grid-cols-1 lg:grid-cols-2 gap-4">
         <UpcomingInterviews interviewsData={interviewsData} />
         <UpcomingDeadlines deadlinesData={deadlinesData} />

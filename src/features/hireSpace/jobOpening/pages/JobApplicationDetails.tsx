@@ -1,5 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Briefcase, Building, Calendar, Download } from 'lucide-react';
 import * as E from 'fp-ts/Either';
 
@@ -11,7 +10,7 @@ import { getNameInitials } from '@/core/utils/getNameInitials';
 import { Loader } from '@/core/utils/loader';
 import { useViewportHeight } from '@/core/utils/useViewportHeight';
 import { useMenuPermissions } from '@/features/menu/hooks/useMenuPermissions';
-import { SkillBadges } from '@/features/hireSpace/jobOpening/components';
+import { ScheduleInterviewModal, SkillBadges } from '@/features/hireSpace/jobOpening/components';
 import { useJobOpeningListState } from '@/features/hireSpace/jobOpening/context/JobOpeningListStateContext';
 import type {
   AddUpdateCandidateRemarkRequest,
@@ -43,11 +42,13 @@ const CANDIDATE_DETAILS_TABS: TabItem[] = [
 ];
 
 export const JobApplicationDetails: React.FC = () => {
-
-  const navigate = useNavigate();
   const { addToast } = useToast();
   const { canAction } = useMenuPermissions('/jobOpenings');
-  const { listState, updateListState } = useJobOpeningListState();
+  const { listState } = useJobOpeningListState();
+  const candidatePanelHeight = useViewportHeight(190, 415, 965);
+  const debouncedSearch = useDebouncedCallback((value: string) => {
+    searchCandidates(value);
+  }, 350);
 
   const departmentId = listState.departmentId;
   const jobOpeningMasterId = listState.jobOpeningMasterId;
@@ -68,11 +69,9 @@ export const JobApplicationDetails: React.FC = () => {
   const [remarkText, setRemarkText] = useState('');
   const [remarkError, setRemarkError] = useState('');
   const [isRemarkSubmitted, setIsRemarkSubmitted] = useState(false);
-  const candidatePanelHeight = useViewportHeight(190, 415, 965);
-
-  const debouncedSearch = useDebouncedCallback((value: string) => {
-    searchCandidates(value);
-  }, 350);
+  const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
+  const [candidateToSchedule, setCandidateToSchedule] = useState<CandidateData | null>(null);
+  const contentScrollRef = useRef<HTMLDivElement>(null);
 
   const loadApplicationStages = async () => {
     await runApiWithLoader(
@@ -109,7 +108,8 @@ export const JobApplicationDetails: React.FC = () => {
           JobRoleMasterId: jobRoleMasterId,
           JobOpeningId: jobOpeningMasterId,
           ApplicationStatus: selectedStage === ALL_STAGES_ID ? undefined : selectedStage,
-          FullName: searchtext?.trim() || undefined,
+          FullName: searchtext,
+          KeepHistory: false,
         };
 
         const response = await CandidateService.apiCallPullCandidate(params);
@@ -187,11 +187,7 @@ export const JobApplicationDetails: React.FC = () => {
 
   useEffect(() => {
     if (jobOpeningMasterId) {
-      if (searchTerm.trim()) {
-        loadCandidates(searchTerm.trim());
-      } else {
-        loadCandidates();
-      }
+      loadCandidates(searchTerm.trim());
     }
   }, [jobOpeningMasterId, selectedStage]);
 
@@ -219,15 +215,15 @@ export const JobApplicationDetails: React.FC = () => {
     setIsRemarkSubmitted(false);
   }, [selectedCandidateId]);
 
+  useEffect(() => {
+    if (contentScrollRef.current) {
+      contentScrollRef.current.scrollTop = 0;
+    }
+  }, [activeTab, selectedCandidateId]);
+
   const searchCandidates = async (searchValue: string) => {
     setSearchTerm(searchValue);
-
-    if (searchValue.trim() === '') {
-      await loadCandidates();
-      return;
-    }
-
-    await loadCandidates(searchValue);
+    await loadCandidates(searchValue.trim());
   };
 
   const clearSearchCandidates = () => {
@@ -238,7 +234,7 @@ export const JobApplicationDetails: React.FC = () => {
 
   const selectedCandidate = candidates.find((candidate) => candidate.CandidateId === selectedCandidateId);
 
-    const stageTabs: TabItem[] = useMemo(
+  const stageTabs: TabItem[] = useMemo(
     () => [
       {
         id: ALL_STAGES_ID,
@@ -254,7 +250,7 @@ export const JobApplicationDetails: React.FC = () => {
     [applicationStages],
   );
 
-   const stageOptions = applicationStages.map((stage) => ({
+  const stageOptions = applicationStages.map((stage) => ({
     value: stage.Stage,
     label: stage.Stage,
   }));
@@ -263,7 +259,7 @@ export const JobApplicationDetails: React.FC = () => {
     if (!selectedCandidate) return;
 
     if (!remarkText.trim()) {
-      setRemarkError('Please enter a remark.');
+      setRemarkError('Remark is required.');
       return;
     }
 
@@ -306,7 +302,7 @@ export const JobApplicationDetails: React.FC = () => {
     if (newStage === selectedCandidate.ApplicationStatus) return;
 
     if (!isRemarkSubmitted) {
-      setRemarkError('Please submit a remark to change the stage.');
+      setRemarkError('Remark is required.');
       return;
     }
 
@@ -327,9 +323,16 @@ export const JobApplicationDetails: React.FC = () => {
         if (E.isRight(response)) {
           addToast({ type: 'success', title: response.right.SuccessMessage[0] });
           setIsRemarkSubmitted(false);
-          await loadCandidateRemarks(selectedCandidate.CandidateId);
+
+          setCandidates((prev) =>
+            prev.map((c) =>
+              c.CandidateId === selectedCandidate.CandidateId
+                ? { ...c, ApplicationStatus: newStage }
+                : c,
+            ),
+          );
+
           await loadApplicationStages();
-          await loadCandidates(searchTerm.trim() ? searchTerm.trim() : undefined);
         } else {
           addToast({ type: 'error', title: response.left.message });
         }
@@ -344,14 +347,30 @@ export const JobApplicationDetails: React.FC = () => {
   };
 
   const handleScheduleInterview = (candidate: CandidateData) => {
-    updateListState({
-      candidateId: candidate.CandidateId,
-      candidateName: candidate.FullName,
-    });
-    navigate('/scheduleinterview', {
-      state: { isComingFromJobApplicationDetails: true },
-    });
+    setCandidateToSchedule(candidate);
+    setIsScheduleModalOpen(true);
   };
+
+  const scheduleInitialCandidate = useMemo(
+    () =>
+      candidateToSchedule
+        ? {
+          candidateId: candidateToSchedule.CandidateId,
+          candidateName: candidateToSchedule.FullName,
+          stage: candidateToSchedule.ApplicationStatus,
+        }
+        : undefined,
+    [candidateToSchedule],
+  );
+
+  const scheduleInitialJobOpening = useMemo(
+    () => ({
+      jobOpeningId: jobOpeningMasterId,
+      jobRoleName: jobRoleName,
+      departmentId: departmentId,
+    }),
+    [jobOpeningMasterId, jobRoleName, departmentId],
+  );
 
   const inlineBreadcrumbItems = [
     { id: 'department', label: departmentName, path: '/jobOpenings' },
@@ -378,7 +397,7 @@ export const JobApplicationDetails: React.FC = () => {
         isShowAddButton={false}
       />
 
-      <div className=" grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-4">
+      <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-4">
         <div className="min-w-0 lg:col-span-1 bg-white">
           <aside className="flex flex-col rounded-lg border border-gray-200 p-4">
             <h2 className="shrink-0 pb-3 text-base font-semibold text-gray-900">Stages</h2>
@@ -394,16 +413,21 @@ export const JobApplicationDetails: React.FC = () => {
         <div className="min-w-0 lg:col-span-3">
           <Breadcrumb isinline items={inlineBreadcrumbItems} className="mb-3" />
 
-          <div className=" grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">
             <section
               className="bg-white flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border border-gray-200 p-4"
               style={{ height: candidatePanelHeight }}
             >
-              <h2 className="shrink-0 pb-3 text-sm text-base font-semibold text-gray-500">Candidates</h2>
+              <h2 className="shrink-0 pb-3 text-sm font-semibold text-gray-500">Candidates</h2>
 
-              <div className="thin-scroll min-h-0 w-full min-w-0 flex-1 space-y-5 overflow-y-auto !overflow-x-hidden pr-1">
+              <div
+                className={`thin-scroll min-h-0 w-full min-w-0 flex-1 overflow-y-auto !overflow-x-hidden pr-1 ${candidates.length === 0
+                  ? 'flex items-center justify-center'
+                  : 'space-y-5'
+                  }`}
+              >
                 {candidates.length === 0 ? (
-                  <NoDataView message="No candidates match this filter" />
+                  <NoDataView message="No candidates data found" />
                 ) : (
                   candidates.map((row) => {
                     const { bg, text } = getInterviewStatusColor(row.ApplicationStatus || '');
@@ -411,11 +435,10 @@ export const JobApplicationDetails: React.FC = () => {
                     return (
                       <div
                         key={row.CandidateId}
-                        className={`min-w-0 cursor-pointer overflow-hidden rounded-lg border p-3 transition-colors ${
-                          selectedCandidateId === row.CandidateId
-                            ? 'border-l-4 border-l-[#00236f] bg-[#f3f3fe]'
-                            : 'border-gray-200 bg-white hover:border-blue-300 hover:bg-gray-50'
-                        }`}
+                        className={`min-w-0 cursor-pointer overflow-hidden rounded-lg border p-3 transition-colors ${selectedCandidateId === row.CandidateId
+                          ? 'border-gray-200 border-l-4 border-l-[#00236f] bg-[#f3f3fe]'
+                          : 'border-gray-200 bg-white hover:border-blue-300 hover:bg-gray-50'
+                          }`}
                         onClick={() => setSelectedCandidateId(row.CandidateId)}
                       >
                         <div className="mb-6 flex items-start justify-between gap-3">
@@ -467,12 +490,14 @@ export const JobApplicationDetails: React.FC = () => {
                             </span>
                             <span className="flex min-w-0 flex-1 items-center gap-2 text-gray-600">
                               <Building className="h-4 w-4 shrink-0" />
-                              <TooltipText
-                                text={row.CurrentCompany || '-'}
-                                maxWidth="100%"
-                                tooltipThreshold={16}
-                                isApplyBgTextColor
-                              />
+                              <div className="min-w-0 flex-1" title={row.CurrentCompany || ''}>
+                                <TooltipText
+                                  text={row.CurrentCompany || '-'}
+                                  maxWidth="100%"
+                                  tooltipThreshold={10}
+                                  isApplyBgTextColor
+                                />
+                              </div>
                             </span>
                           </div>
                           <div className="flex min-w-0 items-center justify-between gap-2">
@@ -516,7 +541,7 @@ export const JobApplicationDetails: React.FC = () => {
                 <>
                   <div className="bg-white flex min-h-0 flex-1 flex-col">
                     <div className="shrink-0 border-b border-gray-200 pb-4">
-                      <h2 className="text-sm text-base font-semibold text-gray-500">Candidate Details</h2>
+                      <h2 className="text-sm font-semibold text-gray-500">Candidate Details</h2>
 
                       <div className="mt-4 flex min-w-0 items-start gap-3">
                         {selectedCandidate.Photograph ? (
@@ -546,7 +571,12 @@ export const JobApplicationDetails: React.FC = () => {
                               <div className="shrink-0">
                                 <Button
                                   onClick={() => handleScheduleInterview(selectedCandidate)}
-                                  disabled={selectedCandidate.ApplicationStatus !== 'Interview'}
+                                  disabled={
+                                    !canAction ||
+                                    isLoading ||
+                                    (selectedCandidate.ApplicationStatus !== 'Interview Round 1' &&
+                                      selectedCandidate.ApplicationStatus !== 'Interview Round 2')
+                                  }
                                   color="green"
                                   colorMode="light"
                                   size="sm"
@@ -571,15 +601,8 @@ export const JobApplicationDetails: React.FC = () => {
                               <span className="block text-sm text-gray-500">-</span>
                             )}
                             <span className="block text-sm text-gray-500">
-                              {selectedCandidate.MobileNo || '-'}
+                              {selectedCandidate.MobileNo ? `+91 ${selectedCandidate.MobileNo}` : '-'}
                             </span>
-                            <TooltipText
-                              text={selectedCandidate.WorkLocation || '-'}
-                              maxWidth="100%"
-                              tooltipThreshold={28}
-                              isApplyBgTextColor
-                              tooltipClassName="text-sm text-gray-500"
-                            />
                           </div>
                         </div>
                       </div>
@@ -594,22 +617,21 @@ export const JobApplicationDetails: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="thin-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto py-4">
+                    <div
+                      ref={contentScrollRef}
+                      className="thin-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto py-4"
+                    >
                       {activeTab === 'Overview' && (
                         <div>
                           <div className="grid grid-cols-1 gap-x-5 gap-y-6 sm:grid-cols-2">
                             <FieldItem
                               label="Current Role"
-                              value={`${selectedCandidate.CurrentRole || '-'} at ${
-                                selectedCandidate.CurrentCompany || '-'
-                              }`}
+                              value={`${selectedCandidate.CurrentRole || '-'} at ${selectedCandidate.CurrentCompany || '-'
+                                }`}
                             />
                             <FieldItem
                               label="Experience"
-                              value={
-                                selectedCandidate.YearsOfExperience
-                                  ? `${selectedCandidate.YearsOfExperience} years`
-                                  : ''}
+                              value={selectedCandidate.YearsOfExperience + " years"}
                             />
                             <FieldItem
                               label="Current CTC"
@@ -627,10 +649,7 @@ export const JobApplicationDetails: React.FC = () => {
                             />
                             <FieldItem
                               label="Notice Period"
-                              value={
-                                selectedCandidate.NoticePeriod
-                                  ? `${selectedCandidate.NoticePeriod} days`
-                                  : ''}
+                              value={selectedCandidate.NoticePeriod + " Days"}
                             />
                             <FieldItem
                               label="Referred By"
@@ -638,14 +657,7 @@ export const JobApplicationDetails: React.FC = () => {
                             />
                             <FieldItem
                               label="Address"
-                              value={
-                                <TooltipText
-                                  text={selectedCandidate.WorkLocation}
-                                  maxWidth="100%"
-                                  tooltipThreshold={50}
-                                  tooltipClassName="text-sm font-medium"
-                                />
-                              }
+                              value={selectedCandidate.Address || '-'}
                               className="sm:col-span-2"
                             />
                             <FieldItem
@@ -665,10 +677,10 @@ export const JobApplicationDetails: React.FC = () => {
                           <hr className="mt-6 border-t border-gray-200" />
 
                           <p className="mb-3 mt-4 text-sm font-normal text-gray-500">
-                            Education
+                            Qualification
                           </p>
                           <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
-                            <h4 className="text-sm font-medium text-gray-900">
+                            <h4 className="text-sm font-medium text-gray-900 capitalize">
                               {selectedCandidate.HighestQualification || '-'}
                             </h4>
                             <p className="mt-1 text-sm font-normal text-gray-500">
@@ -693,7 +705,7 @@ export const JobApplicationDetails: React.FC = () => {
                                 htmlFor="candidate-remark"
                                 className="mb-2 block text-base font-medium text-gray-900"
                               >
-                                Add Remark
+                                Enter Remark <span className="ml-1 text-red-500">*</span>
                               </label>
                               <div className="flex items-start gap-2">
                                 <div className="min-w-0 flex-1">
@@ -720,27 +732,38 @@ export const JobApplicationDetails: React.FC = () => {
                             </form>
                           )}
 
-                          <div className="space-y-3">
+                          <div className={`space-y-3 ${remarks.length === 0 ? 'flex items-center justify-center py-12' : ''}`}>
                             {remarks.length === 0 ? (
                               <NoDataView message="No remarks found" />
                             ) : (
-                              remarks.map((remark) => (
-                                <div key={remark.CreatedBy}>
-                                  <div className="mb-1.5 text-sm font-medium text-gray-500">
-                                    <TooltipText
-                                      text={`${remark.CreatedBy} - ${remark.CreatedByDesignationName} `}
-                                      maxWidth="100%"
-                                      tooltipThreshold={30}
-                                      isApplyBgTextColor
-                                    />
+                              remarks.map((remark, index) => {
+                                const author = [remark.CreatedBy, remark.CreatedByDesignationName]
+                                  .filter(Boolean)
+                                  .join(' - ') || 'Remark';
+
+                                return (
+                                  <div key={remark.CandidateRemarkId || `${remark.CreatedBy}-${index}`}>
+                                    <div className="mb-1 flex items-center justify-between gap-2 text-sm font-medium text-gray-500">
+                                      <TooltipText
+                                        text={author}
+                                        maxWidth="100%"
+                                        tooltipThreshold={30}
+                                        isApplyBgTextColor
+                                      />
+                                      {remark.CreatedDate && (
+                                        <span className="shrink-0 text-xs text-gray-400">
+                                          {formatDate_dd_MonthName_yy(remark.CreatedDate)}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="rounded-lg bg-gray-50 p-4 text-sm text-gray-900">
+                                      <span className="block whitespace-pre-wrap break-words text-left">
+                                        {remark.Remark?.trim() ? remark.Remark : '-'}
+                                      </span>
+                                    </div>
                                   </div>
-                                  <div className="rounded-lg bg-gray-50 p-4 text-sm text-gray-900">
-                                    <span className="block whitespace-pre-wrap break-words text-left">
-                                      {remark.Remark}
-                                    </span>
-                                  </div>
-                                </div>
-                              ))
+                                );
+                              })
                             )}
                           </div>
                         </div>
@@ -758,20 +781,18 @@ export const JobApplicationDetails: React.FC = () => {
                                   <div className="flex flex-col items-center">
                                     <div className="h-4 w-4 shrink-0 rounded-full bg-blue-600" />
                                     <div
-                                      className={`w-[3px] min-h-[40px] flex-1 ${
-                                        index === timeline.length - 1 ? 'bg-blue-200' : 'bg-blue-600'
-                                      }`}
+                                      className={`w-[3px] min-h-[40px] flex-1 ${index === timeline.length - 1 ? 'bg-blue-200' : 'bg-blue-600'
+                                        }`}
                                     />
                                   </div>
 
                                   <div className="pb-5">
                                     <div className="flex items-start justify-between gap-3">
                                       <h4
-                                        className={`text-base text-gray-900 ${
-                                          index === timeline.length - 1
-                                            ? 'font-semibold'
-                                            : 'font-normal'
-                                        }`}
+                                        className={`text-base text-gray-900 ${index === timeline.length - 1
+                                          ? 'font-semibold'
+                                          : 'font-normal'
+                                          }`}
                                       >
                                         {item.Stage}
                                       </h4>
@@ -821,12 +842,35 @@ export const JobApplicationDetails: React.FC = () => {
                   )}
                 </>
               ) : (
-                <NoDataView message="Select a candidate to view details" />
+                <div className="flex flex-1 items-center justify-center h-full">
+                  <NoDataView message="No candidates data found" />
+                </div>
               )}
             </section>
           </div>
         </div>
       </div>
+
+      <ScheduleInterviewModal
+        isOpen={isScheduleModalOpen}
+        onClose={() => {
+          setIsScheduleModalOpen(false);
+          setCandidateToSchedule(null);
+        }}
+        onSuccess={async () => {
+          await loadApplicationStages();
+          await loadCandidates(searchTerm.trim());
+          if (selectedCandidate) {
+            await loadCandidateRemarks(selectedCandidate.CandidateId);
+          }
+        }}
+        initialCandidate={scheduleInitialCandidate}
+        initialJobOpening={scheduleInitialJobOpening}
+        isDepartmentDisabled={true}
+        isJobOpeningDisabled={true}
+        isCandidateDisabled={true}
+        isStageDisabled={true}
+      />
     </div>
   );
 };

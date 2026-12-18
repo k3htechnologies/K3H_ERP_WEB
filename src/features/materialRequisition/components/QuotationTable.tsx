@@ -1,11 +1,12 @@
 import { useMemo, useState, useCallback, useEffect } from "react"
 import { DataTableEditable, type EditableColumnGroup, type EditableTableColumn } from "@/ui/components/DataTable/DataTableEditable"
-import TooltipText from "@/ui/components/Tooltip/TooltipText"
-import { computeAmount, computeAmountInstallation, computeGrandTotal } from "@/features/materialRequisition/utils/finalizeVendorUtils"
+import { computeAmountInstallation, computeGrandTotal } from "@/features/materialRequisition/utils/finalizeVendorUtils"
 import { Input } from "@/ui/components/forms/Input"
 import { allowPercentage, filterNumbersWithDecimal } from "@/core/utils/fileValidation"
 import { formatCurrency } from "@/core/utils/comman"
 import useToast from "@/core/hooks/useToast";
+import { useMenuPermissions } from "@/features/menu/hooks/useMenuPermissions"
+
 
 type Row =
     {
@@ -20,42 +21,63 @@ type Row =
         TGST?: number | string
         Amount: number
         Installation: number
-        Logistics?: string
+        MaterialRequisitionDetailId?: number
+        IsFinalized: boolean;
+        ApprovalStatus: string | null;
+        IsFinalizedByOtherVendor: boolean;
     }
 
 interface Props {
     data: Row[]
     isEditable?: boolean
+    isAnotherVendorEditing?: boolean;
     columns?: EditableTableColumn[]
     onChange?: (rows: Row[]) => void
     vendorId?: number
     termId?: number
     onSave?: (rows: Row[]) => void
     onEditModeChange?: (isEditing: boolean) => void
-    VendorFinalizationApprovalStatus?: string
+    MaterialRequisitionStatus?: string
+    MaterialRequisitionApprovalStatus?: string
     VendorGSTNumber?: string
     CompanyGSTNumber?: string
+    IsPendingMaterialRequisitionDetail?: boolean
     addToast?: ReturnType<typeof useToast>["addToast"]
+    onCancel?: () => void;
 }
 
-export const FinalizedVendorQuotationTable: React.FC<Props> = ({
+const normalizeRows = (items: Row[]): Row[] => items.map(row => Number(row.MaterialRequisitionDetailId) === 0 ? { ...row, MaterialName: row.MaterialName ?? "" } : row);
+
+export const QuotationTable: React.FC<Props> = ({
     data,
     onChange,
     onSave,
     onEditModeChange,
-    VendorFinalizationApprovalStatus,
+    MaterialRequisitionStatus,
+    MaterialRequisitionApprovalStatus,
     VendorGSTNumber,
     CompanyGSTNumber,
-    addToast
+    IsPendingMaterialRequisitionDetail,
+    addToast,
+    onCancel,
+    isAnotherVendorEditing
 }) => {
-    const [rows, setRows] = useState<Row[]>(data)
-    const [stagedRows, setStagedRows] = useState<Row[]>(data)
+    const [rows, setRows] = useState<Row[]>(() => normalizeRows(data))
+    const [stagedRows, setStagedRows] = useState<Row[]>(() => normalizeRows(data))
     const [isEditing, setIsEditing] = useState(false)
+    const { canAction } = useMenuPermissions('Get Quotation');
+
+    const isEditDisabled =
+        !canAction ||
+        !IsPendingMaterialRequisitionDetail ||
+        ["CLOSED", "COMPLETED"].includes(MaterialRequisitionStatus?.trim().toUpperCase() ?? "") ||
+        MaterialRequisitionApprovalStatus?.trim().toUpperCase() !== "APPROVED";
 
     useEffect(() => {
         if (!isEditing) {
-            setRows(data)
-            setStagedRows(data)
+            const normalizedData = normalizeRows(data)
+            setRows(normalizedData)
+            setStagedRows(normalizedData)
         }
     }, [data, isEditing]);
 
@@ -64,14 +86,16 @@ export const FinalizedVendorQuotationTable: React.FC<Props> = ({
             (isEditing ? stagedRows : rows).map(r => ({
                 ...r,
                 id: r.id ?? `row-${r.MaterialName}-${r.MaterialQuantity}`,
-                Amount: r.Logistics ? (r.Amount ?? 0) : computeAmount(r),  // ← key fix
+                Amount: Number((r as any).MaterialRequisitionDetailId) === 0 ? Number(r.Amount ?? 0) : computeAmountInstallation(r),
             })),
         [rows, stagedRows, isEditing]
     )
 
     const handleChange = useCallback((newRows: Row[]) => {
-        const updatedRows = newRows.map(row => {
-            const amount = computeAmount(row);
+
+        const updatedRows = normalizeRows(newRows).map(row => {
+
+            const amount = Number(row.MaterialRequisitionDetailId) === 0 ? Number(row.Amount || 0) : computeAmountInstallation(row);
 
             if (amount <= 0) {
                 return {
@@ -88,21 +112,22 @@ export const FinalizedVendorQuotationTable: React.FC<Props> = ({
 
         setStagedRows(updatedRows);
 
-        onChange?.(updatedRows);
     }, [onChange]);
 
     const handleSave = () => {
 
+        const invalidInstallationRow = stagedRows.find(row => Number(row.MaterialRequisitionDetailId) !== 0 && Number(row.Installation || 0) > 0 && Number(row.MaterialPerUnit || 0) <= 0);
+
+        if (invalidInstallationRow) {
+            addToast?.({ type: "error", title: "Unit Price must be greater than 0 when Installation Amount is entered" });
+            return;
+        }
         const invalidPercentageRow = stagedRows.find(row => {
             const cgst = Number(row.CGST || 0);
             const sgst = Number(row.SGST || 0);
             const igst = Number(row.TGST || 0);
 
-            return (
-                cgst >= 100 ||
-                sgst >= 100 ||
-                igst >= 100
-            );
+            return (cgst >= 100 || sgst >= 100 || igst >= 100);
         });
 
         if (invalidPercentageRow) {
@@ -130,7 +155,7 @@ export const FinalizedVendorQuotationTable: React.FC<Props> = ({
         onSave?.(
             stagedRows.map(r => ({
                 ...r,
-                Amount: r.Logistics ? (r.Amount ?? 0) : computeAmount(r),
+                Amount: Number((r as any).MaterialRequisitionDetailId) === 0 ? Number(r.Amount ?? 0) : computeAmountInstallation(r),
             }))
         );
 
@@ -140,9 +165,10 @@ export const FinalizedVendorQuotationTable: React.FC<Props> = ({
 
 
     const handleCancel = () => {
-        setStagedRows(rows)
+        setStagedRows(normalizeRows(rows));
         setIsEditing(false)
         onEditModeChange?.(false)
+        onCancel?.();
     }
 
     const GROUPS: EditableColumnGroup[] = [
@@ -154,12 +180,14 @@ export const FinalizedVendorQuotationTable: React.FC<Props> = ({
 
 
     const hasAmount = (row: Row) => {
-        const amount = computeAmount(row);
+
+        const amount = Number(row.MaterialRequisitionDetailId) === 0 ? Number(row.Amount || 0) : computeAmountInstallation(row);
 
         return amount > 0;
     };
 
     const getGSTType = () => {
+
         const vendorStateCode = VendorGSTNumber?.trim().substring(0, 2);
         const companyStateCode = CompanyGSTNumber?.trim().substring(0, 2);
 
@@ -179,11 +207,12 @@ export const FinalizedVendorQuotationTable: React.FC<Props> = ({
     };
 
     const { isSameState, isDifferentState } = getGSTType();
+    const hasFinalizedRow = rows.some(row => row.IsFinalizedByOtherVendor === true);
 
     const columns: EditableTableColumn[] = useMemo(() => [
         {
             key: "MaterialOrService",
-            label: "MATERIAL / SERVICE",
+            label: "MATERIAL (M) / SERVICE (S)",
             type: "readonly",
             editable: false,
             width: 200,
@@ -191,36 +220,47 @@ export const FinalizedVendorQuotationTable: React.FC<Props> = ({
             headerClassName: "bg-[#1E3A5F] text-white tracking-[1px]",
             cellClassName: "font-medium text-gray-900",
             render: (_value, row) => {
-                const isService = !!row?.Logistics
+                const isService = Number(row?.MaterialRequisitionDetailId) === 0;
+
                 return (
-                    <div className="flex flex-col">
-                        {row.MaterialRequisitionType?.toUpperCase() === "IN - DIRECT" ? (
-                            <>
-                                <span className="text-gray-900">
-                                    {row?.MaterialName || row?.Logistics || ""}
-                                </span>
+                    <div className="flex items-start gap-2">
 
-                                <span className="text-gray-400 text-xs">
-                                    <TooltipText text={row?.SubMaterialName || ""} />
-                                </span>
-                            </>
-                        ) :
-                            <>
-                                <span className="text-gray-900">
-                                    {row?.Level4Name || row?.Logistics || ""}
-                                </span>
-                            </>
-                        }
-
-
-                        <span className={`mt-1 inline-block px-2 py-0.5 text-xs rounded-full font-semibold w-fit
-                           ${isService ? "bg-purple-100 text-purple-700" : "bg-blue-100 text-blue-700"}`}>
-                            {isService ? "SERVICE" : "MATERIAL"}
+                        <span
+                            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${isService
+                                ? "bg-purple-100 text-purple-700"
+                                : "bg-blue-100 text-blue-700"
+                                }`}
+                            title={isService ? "Service" : "Material"}
+                        >
+                            {isService ? "S" : "M"}
                         </span>
 
+                        <div className="flex min-w-0 flex-col">
+                            {isService ? (
+                                <span className="text-gray-900">
+                                    {row?.MaterialName || ""}
+                                </span>
+                            ) : row.MaterialRequisitionType?.trim().toUpperCase() === "IN - DIRECT" ? (
+                                <>
+                                    <span className="text-gray-900">
+                                        {row?.MaterialName || ""}
+                                    </span>
+
+                                    <span className="text-gray-500 text-xs whitespace-normal break-words">
+                                        {row?.SubMaterialName || ""}
+                                    </span>
+                                </>
+                            ) : (
+                                <span className="text-gray-900">
+                                    {row?.Level4Name || ""}
+                                </span>
+                            )}
+                        </div>
+
                     </div>
-                )
+                );
             }
+
         },
         {
             key: "MaterialQuantity",
@@ -232,18 +272,22 @@ export const FinalizedVendorQuotationTable: React.FC<Props> = ({
             headerClassName: "bg-[#1E3A5F] text-white tracking-[1px]",
             render: (_value, row) => (
                 <div className="w-full flex justify-end items-start p-0 m-0">
-                    <span className="bg-gray-200 text-gray-700 text-xs font-medium rounded px-2 py-1 leading-none">
-                        {row?.MaterialQuantity || "-"}{" "}
-                        {row?.MaterialRequisitionType?.trim().toUpperCase() === "DIRECT"
-                            ? row?.Level4SubMaterialUomCode
-                            : row?.UomCode}
-                    </span>
+
+                    {Number(row?.MaterialRequisitionDetailId) !== 0 && (
+                        <span className="bg-gray-200 text-gray-700 text-xs font-medium rounded px-2 py-1 leading-none">
+                            {row?.MaterialQuantity || "-"}{" "}
+                            {row?.MaterialRequisitionType?.trim().toUpperCase() === "DIRECT"
+                                ? row?.Level4SubMaterialUomCode
+                                : row?.UomCode}
+                        </span>
+                    )}
+
                 </div>
             )
         },
         {
             key: "MaterialPerUnit",
-            label: "UNIT PRICE (₹)",
+            label: "PRICE / UNIT (₹)",
             type: "number",
             editable: isEditing,
             width: 120,
@@ -252,7 +296,7 @@ export const FinalizedVendorQuotationTable: React.FC<Props> = ({
             headerClassName: "bg-[#253E60] text-white tracking-[0.8px]",
             render: (_value, row) => {
 
-                if (row?.Logistics) return
+                if (Number(row?.MaterialRequisitionDetailId) === 0) return
 
                 <span className="inline-flex items-center justify-center min-w-[70px] px-3 py-1.5 rounded-md bg-gradient-to-r from-gray-100 to-gray-200 border border-gray-300 text-gray-500 text-xs font-semibold shadow-sm">
                     —
@@ -268,11 +312,16 @@ export const FinalizedVendorQuotationTable: React.FC<Props> = ({
             },
             renderEditor: (_value, onChange, row) => {
 
-                if (row?.Logistics) return <span className=" text-gray-300">-</span>
+                if (row.IsFinalizedByOtherVendor || Number(row.MaterialRequisitionDetailId) === 0) {
+                    return <div className="flex justify-end w-full">
+                        <span className="bg-gray-200 text-gray-700 text-xs font-medium rounded px-2 py-1">
+                            {row?.MaterialPerUnit || '-'}
+                        </span>
+                    </div>;
+                }
 
                 return (
                     <Input
-
                         type="text"
                         value={row?.MaterialPerUnit ?? 0}
                         onChange={(e) => onChange(filterNumbersWithDecimal(e.target.value))}
@@ -284,7 +333,7 @@ export const FinalizedVendorQuotationTable: React.FC<Props> = ({
         },
         {
             key: "Installation",
-            label: "INSTALL (₹)",
+            label: "INSTALL / UNIT (₹)",
             type: "number",
             editable: isEditing,
             width: 120,
@@ -293,7 +342,7 @@ export const FinalizedVendorQuotationTable: React.FC<Props> = ({
             headerClassName: "bg-[#253E60] text-white tracking-[1px]",
             render: (_value, row) => {
 
-                if (row?.Logistics) return
+                if (Number(row?.MaterialRequisitionDetailId) === 0) return
 
                 <span className="inline-flex items-center justify-center min-w-[70px] px-3 py-1.5 rounded-md bg-gradient-to-r from-gray-100 to-gray-200 border border-gray-300 text-gray-500 text-xs font-semibold shadow-sm">
                     —
@@ -302,21 +351,25 @@ export const FinalizedVendorQuotationTable: React.FC<Props> = ({
                 return (
                     <div className="flex justify-end w-full">
                         <span className="bg-gray-200 text-gray-700 text-xs font-medium rounded px-2 py-1">
-                            {row?.Installation || '-'}
+                            {row?.Installation || 0}
                         </span>
                     </div>
                 )
             },
             renderEditor: (_value, onChange, row) => {
 
-                if (row?.Logistics) return <span className=" text-gray-300">-</span>
+                if (row.IsFinalizedByOtherVendor || Number(row.MaterialRequisitionDetailId) === 0) {
+                    return <div className="flex justify-end w-full">
+                        <span className="bg-gray-200 text-gray-700 text-xs font-medium rounded px-2 py-1">
+                            {row?.Installation || '-'}
+                        </span>
+                    </div>;
+                }
 
                 return (
                     <Input
-
                         type="text"
                         value={row?.Installation ?? 0}
-
                         onChange={(e) => onChange(filterNumbersWithDecimal(e.target.value))}
 
                     />
@@ -334,8 +387,11 @@ export const FinalizedVendorQuotationTable: React.FC<Props> = ({
             align: "right",
             prefix: "₹",
             headerClassName: "bg-[#253E60] text-white tracking-[1px]",
+
+
             renderEditor: (_value, onChange, row) => {
-                if (row.Logistics) {
+
+                if (Number(row.MaterialRequisitionDetailId) === 0 && !hasFinalizedRow) {
                     return (
                         <Input
                             type="text"
@@ -345,6 +401,7 @@ export const FinalizedVendorQuotationTable: React.FC<Props> = ({
                         />
                     )
                 }
+
                 return (
                     <span className="w-full block text-right pr-1 font-bold text-black-300">
                         {formatCurrency(computeAmountInstallation(row))}
@@ -353,7 +410,7 @@ export const FinalizedVendorQuotationTable: React.FC<Props> = ({
             },
             render: (_value, row) => (
                 <span className="w-full block text-right pr-1">
-                    ₹{(row.Logistics ? (row.Amount ?? 0) : computeAmountInstallation(row)).toLocaleString()}
+                    ₹{(Number(row.MaterialRequisitionDetailId) === 0 ? (row.Amount ?? 0) : computeAmountInstallation(row)).toLocaleString()}
                 </span>
             )
         },
@@ -367,13 +424,12 @@ export const FinalizedVendorQuotationTable: React.FC<Props> = ({
             align: "right",
             headerClassName: "bg-[#2A3F5F] text-yellow-200 tracking-[1.1px]",
             suffix: "%",
-
             renderEditor: (_value, onChange, row) => {
 
-                if (!isSameState || !hasAmount(row)) {
+                if ((Number(row.MaterialRequisitionDetailId) === 0 && hasFinalizedRow) || !isSameState || !hasAmount(row) || row.IsFinalizedByOtherVendor) {
                     return (
-                        <span className="text-gray-300 text-right block">
-                            -
+                        <span className="text-gray-400 text-right block">
+                            {row.CGST || "-"}
                         </span>
                     );
                 }
@@ -394,10 +450,7 @@ export const FinalizedVendorQuotationTable: React.FC<Props> = ({
                 );
             },
 
-            cellClassName: (value) =>
-                value !== 0
-                    ? "text-yellow-600 font-semibold bg-yellow-50"
-                    : "text-gray-400 font-semibold bg-gray-100"
+            cellClassName: (value) => value !== 0 ? "text-yellow-600 font-semibold bg-yellow-50" : "text-gray-400 font-semibold bg-gray-100"
         },
 
         {
@@ -411,10 +464,10 @@ export const FinalizedVendorQuotationTable: React.FC<Props> = ({
             suffix: "%",
             renderEditor: (_value, onChange, row) => {
 
-                if (!isSameState || !hasAmount(row)) {
+                if ((Number(row.MaterialRequisitionDetailId) === 0 && hasFinalizedRow) || !isSameState || !hasAmount(row) || row.IsFinalizedByOtherVendor) {
                     return (
                         <span className="text-gray-300 text-right block">
-                            -
+                            {row.SGST || "-"}
                         </span>
                     );
                 }
@@ -433,10 +486,7 @@ export const FinalizedVendorQuotationTable: React.FC<Props> = ({
                     />
                 );
             },
-            cellClassName: (value) =>
-                value !== 0
-                    ? "text-yellow-600 font-semibold bg-yellow-50"
-                    : "text-gray-400 font-semibold bg-gray-100"
+            cellClassName: (value) => value !== 0 ? "text-yellow-600 font-semibold bg-yellow-50" : "text-gray-400 font-semibold bg-gray-100"
         },
 
         {
@@ -450,10 +500,10 @@ export const FinalizedVendorQuotationTable: React.FC<Props> = ({
             suffix: "%",
             renderEditor: (_value, onChange, row) => {
 
-                if (!isDifferentState || !hasAmount(row)) {
+                if ((Number(row.MaterialRequisitionDetailId) === 0 && hasFinalizedRow) || !isSameState || !hasAmount(row) || row.IsFinalizedByOtherVendor) {
                     return (
                         <span className="text-gray-300 text-right block">
-                            -
+                            {row.TGST ?? "-"}
                         </span>
                     );
                 }
@@ -474,10 +524,7 @@ export const FinalizedVendorQuotationTable: React.FC<Props> = ({
                     />
                 );
             },
-            cellClassName: (value) =>
-                value !== 0
-                    ? "text-yellow-600 font-semibold bg-yellow-50"
-                    : "text-gray-400 font-semibold bg-gray-100"
+            cellClassName: (value) => value !== 0 ? "text-yellow-600 font-semibold bg-yellow-50" : "text-gray-400 font-semibold bg-gray-100"
         },
         {
             key: "Total",
@@ -496,39 +543,50 @@ export const FinalizedVendorQuotationTable: React.FC<Props> = ({
     return (
         <div className="space-y-4 rounded-xl">
             <div className="flex items-center justify-between">
-                <div className="text-lg font-semibold text-gray-900">
-                    Quotation
-                </div>
-                {
-                    !VendorFinalizationApprovalStatus?.toUpperCase().includes("APPROVED") && (
-                        !isEditing ? (
 
-                            <button
-                                onClick={() => {
-                                    setIsEditing(true)
-                                    onEditModeChange?.(true)
-                                }}
-                                className="px-4 py-2 text-md bg-blue-600 hover:bg-blue-700 text-white rounded-lg">
-                                Edit
-                            </button>
-                        ) : (
-                            <div className="flex gap-2">
+                <div className="flex flex-col gap-1">
 
-                                <button
-                                    onClick={handleCancel}
-                                    className="px-4 py-2 text-md bg-gray-200 hover:bg-gray-300 rounded-lg">
-                                    Cancel
-                                </button>
+                    <div className="text-md font-medium text-gray-900">
+                        Quotation
+                    </div>
 
-                                <button
-                                    onClick={handleSave}
-                                    className="px-4 py-2 text-md bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg">
-                                    Save
-                                </button>
-
-                            </div>
-                        )
+                    {(isEditing || isAnotherVendorEditing) && (
+                        <span className="text-xs font-medium text-blue-600">
+                            <strong>Note:</strong> Only one vendor quotation can be edited
+                            at a time. Please save or cancel before editing another.
+                        </span>
                     )}
+
+                </div>
+
+                {!isEditDisabled && !isAnotherVendorEditing && (!isEditing ? (
+
+                    <button
+                        onClick={() => {
+                            setIsEditing(true)
+                            onEditModeChange?.(true)
+                        }}
+                        className="px-4 py-2 text-md bg-blue-600 hover:bg-blue-700 text-white rounded-lg">
+                        Edit
+                    </button>
+                ) : (
+                    <div className="flex gap-2">
+
+                        <button
+                            onClick={handleCancel}
+                            className="px-4 py-2 text-md bg-gray-200 hover:bg-gray-300 rounded-lg">
+                            Cancel
+                        </button>
+
+                        <button
+                            onClick={handleSave}
+                            className="px-4 py-2 text-md bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg">
+                            Save
+                        </button>
+
+                    </div>
+                )
+                )}
             </div>
 
             <DataTableEditable

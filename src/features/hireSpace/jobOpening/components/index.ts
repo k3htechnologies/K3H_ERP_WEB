@@ -2,3 +2,4 @@ export { InterviewCalendar, type InterviewCalendarView } from './InterviewCalend
 export { InterviewDetailsPanel } from './InterviewDetailsPanel'
 export { InterviewEventChip } from './InterviewEventChip'
 export { SkillBadges } from './SkillBadges'
+export { ScheduleInterviewModal } from './ScheduleInterviewModal'

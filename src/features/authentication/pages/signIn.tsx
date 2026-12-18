@@ -204,7 +204,7 @@ export function SignIn() {
                 {/* Main Centered Container */}
                 <div className="relative z-10 w-full max-w-8xl mx-auto px-6 py-4 flex flex-col md:flex-row justify-center items-center gap-20 md:gap-34 lg:gap-44 xl:gap-64">
                     {/* Left Element */}
-                    <div className="hidden md:flex w-full md:w-auto justify-center">
+                    <div className="hidden md:flex md:w-auto justify-center">
                         <div>
                             <OrbitShowcase logo={appLogo} />
                         </div>
@@ -316,6 +316,8 @@ export function SignIn() {
                                                 setOtp(value);
                                             }}
                                         />
+
+
 
                                         <Button
                                             data-testid="verify-otp-btn"
@@ -429,7 +431,7 @@ export function SignIn() {
 
                                         <span className="flex items-center gap-1">
                                             <Phone className="w-4 h-4" />
-                                            +91 9975535595
+                                            +91 9594518028
                                         </span>
                                     </div>
                                 </div>
@@ -441,7 +443,7 @@ export function SignIn() {
 
                                     <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-gray-600">
                                         <li>
-                                            Do not share your OTP or MPIN with anyone.
+                                            Do not share your{" "} <span className="font-bold text-black-600">OTP</span> {" "}or{" "}  <span className="font-bold text-black-600">MPIN</span> {" "}with anyone.
                                         </li>
                                         <li>
                                             Always keep your login credentials confidential.

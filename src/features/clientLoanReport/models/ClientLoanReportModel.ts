@@ -6,11 +6,13 @@ export interface FilterWithPaginationClientLoanReport {
     ProjectName: string | null;
     ProjectId: number;
     ApplicantName: string | null;
+    ApplicantMobileNumber: string | null;
     Wing: string;
     Flat: string;
     Floor: string;
     Configuration: string;
-    AgreementValue: number;
+    AgreementValue?: number;
+    BankStatusClosedActive: string;
     SortBy?: string
     ExportType?: "Excel" | "PDF";
 }

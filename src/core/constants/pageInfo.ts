@@ -750,6 +750,13 @@ export const getPageInfo = (path: string) => {
         description: "Streamlined material requests for efficient project execution",
       };
 
+    case "vendorOutstandingReport":
+      return {
+        title: "Vendor Outstanding Report",
+        description: "Streamlined material requests for efficient project execution",
+      };
+
+
     //STORE STOCK MANAGEMENT
     case "stock":
       return {
@@ -765,14 +772,14 @@ export const getPageInfo = (path: string) => {
         description: "Manage customer profiles, contact information, and related details in one place",
       };
 
-      //MANAGMENT REPORT
+    //MANAGMENT REPORT
     case "moduleApprovalReport":
       return {
         title: "Module Approval Report",
         description: "Manage customer profiles, contact information, and related details in one place",
       };
 
-      //DESIGN & DEVELOPMENT
+    //DESIGN & DEVELOPMENT
     case "agreementPlan":
       return {
         title: "Agreement Plan",

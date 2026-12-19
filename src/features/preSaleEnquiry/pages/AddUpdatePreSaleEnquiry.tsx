@@ -148,7 +148,7 @@ export const AddUpdatePreSaleEnquiry: React.FC = () => {
     const [isDisable, setIsDisable] = useState<boolean>();
 
     const [dropdownLabels, setDropdownLabels] = useState<{
-        projectName?:string;
+        projectName?: string;
         channelPartnerName?: string;
         MobileNumber?: string;
         SalesAdvisor?: string;
@@ -268,7 +268,7 @@ export const AddUpdatePreSaleEnquiry: React.FC = () => {
                         }));
 
                         setDropdownLabels({
-                            projectName:e.ProjectName || "",
+                            projectName: e.ProjectName || "",
                             channelPartnerName: e.ChannelPartnerName || "",
                             SalesAdvisor: e.SalesAdvisor || "",
                             SourcingManager: e.SourcingManager || "",
@@ -669,7 +669,7 @@ export const AddUpdatePreSaleEnquiry: React.FC = () => {
             setChannelPartnerEmailId(channelPartner.EmailId ?? "");
         });
     }, [channelPartnerSearchByChannelPartnerCode]);
-    
+
 
     const villageDropdown = useMultiSelectDropdown({
         value: selectedVillageValues,
@@ -724,24 +724,48 @@ export const AddUpdatePreSaleEnquiry: React.FC = () => {
                             <div>
 
                                 <SingleSelectDropdownWithPagination
-                                                label="Project"
-                                                required
-                                                title="Select Project"
-                                                size="lg"
-                                                dataFetchCallBack={fetchProjectDropdown}
-                                                onSelected={(item) => {
-                                                    if (!item) {
-                                                        handleFieldChange("ProjectId", 0);
-                                                        return;
-                                                    }
+                                    label="Project"
+                                    required
+                                    title="Select Project"
+                                    size="lg"
+                                    dataFetchCallBack={fetchProjectDropdown}
+                                    onSelected={(item) => {
+                                        if (!item) {
+                                            handleFieldChange("ProjectId", 0);
+                                            handleFieldChange("SalesAdvisorId", 0);
+                                            handleFieldChange("SourcingManagerId", 0);
 
-                                                    handleFieldChange("ProjectId", Number(item.value));
-                                                }}
+                                            setDropdownLabels((prev) => ({
+                                                ...prev,
+                                                projectName: "",
+                                                SalesAdvisor: "",
+                                                SourcingManager: "",
+                                            }));
 
-                                                initialValue={createDropdownInitialValue(formData.ProjectId, dropdownLabels.projectName)}
-                                                error={errors.ProjectId}
-                                            />
-                                
+                                            return;
+                                        }
+
+                                        const projectId = Number(item.value);
+
+                                        if (Number(formData.ProjectId) !== projectId) {
+                                            handleFieldChange("SalesAdvisorId", 0);
+                                            handleFieldChange("SourcingManagerId", 0);
+
+                                            setDropdownLabels((prev) => ({
+                                                ...prev,
+                                                SalesAdvisor: "",
+                                                SourcingManager: "",
+                                            }));
+                                        }
+
+                                        handleFieldChange("ProjectId", projectId);
+                                    }}
+
+
+                                    initialValue={createDropdownInitialValue(formData.ProjectId, dropdownLabels.projectName)}
+                                    error={errors.ProjectId}
+                                />
+
                             </div>
 
                             <div>
@@ -1135,7 +1159,7 @@ export const AddUpdatePreSaleEnquiry: React.FC = () => {
                                             />
                                         </div>
 
-                                        
+
                                     </>
                                 )}
                             </div>
@@ -1514,6 +1538,7 @@ export const AddUpdatePreSaleEnquiry: React.FC = () => {
 
                             <div>
                                 <SingleSelectDropdownWithPagination
+                                    key={`sales-advisor-${formData.ProjectId}`}
                                     required={listState.isSend}
                                     label="Sales Advisor"
                                     title="Select Advisor"
@@ -1525,7 +1550,15 @@ export const AddUpdatePreSaleEnquiry: React.FC = () => {
                             </div>
 
                             <div>
-                                <SingleSelectDropdownWithPagination label="Sourcing Manager" title="Select Sourcing Manager" size="lg" dataFetchCallBack={fetchEmployeeDropdown} onSelected={(item) => handleFieldChange("SourcingManagerId", Number(item?.value))} initialValue={createDropdownInitialValue(formData.SourcingManagerId, dropdownLabels.SourcingManager)} error={errors.SourcingManagerId} />
+                                <SingleSelectDropdownWithPagination
+                                    key={`sourcing-manager-${formData.ProjectId}`}
+                                    label="Sourcing Manager"
+                                    title="Select Sourcing Manager"
+                                    size="lg"
+                                    dataFetchCallBack={fetchEmployeeDropdown}
+                                    onSelected={(item) => handleFieldChange("SourcingManagerId", Number(item?.value))}
+                                    initialValue={createDropdownInitialValue(formData.SourcingManagerId, dropdownLabels.SourcingManager)}
+                                    error={errors.SourcingManagerId} />
                             </div>
 
                         </div>

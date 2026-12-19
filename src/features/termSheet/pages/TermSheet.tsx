@@ -229,17 +229,17 @@ export const TermSheet: React.FC = () => {
   const handleAddTermSheet = useCallback(() => {
     updateListState({
 
-        TermSheetId: 0,
-        TermSheetDetailsId: 0,
-        ProjectId: 0,
-        NameOfInstitutionBankNBFC:  "",
-        ProjectName:  "",
-        ApprovalStatus:  "",
-        uniquekey: ""
-      });
+      TermSheetId: 0,
+      TermSheetDetailsId: 0,
+      ProjectId: 0,
+      NameOfInstitutionBankNBFC: "",
+      ProjectName: "",
+      ApprovalStatus: "",
+      uniquekey: ""
+    });
     navigate("/termSheet/add");
 
-  }, [navigate,updateListState]);
+  }, [navigate, updateListState]);
 
   const handleCompareTermSheetDocument = useCallback(
     (row: TermSheetData) => {
@@ -468,7 +468,14 @@ export const TermSheet: React.FC = () => {
         align: "center",
         render: (value?: string) => value ? formatDate_dd_MonthName_yy(value) : "-",
       },
-
+      {
+        key: "EMIDate",
+        label: "EMI Date",
+        width: "12",
+        sortable: false,
+        align: "center",
+        render: (value?: string) => value ? formatDate_dd_MonthName_yy(value) : "-",
+      },
       {
         key: "ApprovalStatus",
         label: "Approval Status",

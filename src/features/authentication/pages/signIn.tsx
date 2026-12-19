@@ -451,6 +451,7 @@ export function SignIn() {
                                         <li>
                                             The IT Team will never ask for your OTP or MPIN.
                                         </li>
+                                        
                                     </ul>
                                 </div>
                             </div>
@@ -458,6 +459,10 @@ export function SignIn() {
 
                     </div>
                 </div>
+
+                 <footer className="absolute bottom-4 left-0 right-0 z-10 text-center text-xs text-gray-500">
+                    © {new Date().getFullYear()} K3H Technologies. All rights reserved.
+                </footer>
             </div>
         </>
     )

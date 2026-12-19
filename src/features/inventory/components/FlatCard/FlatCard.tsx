@@ -8,6 +8,8 @@ import { useBookingListState } from "@/features/booking/context/BookingListState
 import { formatDate_dd_MonthName_yy_hh_mm } from '@/core/utils/dateFormat';
 import FieldInfoTooltip from '@/ui/components/forms/FieldInfoTooltip';
 import { useTenantBookingListState } from '@/features/tenantBooking/context/TenantBookingListStateContext';
+import MultiImageViewer from '@/ui/components/ImageViewer/ImageViewer';
+import { parseDocumentUrls } from '@/core/utils/documentUtils';
 
 interface FlatCardProps {
     flat: InventoryFlatData;
@@ -98,7 +100,7 @@ export const FlatCard = ({ flat, projectId, onDelete, wing, floor, buildingNumbe
                     tenantSystemGeneratedCode: flat.TenantSystemGeneratedCode,
                     tenantBuildingId: flat.TenantBuildingId,
                     tenantBuildingName: flat.TenantBuildingName,
-                    AdjustPurchaseAreaSqFt:flat.AdjustPurchaseAreaSqFt
+                    AdjustPurchaseAreaSqFt: flat.AdjustPurchaseAreaSqFt
                 }
             }
         });
@@ -154,6 +156,24 @@ export const FlatCard = ({ flat, projectId, onDelete, wing, floor, buildingNumbe
             <FieldItem label="Type " value={flat.FlatType} isRow={true} isUsedForInventoryFlat={true} />
             <FieldItem label="Area (SqFt) " value={flat.RERACarpetAreaSqFt} isRow={true} isUsedForInventoryFlat={true} />
             <FieldItem label="Configuration " value={flat.FlatConfiguration} isRow={true} isUsedForInventoryFlat={true} />
+            
+            <FieldItem
+                label="Agreement Plan "
+                isRow={true}
+                isUsedForInventoryFlat={true}
+                value={
+                    flat.AgreementPlanURL ? (
+                        <span className="inline-flex items-center text-xs font-medium text-blue-700 underline underline-offset-2 cursor-pointer">
+                            <MultiImageViewer
+                                images={parseDocumentUrls(flat.AgreementPlanURL)}
+                                title="Agreement Plan"
+                                isIcon={false}
+                                triggerLabel="PLAN"
+                            />
+                        </span>
+                    ) : "-"
+                }
+            />
 
             <div className="flex items-center justify-evenly gap-2">
                 <div
@@ -205,7 +225,7 @@ export const FlatCard = ({ flat, projectId, onDelete, wing, floor, buildingNumbe
                 </div>
             )}
 
-            {flat.FlatStatus === "Alloted" && approvalStatus?.toUpperCase() === "APPROVED" && Number(flat.TenantId) >0 && Number(flat.BookingId) === 0 && flat.FlatType !== "" && flat.RERACarpetAreaSqFt > 0 && canTenantBookingAction && (
+            {flat.FlatStatus === "Alloted" && approvalStatus?.toUpperCase() === "APPROVED" && Number(flat.TenantId) > 0 && Number(flat.BookingId) === 0 && flat.FlatType !== "" && flat.RERACarpetAreaSqFt > 0 && canTenantBookingAction && (
                 <div className="flex items-center justify-center mt-2">
                     <Button
                         onClick={handleBook}
@@ -219,7 +239,7 @@ export const FlatCard = ({ flat, projectId, onDelete, wing, floor, buildingNumbe
 
 
             {flat.OwnerName && (flat.FlatStatus === "Booked" || flat.FlatStatus === "Alloted") ? (
-                
+
                 <p className={`text-center font-medium text-sm break-words whitespace-normal ${Number(flat.BookingId) > 0 ? "text-[#135BEC] cursor-pointer hover:underline" : "text-[#1D1D1D]"}`}
                     onClick={Number(flat.BookingId) > 0 ? handleOwnerNameClick : undefined}
                     title={Number(flat.BookingId) > 0 ? "Click to view booking details" : undefined}>

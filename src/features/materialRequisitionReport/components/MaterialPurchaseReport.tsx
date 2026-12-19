@@ -173,7 +173,6 @@ export const MaterialPurchaseReport: React.FC = () => {
             label: 'PO Code',
             sortable: false,
             width: '20',
-            fixed: 'left',
             align: 'left',
             render: (value) => {
 

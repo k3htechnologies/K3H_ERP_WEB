@@ -63,6 +63,7 @@ const initialFormStateTermSheetDetails = (): AddUpdateTermSheetDetailsRequest =>
     LoanStartDate: null,
     LoanEndDate: null,
     EMIAmount: 0,
+    EMIDate: null,
     TermSheetURL: null,
     RemoveTermSheetURL: ''
 });
@@ -321,6 +322,8 @@ const AddUpdateTermSheet: React.FC = () => {
 
             EMIAmount: row.EMIAmount ?? 0,
 
+            EMIDate: row.EMIDate ?? "",
+
             RemoveTermSheetURL: '',
 
             TermSheetURL: null,
@@ -555,6 +558,19 @@ const AddUpdateTermSheet: React.FC = () => {
                         ? formatCurrency(value)
                         : '-'
             },
+
+            {
+                key: 'EMIDate',
+                label: 'EMI Date',
+                width: '15',
+                sortable: false,
+                align: 'center',
+                render: value =>
+                    value
+                        ? formatDate_dd_MonthName_yy(value)
+                        : '-'
+            },
+
             {
                 key: 'actions',
                 label: 'Actions',
@@ -734,6 +750,7 @@ const AddUpdateTermSheet: React.FC = () => {
         const sanctionDate = convert_date_yy_mm_dd_To_dd_mm_yyyy(formDataForTermSheetDetails.SanctionDate ? new Date(formDataForTermSheetDetails.SanctionDate) : undefined);
         const loanStartDate = convert_date_yy_mm_dd_To_dd_mm_yyyy(formDataForTermSheetDetails.LoanStartDate ? new Date(formDataForTermSheetDetails.LoanStartDate) : undefined);
         const loanEndDate = convert_date_yy_mm_dd_To_dd_mm_yyyy(formDataForTermSheetDetails.LoanEndDate ? new Date(formDataForTermSheetDetails.LoanEndDate) : undefined);
+        const emiDate = convert_date_yy_mm_dd_To_dd_mm_yyyy(formDataForTermSheetDetails.EMIDate ? new Date(formDataForTermSheetDetails.EMIDate) : undefined);
 
         if (formDataForTermSheetDetails?.SanctionDate && formDataForTermSheetDetails.TermSheetDate && !isToDateGreaterOrEqualFromDate(termSheetDate, sanctionDate)) {
             newErrorsTermSheetDetails.SanctionDate = "Sanction Date must be greater than or equal to Term Sheet Date";
@@ -757,6 +774,16 @@ const AddUpdateTermSheet: React.FC = () => {
 
         if (formDataForTermSheetDetails?.LoanStartDate && formDataForTermSheetDetails.LoanEndDate && !isToDateGreaterOrEqualFromDate(loanStartDate, loanEndDate)) {
             newErrorsTermSheetDetails.LoanEndDate = "Loan Start Date must be greater than or equal to Loan End Date";
+        }
+
+        if (formDataForTermSheetDetails.EMIDate && formDataForTermSheetDetails.TermSheetDate && isToDateGreaterOrEqualFromDate(emiDate, termSheetDate)) {
+            newErrorsTermSheetDetails.EMIDate = "EMI Date must be greater than Term Sheet Date";
+        }
+        else if (formDataForTermSheetDetails.EMIDate && formDataForTermSheetDetails.SanctionDate && isToDateGreaterOrEqualFromDate(emiDate, sanctionDate)) {
+            newErrorsTermSheetDetails.EMIDate = "EMI Date must be greater than Sanction Date";
+        }
+        else if (formDataForTermSheetDetails.EMIDate && formDataForTermSheetDetails.LoanStartDate && isToDateGreaterOrEqualFromDate(emiDate, loanStartDate)) {
+            newErrorsTermSheetDetails.EMIDate = "EMI Date must be greater than Loan Start Date";
         }
 
         const mergedTermSheetFiles = editingTermSheetDetailsData ? calculateMergedFiles(editingTermSheetDetailsData.row._termSheetFiles, termSheetFiles, removedTermSheetURLs) : termSheetFiles.slice();
@@ -839,9 +866,11 @@ const AddUpdateTermSheet: React.FC = () => {
 
             EMIAmount: formDataForTermSheetDetails.EMIAmount ?? 0,
 
+            EMIDate: formDataForTermSheetDetails.EMIDate || null,
+
             IsApproval: false,
 
-            ApprovalStatus: editingTermSheetDetailsData?.row.ApprovalStatus ??"Pending",
+            ApprovalStatus: editingTermSheetDetailsData?.row.ApprovalStatus ?? "Pending",
 
             TermSheetURL: createFileUrlString(mergedTermSheetFiles),
 
@@ -998,6 +1027,8 @@ const AddUpdateTermSheet: React.FC = () => {
             fd.append(`${prefix}.LoanEndDate`, app.LoanEndDate ?? "");
 
             fd.append(`${prefix}.EMIAmount`, String(app.EMIAmount ?? 0));
+
+            fd.append(`${prefix}.EMIDate`, app.EMIDate ?? "");
 
             fd.append(`${prefix}.RemoveTermSheetURL`, app.RemoveTermSheetURL ?? '');
 
@@ -1404,6 +1435,14 @@ const AddUpdateTermSheet: React.FC = () => {
                                 placeholder="Enter EMI Amount"
                                 onChange={(e) => handleFieldChangeTermSheet("EMIAmount", filterNumbersWithDecimal(e.target.value) || 0)}
                                 rightIcon="₹"
+                            />
+                        </div>
+                        <div>
+                            <DatePickerInput
+                                label="EMI Date"
+                                value={formatDate_dd_mm_yyyy(formDataForTermSheetDetails.EMIDate ?? "")}
+                                onChange={(val) => handleFieldChangeTermSheet("EMIDate", convert_dd_mm_yyyy_To_Yyyy_mm_dd(val))}
+                                error={errorsTermSheetDetails.EMIDate}
                             />
                         </div>
 

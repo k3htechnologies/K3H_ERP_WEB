@@ -67,6 +67,7 @@ export interface InventoryFlatData {
     FlatStatus: 'Alloted' | "Available" | "Booked" | "Blocked" | "Hold";
     FlatFacing: string;
     Note: string;
+    AgreementPlanURL?: string;
     CreatedById: number;
     CreatedBy: string;
     CreatedDate: string;

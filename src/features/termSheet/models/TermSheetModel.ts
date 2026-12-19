@@ -48,6 +48,7 @@ export interface TermSheetData {
     LoanStartDate: string | null
     LoanEndDate: string | null
     EMIAmount: number
+    EMIDate: string | null
     TermSheetURL: string
     TotalDisbursedAmount: number
     TotalRepayLedgerAmount: number
@@ -107,6 +108,7 @@ export interface TermSheetDetailsData {
     LoanStartDate: string | null
     LoanEndDate: string | null
     EMIAmount: number
+    EMIDate: string | null
     TermSheetURL: string
 
     TermSheetDisbursedAmountDetailsData: TermSheetDisbursedAmountDetailsData[]
@@ -295,6 +297,7 @@ export interface AddUpdateTermSheetDetailsRequest {
     LoanEndDate?: string | null
 
     EMIAmount?: number
+    EMIDate?: string | null
 
     TermSheetURL?: File[] | null;
 

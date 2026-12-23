@@ -144,6 +144,9 @@ export const LOCAL_STORAGE_KEYS = {
     //PRE - SALE
     PRE_SALE_ENQUIRY_SELECTED_COLUMNS: 'customerInfo.selectedColumns',
 
+    // RENT TRACKING
+    RENT_TRACKING_SELECTED_COLUMNS: 'rentTracking.selectedColumns',
+
 
 
 
@@ -191,8 +194,6 @@ export const LOCAL_STORAGE_FOR_STATE_KEYS = {
     MODULE_APPROVAL_REPORT: 'moduleApprovalReport.listState',
     INTERVIEWER: 'interviewer.listState',
 
-
-
-
-
+    // Rent Tracking
+    RENT_TRACKING: 'rentTracking.listState',
 } as const

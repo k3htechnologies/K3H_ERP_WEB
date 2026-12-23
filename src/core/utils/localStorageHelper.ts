@@ -1313,6 +1313,27 @@ export const LocalStorageHelper = {
     return null;
   },
 
+  // Rent Tracking
+  storeRentTrackingTableColumns: (columns: string): void => {
+    try {
+      localStorage.setItem(LOCAL_STORAGE_KEYS.RENT_TRACKING_SELECTED_COLUMNS, columns);
+    } catch (error) {
+      console.error("Error Rent Tracking Columns Details:", error);
+    }
+  },
+
+  getRentTrackingTableColumns: (): string | null => {
+    const stored = localStorage.getItem(LOCAL_STORAGE_KEYS.RENT_TRACKING_SELECTED_COLUMNS);
+    if (stored) {
+      try {
+        return localStorage.getItem(LOCAL_STORAGE_KEYS.RENT_TRACKING_SELECTED_COLUMNS);
+      } catch (error) {
+        console.error("Error reading Rent Tracking Columns Details:", error);
+        return null;
+      }
+    }
+    return null;
+  },
 
   //CRM 
 

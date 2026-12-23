@@ -234,9 +234,9 @@ import MaterialRequisition from '@/features/materialRequisition/pages/MaterialRe
 import { AddUpdateMaterialRequisition } from '@/features/materialRequisition/pages/AddUpdateMaterialRequisition';
 import ViewMaterialRequisition from '@/features/materialRequisition/pages/ViewMaterialRequisition';
 import AddUpdateGRN from '@/features/materialRequisition/components/GRN/AddUpdateGRN';
-import InvoicePayment from '@/features/materialRequisition/components/Invoice/InvoicePayment';
+import InvoicePayment from '@/features/materialRequisition/components/invoice/InvoicePayment';
 
-import MakePayment from '@/features/materialRequisition/components/Invoice/MakePayment';
+import MakePayment from '@/features/materialRequisition/components/invoice/MakePayment';
 import HireSpaceDashboard from '@/features/hireSpaceDashboard/pages/HireSpaceDashboard';
 import ViewMaterialRequisitionReport from '@/features/materialRequisitionReport/pages/ViewMaterialRequisitionReport';
 import PurchaseMasterReport from '@/features/purchaseMasterReport/pages/PurchaseMasterReport';
@@ -267,7 +267,7 @@ import VendorManagementDashboard from '@/features/vendorManagementDashboard/page
 import { ProcessSalaryListStateProvider } from '@/features/processSalary/context/ProcessSalaryListStateContext';
 import ProcessSalary from '@/features/processSalary/pages/ProcessSalary';
 import ViewProcessSalaryDetails from '@/features/processSalary/pages/ViewProcessSalaryDetails';
-import AddUpdateInvoice from '@/features/materialRequisition/components/Invoice/AddUpdateInvoice';
+import AddUpdateInvoice from '@/features/materialRequisition/components/invoice/AddUpdateInvoice';
 import VerifyAssetMaster from '@/features/assetMaster/pages/VerifyAssetMaster';
 import MaterialRequisitionStagesSummary from '@/features/materialRequisition/pages/MaterialRequisitionStagesSummary';
 import { PreSaleEnquiryListStateProvider } from '@/features/preSaleEnquiry/context/PreSaleEnquiryListStateContext';
@@ -281,6 +281,9 @@ import { InterviewerListStateProvider } from '@/features/hireSpace/interviewer/c
 import CandidateEvaluation from '@/features/hireSpace/interviewer/pages/CandidateEvaluation';
 import Interviewer from '@/features/hireSpace/interviewer/pages/Interviewer';
 import AgreementPlan from '@/features/agreementPlan/pages/AgreementPlan';
+import RentTracking from '@/features/rentTracking/pages/RentTracking';
+import { RentTrackingListStateProvider } from '@/features/rentTracking/context/RentTrackingListStateContext';
+import AddUpdateRentTracking from '@/features/rentTracking/pages/AddUpdateRentTracking';
 
 // Loading component for Suspense fallback
 const LoadingSpinner = () => (
@@ -691,6 +694,9 @@ function App() {
             {/* DESIGN & DEVELOPMENT */}
             <Route path="agreementPlan" element={<AgreementPlan />} />
 
+            {/* Rent Tracking System */}
+            <Route path="rentTracking" element={<RentTrackingListStateProvider><RentTracking /></RentTrackingListStateProvider>} />
+            <Route path="/rentTracking/add" element={<RentTrackingListStateProvider><AddUpdateRentTracking /></RentTrackingListStateProvider>} />
           </Route>
 
           <Route path="*" element={<Navigate to="/sign-in" replace />} />
@@ -699,9 +705,8 @@ function App() {
           <Route path='Privacy-Policy' element={<PrivacyPolicy />} />
           <Route path='companyPolicy' element={<CompanyPolicy />} />
           <Route path="/verifyAsset/:assetMasterId/:uniqueKey" element={<VerifyAssetMaster />} />
-
-
         </Routes>
+
       </Suspense>
     </CountryStateCityDistrictVillage>
   )

@@ -64,6 +64,15 @@ export const MASTER_DATA = {
 
   projectStatus: ["On-Going", "Up-Coming", "Completed", "On-Hold", "Cancelled", "Planning"],
 
+  // ProjectName instead of API
+  projectName: ["Park Titanic", "Dheeraj Savera", "Rentokill", "Others"],
+  building: ["A", "B", "C", "D", "E"],
+  wing: ["1", "2", "3", "4", "5"],
+  floors: ["1", "2", "3", "4", "5", "6"],
+  // -------
+
+
+
   businessCategory: ["Real Estate", "Construction", "Infrastructure", "Residential", "Commercial", "Mixed Use"],
 
   documentStatus: ["Applied", "Doc Missing", "In Process", "Issued", "Not Applied", "Not Applicable", "Paid", "Payment Due", "Rejected"],
@@ -962,6 +971,12 @@ export const EMPLOYEE_LETTER_TYPE_OPTIONS = toOptions(MASTER_DATA.employeeLetter
 export const COMPANY_DOCUMENT = toOptions(MASTER_DATA.companyDocument);
 export const HOLD_RELEASE_TYPE_OPTIONS = toOptions(MASTER_DATA.holdRelease);
 export const INTERVIEW_STAGE_OPTIONS = toOptions(MASTER_DATA.interviewStage);
+
+export const PROJECT_NAME = toOptions(MASTER_DATA.projectName);
+export const BUILDINGS = toOptions(MASTER_DATA.building);
+export const WINGS = toOptions(MASTER_DATA.wing);
+export const FLOORS = toOptions(MASTER_DATA.floors)
+
 
 
 // ============================================================================

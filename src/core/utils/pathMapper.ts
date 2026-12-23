@@ -158,6 +158,7 @@ export const mapPathToRoute = (apiPath: string): string => {
         '/materialrequisition': '/materialRequisition',
         '/materialrequisitionreports': '/materialRequisitionReports',
         '/purchasemasterreport': '/purchaseMasterReport',
+        '/vendoroutstandingreport':'/vendorOutstandingReport',
 
         //STORE STOCK MANAGEMENT
         '/stock': '/stock',

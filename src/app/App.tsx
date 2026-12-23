@@ -281,9 +281,7 @@ import { InterviewerListStateProvider } from '@/features/hireSpace/interviewer/c
 import CandidateEvaluation from '@/features/hireSpace/interviewer/pages/CandidateEvaluation';
 import Interviewer from '@/features/hireSpace/interviewer/pages/Interviewer';
 import AgreementPlan from '@/features/agreementPlan/pages/AgreementPlan';
-import RentTracking from '@/features/rentTracking/pages/RentTracking';
-import { RentTrackingListStateProvider } from '@/features/rentTracking/context/RentTrackingListStateContext';
-import AddUpdateRentTracking from '@/features/rentTracking/pages/AddUpdateRentTracking';
+import VendorOutstandingReport from '@/features/vendorOutstandingReport/pages/VendorOutstandingReport';
 
 // Loading component for Suspense fallback
 const LoadingSpinner = () => (
@@ -676,6 +674,7 @@ function App() {
             <Route path="materialRequisitionReports" element={<ViewMaterialRequisitionReport />} />
 
             <Route path="purchaseMasterReport" element={<PurchaseMasterReport />} />
+            <Route path="vendorOutstandingReport" element={<VendorOutstandingReport />} />
 
 
             {/* Stock Management */}

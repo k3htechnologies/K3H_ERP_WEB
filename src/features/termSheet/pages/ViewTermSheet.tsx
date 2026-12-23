@@ -2111,6 +2111,10 @@ const ViewTermSheet: React.FC = () => {
                                                     <FieldItem label="Loan End Date" value={b.LoanEndDate ? formatDate_dd_MonthName_yy(b.LoanEndDate) : ""} />
                                                     <FieldItem label="EMI" value={formatCurrency(b.EMIAmount ?? "-")} />
                                                 </div>
+                                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 border-b border-[#135bec2e] pb-4 pt-4">
+
+                                                    <FieldItem label="EMI Date" value={b.EMIDate ? formatDate_dd_MonthName_yy(b.EMIDate) : ""} />
+                                                </div>
 
                                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-4 border-b border-[#135bec2e] pb-4 pt-4">
 

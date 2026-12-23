@@ -75,6 +75,7 @@ export interface FilterWithPaginationMaterialPurchaseReport {
 }
 
 export interface MaterialPurchaseReportData {
+    MaterialRequisitionId: number;
     ProjectId: number | 0;
     SystemGeneratedCode: string | null;
     FromDate: string | null;
@@ -86,8 +87,8 @@ export interface MaterialPurchaseReportData {
     PurchaseOrderURL:string;
     POSystemGeneratedCode:string
     FinalVendor:string
+    CompanyName: string;
     POCreatedDate: string;
-
     TotalCreditNoteAmount:number;
     TotalDebitNoteAmount:number;
     TotalRetentionAmount:number;

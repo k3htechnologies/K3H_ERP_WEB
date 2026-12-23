@@ -713,6 +713,7 @@ export const MASTER_DATA = {
     "PDC to be given as per Sanction Letter",
     "Power Of Attorney",
     "Promoters Undertaking",
+    "Others"
   ],
 
   authorityOptions: ["District Court", "High Court", "Supreme Court", "Other"],

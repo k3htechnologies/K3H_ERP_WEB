@@ -15,16 +15,16 @@ import {
 
 const ORBIT_ITEMS = [
     { label: 'Business Development', icon: Pickaxe },
-    { label: 'Finance', icon: IndianRupee },
+    { label: 'Human Resource', icon: IndianRupee },
     { label: 'Budget', icon: FileCheck2 },
-    { label: 'Legal', icon: Scale },
+    { label: 'Legal & Liaisoning', icon: Scale },
     { label: 'Marketing', icon: Megaphone },
     { label: 'Procurement', icon: ClipboardList },
     { label: 'Operation', icon: PackageCheck },
-    { label: 'Pre Sales', icon: Headset },
-    { label: 'Sales', icon: TrendingUp },
+    { label: 'Sales / Pre Sales', icon: Headset },
+    { label: 'Planning & DND', icon: TrendingUp },
     { label: 'CRM', icon: LayoutGrid },
-    { label: 'Accounts', icon: Calculator },
+    { label: 'Accounts & Finance', icon: Calculator },
     { label: 'Information Technology', icon: Monitor },
 ];
 
@@ -95,6 +95,7 @@ const OrbitShowcase = ({ logo }: { logo: string }) => {
 
             {/* 3. CENTER LOGO CIRCLE */}
             <div className="relative z-10 w-36 h-36 rounded-full bg-white shadow-[0_12px_35px_rgba(0,0,0,0.08)] border border-gray-100 flex items-center justify-center p-5">
+                
                 <img
                     src={logo}
                     alt="Company Logo"

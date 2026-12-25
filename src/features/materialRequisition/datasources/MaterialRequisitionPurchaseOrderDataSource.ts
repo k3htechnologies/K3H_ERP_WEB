@@ -1,13 +1,13 @@
 import baseClient from "@/core/config/baseClient";
 import { TokenExpiredException } from "@/core/config/baseClientexceptions";
-import type { DeleteMaterialRequisitionPurchaseOrder, FilterWithPaginationMaterialRequisitionPurchaseOrder, GenerateMaterialRequisitionPurchaseOrderPdfData, GenerateMaterialRequisitionPurchaseOrderPdfSaveResponse, MaterialRequisitionPurchaseOrderDeleteResponse, MaterialRequisitionPurchaseOrderListResponse, MaterialRequisitionPurchaseOrderSaveResponse } from "@/features/materialRequisition/models/MaterialRequisitionPurchaseOrderModel";
+import type { DeleteMaterialRequisitionPurchaseOrder, FilterWithPaginationMaterialRequisitionPurchaseOrder, GenerateMaterialRequisitionPurchaseOrderPdfSaveResponse, MaterialRequisitionPurchaseOrderDeleteResponse, MaterialRequisitionPurchaseOrderListResponse, MaterialRequisitionPurchaseOrderSaveResponse } from "@/features/materialRequisition/models/MaterialRequisitionPurchaseOrderModel";
 import { MaterialRequisitionPurchaseOrderApi } from "@/features/materialRequisition/api/MaterialRequisitionPurchaseOrderApi";
 
 export abstract class MaterialRequisitionPurchaseOrderDatasource {
     abstract pullMaterialRequisitionPurchaseOrder(params: FilterWithPaginationMaterialRequisitionPurchaseOrder, signal?: AbortSignal): Promise<MaterialRequisitionPurchaseOrderListResponse>;
     abstract addUpdateMaterialRequisitionPurchaseOrder(data: FormData): Promise<MaterialRequisitionPurchaseOrderSaveResponse>;
     abstract deleteMaterialRequisitionPurchaseOrder(params: DeleteMaterialRequisitionPurchaseOrder): Promise<MaterialRequisitionPurchaseOrderDeleteResponse>;
-    abstract generateMaterialRequisitionPurchaseOrderPdf(params: GenerateMaterialRequisitionPurchaseOrderPdfData): Promise<GenerateMaterialRequisitionPurchaseOrderPdfSaveResponse>;
+    abstract generateMaterialRequisitionPurchaseOrderPdf(data: FormData): Promise<GenerateMaterialRequisitionPurchaseOrderPdfSaveResponse>;
 }
 export class MaterialRequisitionPurchaseOrderDatasourceImpl implements MaterialRequisitionPurchaseOrderDatasource {
     
@@ -83,11 +83,11 @@ export class MaterialRequisitionPurchaseOrderDatasourceImpl implements MaterialR
         }
     }
 
-    async generateMaterialRequisitionPurchaseOrderPdf(params: GenerateMaterialRequisitionPurchaseOrderPdfData): Promise<GenerateMaterialRequisitionPurchaseOrderPdfSaveResponse> {
+    async generateMaterialRequisitionPurchaseOrderPdf(formData: FormData): Promise<GenerateMaterialRequisitionPurchaseOrderPdfSaveResponse> {
 
         try {
 
-              return await this.k3hHttpClient.postRequestWithAuthentication(MaterialRequisitionPurchaseOrderApi.GENERATE_PURCHASE_ORDER_PDF,params)
+              return await this.k3hHttpClient.multipartRequestWithAuthentication(MaterialRequisitionPurchaseOrderApi.GENERATE_PURCHASE_ORDER_PDF,formData)
             
         } catch (error) {
 
@@ -95,7 +95,7 @@ export class MaterialRequisitionPurchaseOrderDatasourceImpl implements MaterialR
 
             if (error instanceof TokenExpiredException) {
 
-                return await this.generateMaterialRequisitionPurchaseOrderPdf(params);
+                return await this.generateMaterialRequisitionPurchaseOrderPdf(formData);
             }
             throw error
         }

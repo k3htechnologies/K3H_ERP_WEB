@@ -78,6 +78,12 @@ export interface VendorData {
     ModifiedDate: string | null
     LastModifiedBy: string | ''
     LastModifiedDate: string | null
+
+    CancelledChequeURL: string | null
+    BankListMasterId: number | 0
+    BankName: string | ''
+    AccountNumber: string 
+    IFSCCode: string | ''
 }
 
 export interface AddUpdateVendorRequest {
@@ -117,6 +123,12 @@ export interface AddUpdateVendorRequest {
 
     MagicLinkUniquekey: string | null
     ClientRegistrationId: number | 0
+    
+    CancelledChequeURL: string | null
+    RemoveCancelledChequeURL: string | ''
+    BankListMasterId: number | 0
+    AccountNumber: string 
+    IFSCCode: string | ''
 }
 
 export interface DeleteVendorRequest {

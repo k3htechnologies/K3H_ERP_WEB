@@ -93,6 +93,7 @@ export class MaterialRequisitionQuotationDatasourceImpl implements MaterialRequi
                 Uniquekey: params.Uniquekey ?? '',
                 VendorId: (params.VendorId ?? 0).toString(),
                 ProjectId: (params.ProjectId ?? 0).toString(),
+                MaterialRequisitionId: (params.MaterialRequisitionId ?? 0).toString(),
             })
 
             return await this.k3hHttpClient.deleteRequestWithAuthentication(`${MaterialRequisitionQuotationApi.DELETE}?${queryParams.toString()}`)

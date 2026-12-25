@@ -79,7 +79,6 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
                     : {}),
             cursor: disabled || loading ? 'not-allowed' : 'pointer',
             transition: theme.transitions.normal,
-            fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, sans-serif',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',

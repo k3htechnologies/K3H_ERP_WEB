@@ -14,13 +14,11 @@ import { vendorService } from '@/features/vendor/services/VendorService';
 import NoDataView from '@/ui/components/NoDataView/NoDataView';
 import Tabs from '@/ui/components/Tab/Tab';
 import { getNameInitials } from '@/core/utils/getNameInitials';
-import { BadgeCheck, MapPin, History, Phone, Package, FileSignature, Circle } from 'lucide-react';
+import { BadgeCheck, MapPin, History, Phone, Package, FileSignature, Circle, Landmark } from 'lucide-react';
 
 export const ViewVendor: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [loadingMessage, setLoadingMessage] = useState('');
-
-
   const navigate = useNavigate();
   const { listState } = useVendorListState();
   const vendorName = listState.vendorName || '';
@@ -296,6 +294,34 @@ export const ViewVendor: React.FC = () => {
 
             </div>
 
+            <div className="xl:col-span-2 bg-white rounded-3xl border border-gray-200 shadow-sm p-5">
+
+              <div className="flex items-center gap-3 mb-5">
+
+                <div className="w-11 h-11 rounded-xl bg-blue-50 flex items-center justify-center">
+                  <Landmark className="w-5 h-5 text-blue-600" />
+                </div>
+
+                <h2 className="text-[16px] font-semibold text-slate-800">
+                  Bank Details
+                </h2>
+
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+
+                <FieldItem label="Bank Name" value={editVendorMasterData?.BankName || "-"} />
+
+                <FieldItem label="Account Number" value={editVendorMasterData?.AccountNumber || "-"} />
+
+                <FieldItem label="IFSC Code" value={editVendorMasterData?.IFSCCode || "-"} />
+
+                <FieldItem label="Cancelled Cheque" value={editVendorMasterData?.CancelledChequeURL ? "View Document" : "-"} urls={editVendorMasterData?.CancelledChequeURL ?? ""} isIcon />
+
+              </div>
+
+            </div>
+
 
             { }
             <div className="xl:col-span-2 bg-white rounded-3xl border border-gray-200 shadow-sm p-5">
@@ -364,7 +390,7 @@ export const ViewVendor: React.FC = () => {
 
               {activeTab === "contract" && (
 
-               <div className="xl:col-span-2 bg-white rounded-3xl pt-5">
+                <div className="xl:col-span-2 bg-white rounded-3xl pt-5">
 
                   {editVendorMasterData.SpecificationMasterData.length === 0 ? (
                     <NoDataView message="No materials available" />
@@ -387,7 +413,7 @@ export const ViewVendor: React.FC = () => {
                                 {item.CategoryName}
                               </h5>
 
-                              
+
                             </div>
 
                           </div>

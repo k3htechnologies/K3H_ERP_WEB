@@ -63,6 +63,12 @@ export interface MaterialRequisitionInvoiceData {
     VendorGSTNumber: string;
     VendorId: number | 0,
     POSystemGeneratedCode: string | null;
+
+    VendorBankListMasterId:number | 0
+    VendorBankName: string;
+    VendorAccountNumber: string;
+    VendorIFSCCode: string;
+    VendorCancelledChequeURL: string;
 }
 
 export interface AddUpdateMaterialRequisitionInvoice {
@@ -131,6 +137,12 @@ export interface MaterialRequisitionInvoiceSummaryData {
     FinalVendorMobileNumber: string;
     FinalVendorMobileNumberCountryCode: string;
     FinalVendorGSTNumber: string;
+
+    FinalVendorBankName: string;
+    FinalVendorAccountNumber: string;
+    FinalVendorIFSCCode: string;
+    FinalVendorCancelledChequeURL: string;
+    
     VendorId: number | 0,
     PurchaseOrderURL: string,
     POSystemGeneratedCode: string

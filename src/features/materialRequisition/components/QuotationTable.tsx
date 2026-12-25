@@ -6,7 +6,7 @@ import { allowPercentage, filterNumbersWithDecimal } from "@/core/utils/fileVali
 import { formatCurrency } from "@/core/utils/comman"
 import useToast from "@/core/hooks/useToast";
 import { useMenuPermissions } from "@/features/menu/hooks/useMenuPermissions"
-
+import { Button } from "@/ui/components/forms/Button";
 
 type Row =
     {
@@ -44,6 +44,8 @@ interface Props {
     IsPendingMaterialRequisitionDetail?: boolean
     addToast?: ReturnType<typeof useToast>["addToast"]
     onCancel?: () => void;
+    materialRequisitionQuotationTermsId?: number
+    onDelete?: () => void;
 }
 
 const normalizeRows = (items: Row[]): Row[] => items.map(row => Number(row.MaterialRequisitionDetailId) === 0 ? { ...row, MaterialName: row.MaterialName ?? "" } : row);
@@ -60,7 +62,9 @@ export const QuotationTable: React.FC<Props> = ({
     IsPendingMaterialRequisitionDetail,
     addToast,
     onCancel,
-    isAnotherVendorEditing
+    isAnotherVendorEditing,
+    materialRequisitionQuotationTermsId,
+    onDelete,
 }) => {
     const [rows, setRows] = useState<Row[]>(() => normalizeRows(data))
     const [stagedRows, setStagedRows] = useState<Row[]>(() => normalizeRows(data))
@@ -72,6 +76,13 @@ export const QuotationTable: React.FC<Props> = ({
         !IsPendingMaterialRequisitionDetail ||
         ["CLOSED", "COMPLETED"].includes(MaterialRequisitionStatus?.trim().toUpperCase() ?? "") ||
         MaterialRequisitionApprovalStatus?.trim().toUpperCase() !== "APPROVED";
+
+    const isDeleteDisabled =
+        isEditDisabled ||
+        isEditing ||
+        isAnotherVendorEditing ||
+        Number(materialRequisitionQuotationTermsId ?? 0) <= 0 ||
+        data.some(row => row.IsFinalized === true);
 
     useEffect(() => {
         if (!isEditing) {
@@ -560,15 +571,43 @@ export const QuotationTable: React.FC<Props> = ({
                 </div>
 
                 {!isEditDisabled && !isAnotherVendorEditing && (!isEditing ? (
+                    <div className="flex items-center gap-2">
 
-                    <button
-                        onClick={() => {
-                            setIsEditing(true)
-                            onEditModeChange?.(true)
-                        }}
-                        className="px-4 py-2 text-md bg-blue-600 hover:bg-blue-700 text-white rounded-lg">
-                        Edit
-                    </button>
+                        <button
+                            onClick={() => {
+                                setIsEditing(true)
+                                onEditModeChange?.(true)
+                            }}
+                            className="px-4 py-2 text-md bg-blue-600 hover:bg-blue-700 text-white rounded-lg">
+                            Edit
+                        </button>
+
+                        {Number(materialRequisitionQuotationTermsId ?? 0) > 0 && (
+
+                            <Button
+                                type="button"
+                                color="red_light"
+                                variant="solid"
+                                colorMode="light"
+                                size="sm"
+                                title="Delete Quotation"
+                                disabled={isDeleteDisabled}
+                                style={{
+                                    color: !isDeleteDisabled ? '#dc2626' : '#9CA3AF',
+                                    padding: '4px 8px',
+                                    cursor: !isDeleteDisabled ? 'pointer' : 'not-allowed',
+                                    opacity: !isDeleteDisabled ? 1 : 0.5
+                                }}
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+
+                                    onDelete?.();
+                                }}>Clear
+                            </Button>
+
+                        )}
+                    </div>
                 ) : (
                     <div className="flex gap-2">
 

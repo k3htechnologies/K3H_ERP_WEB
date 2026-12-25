@@ -79,17 +79,30 @@ const MakePayment: React.FC<{ totalAmount?: number; editData?: any }> = ({ total
 
     const handleFieldChange = (field: string, value: any) => {
 
+        const bankTransferModes = ["IMPS", "NEFT", "RTGS", "Online Transfer"];
+
         setFormData(prev => {
+
             const updated = { ...prev, [field]: value };
 
             if (field === "PaymentMode") {
 
-                if (!["IMPS", "NEFT", "RTGS", "Online Transfer", "Cheque", "Demand Draft"].includes(value)) {
+                if (bankTransferModes.includes(value)) {
+
+                    // AUTO FILL VENDOR BANK DETAILS
+                    if (!bankTransferModes.includes(prev.PaymentMode)) {
+
+                        updated.BankListMasterId = invoiceData?.VendorBankListMasterId || 0;
+                        updated.BankName = invoiceData?.VendorBankName || "";
+                        updated.AccountNumber = invoiceData?.VendorAccountNumber || "";
+                        updated.IFSCCode = invoiceData?.VendorIFSCCode || "";
+                    }
+
+                } else {
+
+                    // RESET BANK DETAILS
                     updated.BankListMasterId = 0;
                     updated.BankName = "";
-                }
-
-                if (!["IMPS", "NEFT", "RTGS", "Online Transfer"].includes(value)) {
                     updated.AccountNumber = "";
                     updated.IFSCCode = "";
                 }
@@ -98,18 +111,25 @@ const MakePayment: React.FC<{ totalAmount?: number; editData?: any }> = ({ total
             return updated;
         });
 
-        if (errors[field]) {
-            setErrors((prev: any) => ({
-                ...prev, [field]: ""
-            }));
-        }
+        if (field === "PaymentMode") {
 
-        if (field === "PaymentMode" && !["IMPS", "NEFT", "RTGS", "Online Transfer", "Cheque", "Demand Draft"].includes(value)) {
+            if (bankTransferModes.includes(value)) {
 
-            setDropdownLabels(prev => ({
-                ...prev,
-                bankName: ""
-            }));
+                if (!bankTransferModes.includes(formData.PaymentMode)) {
+
+                    setDropdownLabels(prev => ({
+                        ...prev,
+                        bankName: invoiceData?.VendorBankName || ""
+                    }));
+                }
+
+            } else {
+
+                setDropdownLabels(prev => ({
+                    ...prev,
+                    bankName: ""
+                }));
+            }
         }
 
         setErrors({});
@@ -141,7 +161,6 @@ const MakePayment: React.FC<{ totalAmount?: number; editData?: any }> = ({ total
         }
 
         const bankTransferModes = ["IMPS", "NEFT", "RTGS", "Online Transfer"];
-        const ddChequeModes = ["Cheque", "Demand Draft"];
 
         if (bankTransferModes.includes(formData.PaymentMode)) {
 
@@ -155,18 +174,11 @@ const MakePayment: React.FC<{ totalAmount?: number; editData?: any }> = ({ total
             }
             if (!formData.IFSCCode?.trim()) {
                 newErrors.IFSCCode = 'IFSC Code is required.'
-            } else if (formData.IFSCCode.trim().length > 12) {
-                newErrors.IFSCCode = 'IFSC Code must be at most 50 characters'
             } else if (!isValidIFSC(formData.IFSCCode.trim())) {
                 newErrors.IFSCCode = 'Enter a valid IFSC Code'
             }
         }
 
-        if (ddChequeModes.includes(formData.PaymentMode)) {
-            if (!formData.BankListMasterId) {
-                newErrors.BankListMasterId = "Bank Name is required";
-            }
-        }
 
         if (!hasAnyDocumentFile(transactionFiles, existingURL, removedFiles)) {
             newErrors.TransactionReceiptURL = "Transaction Receipt is required";
@@ -357,7 +369,39 @@ const MakePayment: React.FC<{ totalAmount?: number; editData?: any }> = ({ total
 
             </div>
 
+
             <div className="gap-x-4 bg-[#EFF6FF] rounded-lg border border-gray-300 p-4 mb-4">
+
+                <div className="mb-5">
+                    <h3 className="text-sm font-semibold text-gray-700 border-b border-gray-200 pb-2 mb-3">
+                        Vendor Details
+                    </h3>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <FieldItem label="Vendor Name" value={invoiceData?.VendorName} />
+
+                        <FieldItem label="Vendor Company" value={invoiceData?.VendorCompanyName} />
+
+                        <FieldItem label="Mobile Number" value={`${invoiceData?.VendorMobileNumberCountryCode ?? "+91"} ${invoiceData?.VendorMobileNumber ?? ""}`} />
+
+                        <FieldItem label="GST Number" value={invoiceData?.VendorGSTNumber} />
+
+                        <FieldItem label="Bank Name" value={invoiceData?.VendorBankName} />
+
+                        <FieldItem label="Account Number" value={invoiceData?.VendorAccountNumber} />
+
+                        <FieldItem label="IFSC Code" value={invoiceData?.VendorIFSCCode} />
+
+                        <FieldItem
+                            label="Cancelled Cheque"
+                            value={invoiceData?.VendorCancelledChequeURL ? "View Document" : "-"}
+                            urls={invoiceData?.VendorCancelledChequeURL}
+                            isIcon
+                        />
+
+                    </div>
+                </div>
+
                 <h3 className="text-sm font-semibold text-gray-700 border-b border-gray-300 pb-2 mb-4">
                     Payment Details
                 </h3>
@@ -426,47 +470,45 @@ const MakePayment: React.FC<{ totalAmount?: number; editData?: any }> = ({ total
                         error={errors.PaymentMode}
                     />
 
-                    {["IMPS", "NEFT", "RTGS", "Online Transfer", "Cheque", "Demand Draft"].includes(formData.PaymentMode) && (
-
-                        <SingleSelectDropdownWithPagination
-                            label="Bank Name"
-                            required
-                            size="lg"
-                            title="Select Bank"
-                            dataFetchCallBack={fetchBankListMasterDropdown}
-                            initialValue={createDropdownInitialValue(formData.BankListMasterId, dropdownLabels.bankName)}
-                            onSelected={(item) => {
-                                handleFieldChange("BankListMasterId", Number(item?.value || 0));
-                                handleFieldChange("BankName", item?.label || "");
-                                setDropdownLabels({ bankName: item?.label || "" });
-                            }}
-                            error={errors.BankListMasterId}
-                        />
-                    )}
-
                     {["IMPS", "NEFT", "RTGS", "Online Transfer"].includes(formData.PaymentMode) && (
+                        <>
+                            <SingleSelectDropdownWithPagination
+                                label="Bank Name"
+                                required
+                                size="lg"
+                                title="Select Bank"
+                                dataFetchCallBack={fetchBankListMasterDropdown}
+                                initialValue={createDropdownInitialValue(formData.BankListMasterId, dropdownLabels.bankName)}
+                                onSelected={(item) => {
+                                    handleFieldChange("BankListMasterId", Number(item?.value || 0));
+                                    handleFieldChange("BankName", item?.label || "");
+                                    setDropdownLabels(prev => ({
+                                        ...prev,
+                                        bankName: item?.label || ""
+                                    }));
+                                }}
+                                error={errors.BankListMasterId}
+                            />
 
-                        <Input
-                            required
-                            label="Account Number"
-                            value={formData.AccountNumber}
-                            onChange={(e) => handleFieldChange("AccountNumber", filterNumbers(e.target.value))}
-                            error={errors.AccountNumber}
-                            placeholder="Enter Account Number"
-                            maxLength={18}
-                        />
-                    )}
+                            <Input
+                                required
+                                label="Account Number"
+                                value={formData.AccountNumber}
+                                onChange={(e) => handleFieldChange("AccountNumber", filterNumbers(e.target.value))}
+                                error={errors.AccountNumber}
+                                placeholder="Enter Account Number"
+                                maxLength={18}
+                            />
 
-                    {["IMPS", "NEFT", "RTGS", "Online Transfer"].includes(formData.PaymentMode) && (
-
-                        <Input
-                            required
-                            label="IFSC Code"
-                            value={formData.IFSCCode}
-                            placeholder="Enter IFSC Code"
-                            onChange={(e) => handleFieldChange("IFSCCode", filterIFSC(e.target.value))}
-                            error={errors.IFSCCode}
-                        />
+                            <Input
+                                required
+                                label="IFSC Code"
+                                value={formData.IFSCCode}
+                                placeholder="Enter IFSC Code"
+                                onChange={(e) => handleFieldChange("IFSCCode", filterIFSC(e.target.value))}
+                                error={errors.IFSCCode}
+                            />
+                        </>
                     )}
 
                     <Input

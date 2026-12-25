@@ -426,33 +426,30 @@ export const PaymentLedger: React.FC = () => {
     setPaymentDetails({ total: 0, received: 0, pending: 0 });
   };
 
-  const validateAddPaymentLedger = (): {
-    isValid: boolean;
-    errors: { [key: string]: string };
-  } => {
+  const validateAddPaymentLedger = (): { isValid: boolean; errors: { [key: string]: string }; } => {
     const newErrors: { [key: string]: string } = {};
+
+    const paymentFor = formData.PaymentFor?.trim().toUpperCase() ?? "";
+
+    const isStampDutyOrRegistrationFees = ["STAMP DUTY", "REGISTRATION FEES"].includes(paymentFor);
 
     if (!formData.PaymentFor?.trim()) {
       newErrors.PaymentFor = "Payment For is required";
     }
 
-    if (
-      formData.PaymentFor?.trim() !== "" &&
-      formData.PaymentFor?.trim()?.toUpperCase().includes("OTHER CHARGES") &&
-      !formData.BookingOtherChargesId
-    ) {
+    if (formData.PaymentFor?.trim() !== "" && formData.PaymentFor?.trim()?.toUpperCase().includes("OTHER CHARGES") && !formData.BookingOtherChargesId) {
       newErrors.BookingOtherChargesId = "Other Charge is required";
     }
 
-    if (!formData.PaymentMode?.trim()) {
+    if (!isStampDutyOrRegistrationFees && !formData.PaymentMode?.trim()) {
       newErrors.PaymentMode = "Payment Mode is required";
     }
 
-    if (formData.PaymentFor.toUpperCase() !== "AGREEMENT VALUE TDS" && (!formData.BankListMasterId || formData.BankListMasterId === 0)) {
+    if (!isStampDutyOrRegistrationFees && paymentFor !== "AGREEMENT VALUE TDS" && (!formData.BankListMasterId || formData.BankListMasterId === 0)) {
       newErrors.BankListMasterId = "Bank Name is required";
     }
 
-    if (!formData.PaymentReceivedFrom?.trim()) {
+    if (!isStampDutyOrRegistrationFees && !formData.PaymentReceivedFrom?.trim()) {
       newErrors.PaymentReceivedFrom = "Payment Received From is required";
     }
 
@@ -497,15 +494,15 @@ export const PaymentLedger: React.FC = () => {
     }
 
 
-    if (!formData.TransactionChequeDemandDraftNumber) {
+    if (!isStampDutyOrRegistrationFees && !formData.TransactionChequeDemandDraftNumber) {
       newErrors.TransactionChequeDemandDraftNumber = "Transaction / Cheque / Demand Draft No. is required";
     }
 
-    if (!formData.TransactionChequeDemandDraftDate) {
+    if (!isStampDutyOrRegistrationFees && !formData.TransactionChequeDemandDraftDate) {
       newErrors.TransactionChequeDemandDraftDate = "Transaction / Cheque / Demand Draft Date is required";
     }
 
-    if (!hasAnyDocumentFile(documentFiles, documentURL, removedDocumentURLs)) {
+    if (!isStampDutyOrRegistrationFees && !hasAnyDocumentFile(documentFiles, documentURL, removedDocumentURLs)) {
       newErrors.documentFiles = "Transaction / Cheque / Demand Draft Image is required.";
     }
 
@@ -531,8 +528,8 @@ export const PaymentLedger: React.FC = () => {
     fd.append("PaymentFor", formData.PaymentFor);
     fd.append("PaymentMode", formData.PaymentMode);
     fd.append("PaymentReceivedFrom", formData.PaymentReceivedFrom);
-    fd.append("ProjectBankListMasterId", Number(formData.ProjectBankListMasterId) > 0  ? formData.ProjectBankListMasterId?.toString() : "0");
-    fd.append("BankListMasterId", Number(formData.BankListMasterId) > 0  ? formData.BankListMasterId.toString() : "0");
+    fd.append("ProjectBankListMasterId", Number(formData.ProjectBankListMasterId) > 0 ? formData.ProjectBankListMasterId?.toString() : "0");
+    fd.append("BankListMasterId", Number(formData.BankListMasterId) > 0 ? formData.BankListMasterId.toString() : "0");
     fd.append("ReceivedAmount", formData.ReceivedAmount.toString() ?? "0");
     fd.append("TransactionChequeDemandDraftNumber", formData.TransactionChequeDemandDraftNumber);
 
@@ -566,7 +563,7 @@ export const PaymentLedger: React.FC = () => {
     if (!validation.isValid) {
 
       setErrors(validation.errors);
-      
+
       addToast({ type: "error", title: "Please fill the required filed" });
       return;
     }
@@ -797,7 +794,7 @@ export const PaymentLedger: React.FC = () => {
         onExportExcel={handleExportPayTrackPaymentLedgerExcelFile}
         onExportPdf={handleExportPayTrackPaymentLedgerPdfFile}
         exportLoading={isLoading}
-        isShowAddButton={canAction&&  Number(totals.PendingAmount || 0) > 0 && bookingApprovalStatus?.toUpperCase() === 'APPROVED'}
+        isShowAddButton={canAction && Number(totals.PendingAmount || 0) > 0 && bookingApprovalStatus?.toUpperCase() === 'APPROVED'}
         addTitle="Add"
         onAdd={handlePaymentLedgerCrmModal} />
 
@@ -873,11 +870,19 @@ export const PaymentLedger: React.FC = () => {
                           <FieldItem
                             label={row.PaymentFor}
                             value={formatCurrency(row.ReceivedAmount || 0)}
+                            isRow
+                          />
+
+                          <FieldItem label="Payment Mode" value={row.PaymentMode || "-"} isRow />
+
+                          <FieldItem
+                            label="Receipt"
+                            value={""}
                             urls={row.PaymentReceiptURL}
                             isRow
                             isIcon={true}
+                            isSetValue={false}
                           />
-                          <FieldItem label="Payment Mode" value={row.PaymentMode || "-"} isRow />
 
                           {row.IsBookingAmount && (<FieldItem label="Booking Amount" isSetValue={false} value={row.IsBookingAmount ? "Yes" : "No"} isRow />)}
 
@@ -1104,7 +1109,7 @@ export const PaymentLedger: React.FC = () => {
 
               <SinglePageSelection
                 label="Payment Mode"
-                required
+                required={!["Stamp Duty", "Registration Fees"].includes(formData.PaymentFor ?? "")}
                 placeholder="Select Payment Mode"
                 value={formData.PaymentMode || ""}
                 onChange={(e) => handleFieldChange("PaymentMode", String(e))}
@@ -1115,7 +1120,7 @@ export const PaymentLedger: React.FC = () => {
             <div>
               <SingleSelectDropdownWithPagination
                 label="Bank Name"
-                required={formData.PaymentFor.toUpperCase() !== "AGREEMENT VALUE TDS"}
+                required={!["STAMP DUTY", "AGREEMENT VALUE TDS", "REGISTRATION FEES"].includes(formData.PaymentFor?.trim().toUpperCase() ?? "")}
                 title="Select Bank Name"
                 size="lg"
                 dataFetchCallBack={fetchBankListMasterDropdown}
@@ -1134,7 +1139,7 @@ export const PaymentLedger: React.FC = () => {
             <div>
               <SinglePageSelection
                 label="Payment Received From"
-                required
+                required={!["Stamp Duty", "Registration Fees"].includes(formData.PaymentFor ?? "")}
                 placeholder="Select Payment Received From"
                 value={formData.PaymentReceivedFrom || ""}
                 onChange={(e) => handleFieldChange("PaymentReceivedFrom", String(e))}
@@ -1167,7 +1172,7 @@ export const PaymentLedger: React.FC = () => {
               <Input
                 label="Transaction / Cheque / Demand Draft No."
                 placeholder="Enter Transaction / Cheque / Demand Draft No."
-                required
+                required={!["Stamp Duty", "Registration Fees"].includes(formData.PaymentFor ?? "")}
                 value={formData.TransactionChequeDemandDraftNumber || ""}
                 onChange={(e) => handleFieldChange("TransactionChequeDemandDraftNumber", e.target.value)}
                 error={errors.TransactionChequeDemandDraftNumber}
@@ -1178,7 +1183,7 @@ export const PaymentLedger: React.FC = () => {
               <MultiFilePicker
                 label="Transaction / Cheque / Demand Draft Image"
                 placeholder="Select Transaction / Cheque / Demand Draft Image"
-                required
+                required={!["Stamp Duty", "Registration Fees"].includes(formData.PaymentFor ?? "")}
                 value={documentFiles}
                 onChange={(files) => {
                   setDocumentFiles(files);
@@ -1197,7 +1202,7 @@ export const PaymentLedger: React.FC = () => {
             <div>
               <DatePickerInput
                 label="Transaction / Cheque / Demand Draft Date"
-                required
+                required={!["Stamp Duty", "Registration Fees"].includes(formData.PaymentFor ?? "")}
                 value={formatDate_dd_mm_yyyy(formData.TransactionChequeDemandDraftDate)}
                 onChange={(val) => handleFieldChange("TransactionChequeDemandDraftDate", convert_dd_mm_yyyy_To_Yyyy_mm_dd(val))}
                 error={errors.TransactionChequeDemandDraftDate}

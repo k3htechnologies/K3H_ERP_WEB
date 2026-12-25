@@ -12,6 +12,15 @@ export interface FilterWithPaginationBankListMasterRequest {
 export interface BankListMasterData {
     BankListMasterId: number | 0
     BankNameWithCode: string | ''
+    BankName?: string | '',
+    BankCode?: string | '';
+}
+
+export interface AddUpdateBankListMasterRequest {
+    BankListMasterId?: number | 0;
+    BankName?: string | '',
+    BankCode?: string | '';
 }
 
 export type BankListMasterListResponse = ApiResponse<BankListMasterData[]>;
+export type BankListMasterSaveResponse = ApiResponse<BankListMasterData[]>;

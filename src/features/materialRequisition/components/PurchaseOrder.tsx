@@ -34,7 +34,9 @@ const initialFormState = (): GenerateMaterialRequisitionPurchaseOrderPdfData => 
     Uniquekey: "3fa85f64-5717-4562-b3fc-2c963f66afa6",
     ProjectId: 0,
     Remarks: '',
-    TermsCondition: ''
+    TermsCondition: '',
+    SupportingDocumentURL: '',
+    RemoveSupportingDocumentURL: ''
 })
 
 const InitialFormState = (): AddUpdateMaterialRequisitionPurchaseOrder => ({
@@ -44,7 +46,9 @@ const InitialFormState = (): AddUpdateMaterialRequisitionPurchaseOrder => ({
     ProjectId: 0,
     MaterialRequisitionId: 0,
     PurchaseOrderURL: '',
-    RemovePurchaseOrderURL: ''
+    RemovePurchaseOrderURL: '',
+    SupportingDocumentURL: '',
+    RemoveSupportingDocumentURL: ''
 })
 
 interface PurchaseOrderProps {
@@ -76,6 +80,10 @@ export const PurchaseOrder: React.FC<PurchaseOrderProps> = ({ onload, materialRe
     const [purchaseOrderFiles, setPurchaseOrderFiles] = useState<(File | string)[]>([]);
     const [removedPurchaseOrderUrls, setRemovedPurchaseOrderUrls] = useState<string[]>([]);
     const [purchaseOrderURL, setPurchaseOrderURL] = useState<string>();
+
+    const [supportingDocumentFiles, setSupportingDocumentFiles] = useState<(File | string)[]>([]);
+    const [removedSupportingDocumentUrls, setRemovedSupportingDocumentUrls] = useState<string[]>([]);
+    const [supportingDocumentURL, setSupportingDocumentURL] = useState<string>();
 
     const [isUploadPO, setIsUploadPO] = useState(false);
 
@@ -156,15 +164,26 @@ export const PurchaseOrder: React.FC<PurchaseOrderProps> = ({ onload, materialRe
         }
     }
 
-    const PushGeneratePurchaseOrderFormData = (): GenerateMaterialRequisitionPurchaseOrderPdfData => {
-        return {
-            MaterialRequisitionId: Number(currentMaterialRequisitionId),
-            Uniquekey: currentUniquekey ?? '',
-            Remarks: formData.Remarks,
-            TermsCondition: formData.TermsCondition,
-            ProjectId: Number(projectId),
-            MaterialRequisitionDetailId: selectedIds.join(",")
-        };
+    const PushGeneratePurchaseOrderFormData = (): FormData => {
+
+        const fd = new FormData();
+
+        fd.append("MaterialRequisitionId", Number(currentMaterialRequisitionId).toString());
+        fd.append("Uniquekey", currentUniquekey ?? "");
+        fd.append("ProjectId", Number(projectId).toString());
+        fd.append("MaterialRequisitionDetailId", selectedIds.join(","));
+        fd.append("Remarks", formData.Remarks ?? "");
+        fd.append("TermsCondition", formData.TermsCondition ?? "");
+
+        supportingDocumentFiles.forEach(file => {
+            if (file instanceof File) {
+                fd.append("SupportingDocumentURL", file);
+            }
+        });
+
+        fd.append("RemoveSupportingDocumentURL", removedSupportingDocumentUrls.join(","));
+
+        return fd;
     };
 
     const handleGeneratePurchaseOrder = async (e: React.FormEvent) => {
@@ -248,6 +267,12 @@ export const PurchaseOrder: React.FC<PurchaseOrderProps> = ({ onload, materialRe
         });
 
         fd.append('RemovePurchaseOrderURL', removedPurchaseOrderUrls.join(','));
+
+        supportingDocumentFiles.forEach(file => {
+            if (file instanceof File) { fd.append("SupportingDocumentURL", file); }
+        });
+
+        fd.append("RemoveSupportingDocumentURL", removedSupportingDocumentUrls.join(","));
 
         await runApiWithLoader(
             setIsLoading,
@@ -515,7 +540,7 @@ export const PurchaseOrder: React.FC<PurchaseOrderProps> = ({ onload, materialRe
 
                     const poData = poAmountMap.get(poCode);
 
-                    const totalPOAmount =   Number(poData?.materialAmount ?? 0) +  Number(poData?.servicesCharges ?? 0);
+                    const totalPOAmount = Number(poData?.materialAmount ?? 0) + Number(poData?.servicesCharges ?? 0);
 
                     return (
                         <div className="flex flex-col items-start gap-1">
@@ -677,6 +702,32 @@ export const PurchaseOrder: React.FC<PurchaseOrderProps> = ({ onload, materialRe
                 rowSpan: (_row, index, data) => getRowSpan(data, index, ["PurchaseOrderURL"])
             },
 
+            {
+                key: "SupportingDocumentURL",
+                label: "Supporting Document",
+                width: "15",
+                sortable: false,
+                align: "left",
+
+                render: (value) => {
+
+                    return (
+                        <div className="flex items-center gap-2">
+
+
+                            <MultiImageViewer
+                                images={parseDocumentUrls(value)}
+                                title={"Supporting Document"}
+                                isIcon={true}
+                                triggerLabel=" "
+                            />
+                        </div>
+                    );
+                },
+
+                 rowSpan: (_row, index, data) => getRowSpan(data, index, ["SupportingDocumentURL"])
+            }
+
 
 
         )
@@ -744,6 +795,13 @@ export const PurchaseOrder: React.FC<PurchaseOrderProps> = ({ onload, materialRe
                                         setPurchaseOrderFiles([]);
                                         setPurchaseOrderURL("")
                                         setRemovedPurchaseOrderUrls([]);
+
+                                        setSupportingDocumentFiles([]);
+                                        setSupportingDocumentURL("");
+                                        setRemovedSupportingDocumentUrls([]);
+                                        handleGeneratepurchaseorder();
+
+
                                         handleGeneratepurchaseorder();
                                     }}
                                     style={{ width: '100px' }} >
@@ -759,6 +817,13 @@ export const PurchaseOrder: React.FC<PurchaseOrderProps> = ({ onload, materialRe
                                         setPurchaseOrderFiles([]);
                                         setPurchaseOrderURL("")
                                         setRemovedPurchaseOrderUrls([]);
+
+                                        setSupportingDocumentFiles([]);
+                                        setSupportingDocumentURL("");
+                                        setRemovedSupportingDocumentUrls([]);
+
+                                        handleGeneratepurchaseorder();
+
                                         setIsAddUpdateModalOpen(true);
                                     }}
                                     color="blue"
@@ -807,7 +872,7 @@ export const PurchaseOrder: React.FC<PurchaseOrderProps> = ({ onload, materialRe
                 loading={isLoading}
                 size="large-half"
             >
-                <div className="space-y-10 p-6 bg-blue-100">
+                <div className="space-y-5 p-6 bg-blue-100">
                     {isUploadPO ? (
 
 
@@ -866,7 +931,23 @@ export const PurchaseOrder: React.FC<PurchaseOrderProps> = ({ onload, materialRe
 
                         </div>
                     )}
-
+                    <div>
+                        <MultiFilePicker
+                            label="Supporting Documents"
+                            placeholder="Select Supporting Documents"
+                            value={supportingDocumentFiles}
+                            onChange={setSupportingDocumentFiles}
+                            availableFilesURL={supportingDocumentURL ?? ""}
+                            allowedTypes={[
+                                "application/pdf",
+                                "image/jpeg",
+                                "image/png"
+                            ]}
+                            onRemoveExisting={(url) => {
+                                setRemovedSupportingDocumentUrls((prev) => [...prev, url])
+                            }}
+                        />
+                    </div>
                 </div>
             </Modal>
 

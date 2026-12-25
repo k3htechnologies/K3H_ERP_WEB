@@ -11,7 +11,7 @@ import { vendorService } from "@/features/vendor/services/VendorService";
 import { technicalService } from "@/features/technical/services/TechnicalService";
 import { LocalStorageHelper } from "@/core/utils/localStorageHelper";
 import { runApiWithLoader } from "@/core/utils";
-import { filterEmail, filterPAN, filterGST, filterAadhaar, isValidEmail, isValidMobile, isValidPAN, isValidGST, hasAnyDocumentFile } from "@/core/utils/fileValidation";
+import { filterEmail, filterPAN, filterGST, filterAadhaar, isValidEmail, isValidMobile, isValidPAN, isValidGST, hasAnyDocumentFile, isValidIFSC, filterIFSC, filterNumbers } from "@/core/utils/fileValidation";
 import { BUSINESS_TYPE_OPTIONS, FIRMS_TYPE_OPTIONS, OWNERSHIP_TYPE_OPTIONS, VENDOR_TYPE_OPTIONS } from "@/core/constants/staticData";
 import type { AddUpdateVendorRequest, FilterWithPaginationVendorRequest } from "../models/VendorModel";
 import type { FilterWithPaginationMaterialSubMaterialMasterUOM, MaterialSubMaterialUOM } from "@/features/technical/models/TechnicalModel";
@@ -27,6 +27,9 @@ import { checkDuplicateField } from "@/core/utils/duplicateValidation";
 import MobileNumberInput from "@/ui/components/forms/MobileNumberInput";
 import type { filterwithPaginationSpecificationMasterRequest, SpecificationMasterData } from "@/features/specificationMaster/models/SpecificationMasterModel";
 import { specificationMasterService } from "@/features/specificationMaster/services/SpecificationMasterService";
+import SingleSelectDropdownWithPagination from "@/ui/components/DropDown/SingleSelectDropdownWithPagination";
+import { fetchBankListMasterDropdown } from "@/features/bankListMaster/bankListMasterDropDown";
+import { createDropdownInitialValue } from "@/core/utils/createDropdownInitialValue";
 
 const initialFormState = (): AddUpdateVendorRequest => ({
   VendorId: 0,
@@ -58,6 +61,11 @@ const initialFormState = (): AddUpdateVendorRequest => ({
   AvailableContractList: "",
   MagicLinkUniquekey: null,
   ClientRegistrationId: 0,
+  CancelledChequeURL: null,
+  RemoveCancelledChequeURL: "",
+  BankListMasterId: 0,
+  AccountNumber: "",
+  IFSCCode: "",
 });
 
 export const AddUpdateVendor: React.FC = () => {
@@ -87,6 +95,13 @@ export const AddUpdateVendor: React.FC = () => {
   const [removedAadharCardUrls, setRemovedAadharCardUrls] = useState<string[]>([]);
   const [aadharCardURL, setAadharCardURL] = useState<string>();
 
+  const [cancelledChequeURLFiles, setCancelledChequeURLFiles] = useState<(File | string)[]>([]);
+  const [removedCancelledChequeUrls, setRemovedCancelledChequeUrls] = useState<string[]>([]);
+  const [cancelledChequeURL, setCancelledChequeURL] = useState<string>();
+
+  const [dropdownLabels, setDropdownLabels] = useState<{
+    bankName?: string;
+  }>({});
 
   const navigate = useNavigate();
 
@@ -229,6 +244,11 @@ export const AddUpdateVendor: React.FC = () => {
               AvailableContractList: row.AvailableContractList ?? prev.AvailableContractList,
               MagicLinkUniquekey: row.MagicLinkURL ?? prev.MagicLinkUniquekey,
               ClientRegistrationId: prev.ClientRegistrationId,
+              CancelledChequeURL: null,
+              RemoveCancelledChequeURL: "",
+              BankListMasterId: row.BankListMasterId ?? prev.BankListMasterId,
+              AccountNumber: row.AccountNumber ?? prev.AccountNumber,
+              IFSCCode: row.IFSCCode ?? prev.IFSCCode,
 
             }));
             setPANCardURLFiles([]);
@@ -243,6 +263,13 @@ export const AddUpdateVendor: React.FC = () => {
             setGSTCertificateURL(row.GSTCertificateURL)
             setRemovedGSTCertificateUrls([]);
 
+            setCancelledChequeURLFiles([]);
+            setCancelledChequeURL(row.CancelledChequeURL ?? "");
+            setRemovedCancelledChequeUrls([]);
+
+            setDropdownLabels({
+              bankName: row.BankName || "",
+            });
 
             setSelectedCountryId(row.CountryMasterId ?? null);
             setSelectedStateId(row.StateMasterId ?? null);
@@ -334,7 +361,7 @@ export const AddUpdateVendor: React.FC = () => {
         const params: filterwithPaginationSpecificationMasterRequest = {
           PageNumber: 1,
           PageSize: 1000,
-          IsCheckPermission:false,
+          IsCheckPermission: false,
           LevelType: "L1",
         };
 
@@ -435,14 +462,32 @@ export const AddUpdateVendor: React.FC = () => {
       newErrors.PanCardNumber = "Enter a valid PAN Number.";
     }
 
-    
-
     if (!hasAnyDocumentFile(panCardURLFiles, panCardURL, removedPanCardUrls)) {
       newErrors.PanCardURL = "PAN card file is required.";
     }
 
     if (!hasAnyDocumentFile(gstGSTCertificateFiles, gSTCertificateURL, removedGSTCertificateUrls)) {
       newErrors.GSTCertificateURL = "GST certificate file is required.";
+    }
+
+    if (Number(formData.BankListMasterId) > 0) {
+
+
+      if (!formData.AccountNumber?.trim()) {
+        newErrors.AccountNumber = "Account Number is required.";
+      } else if (formData.AccountNumber.trim().length > 18) {
+        newErrors.AccountNumber = "Account Number must be at most 18 characters";
+      }
+
+      if (!formData.IFSCCode?.trim()) {
+        newErrors.IFSCCode = "IFSC Code is required.";
+      } else if (!isValidIFSC(formData.IFSCCode.trim())) {
+        newErrors.IFSCCode = "Enter a valid IFSC Code.";
+      }
+
+      if (!hasAnyDocumentFile(cancelledChequeURLFiles, cancelledChequeURL, removedCancelledChequeUrls)) {
+        newErrors.CancelledChequeURL = "Cancelled Cheque file is required.";
+      }
     }
 
 
@@ -481,6 +526,11 @@ export const AddUpdateVendor: React.FC = () => {
     fd.append('AvailableMaterialList', materialIds);
     fd.append('AvailableContractList', contractIds || '');
 
+    fd.append('BankListMasterId', String(formData.BankListMasterId ?? 0));
+    fd.append('AccountNumber', formData.AccountNumber?.trim() || '');
+    fd.append('IFSCCode', formData.IFSCCode?.trim().toUpperCase() || '');
+
+
 
     aadharCardURLFiles.forEach((file) => {
       if (file instanceof File) {
@@ -505,6 +555,15 @@ export const AddUpdateVendor: React.FC = () => {
 
     fd.append('RemoveGSTCertificateURL', removedGSTCertificateUrls.join(','));
 
+
+    cancelledChequeURLFiles.forEach((file) => {
+      if (file instanceof File) {
+        fd.append('CancelledChequeURL', file);
+      }
+    });
+
+    fd.append('RemoveCancelledChequeURL', removedCancelledChequeUrls.join(','));
+
     return fd;
   }
 
@@ -528,23 +587,32 @@ export const AddUpdateVendor: React.FC = () => {
     []
   );
 
-
-
   const filteredMaterialList = useMemo(() => {
 
-    if (!searchMaterial.trim()) return materialsubmaterialList;
+    const searchLower = searchMaterial.trim().toLowerCase();
 
-    const searchLower = searchMaterial.toLowerCase();
+    if (!searchLower) return materialsubmaterialList;
 
-    return materialsubmaterialList.filter((item) =>
+    return materialsubmaterialList.filter((item) => item.MaterialName?.toLowerCase().includes(searchLower));
 
-      item.SubMaterialName?.toLowerCase().includes(searchLower) ||
-
-      item.MaterialName?.toLowerCase().includes(searchLower)
-
-    );
   }, [materialsubmaterialList, searchMaterial]);
 
+
+  const isAllMaterialSelected = filteredMaterialList.length > 0 && filteredMaterialList.every((item) => selectedMaterials.has(item.SubMaterialMasterId));
+
+  const handleSelectAllMaterials = () => {
+    setSelectedMaterials((prev) => {
+      const newSet = new Set(prev);
+      filteredMaterialList.forEach((item) => {
+        if (isAllMaterialSelected) {
+          newSet.delete(item.SubMaterialMasterId);
+        } else {
+          newSet.add(item.SubMaterialMasterId);
+        }
+      });
+      return newSet;
+    });
+  };
 
 
   const handleAddContract = useCallback((contractData: SpecificationMasterData) => {
@@ -974,7 +1042,7 @@ export const AddUpdateVendor: React.FC = () => {
             Government Identifiers
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            
+
             <Input
               label="PAN Card Number"
               required
@@ -1062,7 +1130,74 @@ export const AddUpdateVendor: React.FC = () => {
           </div>
         </div>
 
+        <div className="space-y-4 pb-3">
 
+          <h3 className="text-lg font-semibold text-gray-900 border-b border-gray-300 pb-2">
+            Bank Details
+          </h3>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+            <SingleSelectDropdownWithPagination
+              label="Bank Name"
+              title="Select Bank"
+              size="lg"
+              dataFetchCallBack={fetchBankListMasterDropdown}
+              onSelected={(item) => {
+                if (!item) {
+                  handleFieldChange("BankListMasterId", null);
+                  return;
+                }
+
+                handleFieldChange("BankListMasterId", Number(item.value));
+              }}
+              initialValue={createDropdownInitialValue(formData.BankListMasterId, dropdownLabels.bankName)}
+              error={errors.BankListMasterId}
+            />
+
+
+            <div>
+              <Input
+                label="Account Number"
+                value={formData.AccountNumber || ''}
+                onChange={(e) => handleFieldChange('AccountNumber', filterNumbers(e.target.value))}
+                error={errors.AccountNumber}
+                placeholder="Enter Account Number"
+                required={Number(formData.BankListMasterId) > 0}
+                maxLength={18}
+              />
+            </div>
+
+            <Input
+              label="IFSC Code"
+              placeholder="Enter IFSC Code"
+              required={Number(formData.BankListMasterId) > 0}
+              value={formData.IFSCCode}
+              onChange={(e) => handleFieldChange("IFSCCode", filterIFSC(e.target.value))}
+              error={errors.IFSCCode} />
+
+            <MultiFilePicker
+              label="Cancelled Cheque"
+              placeholder="Select Cancelled Cheque"
+              required={Number(formData.BankListMasterId) > 0}
+              error={errors.CancelledChequeURL}
+              value={cancelledChequeURLFiles}
+              onChange={setCancelledChequeURLFiles}
+              availableFilesURL={cancelledChequeURL ?? ""}
+              allowedTypes={[
+                "image/jpeg",
+                "image/png",
+                "application/pdf"
+              ]}
+              maxFiles={1}
+              onRemoveExisting={(url) => {
+                setRemovedCancelledChequeUrls((prev) => [...prev, url]);
+              }}
+            />
+
+          </div>
+
+        </div>
 
 
 
@@ -1089,39 +1224,62 @@ export const AddUpdateVendor: React.FC = () => {
 
               <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 space-y-3 h-[400px] flex flex-col">
 
-                <Input
-                  type="text"
-                  placeholder="Search By Material Name"
-                  value={searchMaterial}
-                  onChange={(e) => setSearchMaterial(e.target.value)}
-                  leftIcon={<Search className="h-4 w-4 text-gray-400" />}
-                />
+                <div className="flex items-center gap-3">
+
+                  <label className="flex items-center gap-2 cursor-pointer whitespace-nowrap">
+                    <input
+                      type="checkbox"
+                      checked={isAllMaterialSelected}
+                      onChange={handleSelectAllMaterials}
+                      disabled={filteredMaterialList.length === 0}
+                      className="w-4 h-4 accent-blue-600 cursor-pointer"
+                    />
+
+                    <span className="text-sm font-medium text-gray-700">
+                      {isAllMaterialSelected ? "Deselect All" : "Select All"}
+                    </span>
+                  </label>
+
+                  <div className="flex-1">
+                    <Input
+                      type="text"
+                      placeholder="Search By Material Name"
+                      value={searchMaterial}
+                      onChange={(e) => setSearchMaterial(e.target.value)}
+                      leftIcon={<Search className="h-4 w-4 text-gray-400" />}
+                    />
+                  </div>
+
+                </div>
+
+                <div className="text-xs font-medium text-blue-600">
+                  {filteredMaterialList.filter((item) => selectedMaterials.has(item.SubMaterialMasterId)).length} Selected | {selectedMaterials.size} Total Selected
+                </div>
 
                 <div className="space-y-2 flex-1 overflow-y-auto thin-scroll">
-                  {filteredMaterialList.length > 0 ? (
-                    filteredMaterialList.map((item) => {
+                  {filteredMaterialList.length > 0 ? (filteredMaterialList.map((item) => {
 
-                      const isSelected = selectedMaterials.has(item.SubMaterialMasterId);
-                      return (
+                    const isSelected = selectedMaterials.has(item.SubMaterialMasterId);
+                    return (
 
-                        <div key={item.SubMaterialMasterId} className="bg-white rounded-lg p-2 flex justify-between items-center">
-                          <div>
-                            <p className="font-medium text-gray-900">{item.SubMaterialName}</p>
-                            <p className="text-xs text-gray-500">{item.MaterialName}</p>
-                          </div>
-
-                          <Button
-                            type="button"
-                            color="transparent"
-                            onClick={() => handleAddMaterial(item)}
-                          >
-                            {isSelected ? (<Trash2 className="w-4 h-4" style={{ color: "red" }} />
-                            ) : (<Plus className="w-4 h-4" />
-                            )}
-                          </Button>
+                      <div key={item.SubMaterialMasterId} className="bg-white rounded-lg p-2 flex justify-between items-center">
+                        <div>
+                          <p className="font-medium text-gray-900">{item.SubMaterialName}</p>
+                          <p className="text-xs text-gray-500">{item.MaterialName}</p>
                         </div>
-                      );
-                    })
+
+                        <Button
+                          type="button"
+                          color="transparent"
+                          onClick={() => handleAddMaterial(item)}
+                        >
+                          {isSelected ? (<Trash2 className="w-4 h-4" style={{ color: "red" }} />
+                          ) : (<Plus className="w-4 h-4" />
+                          )}
+                        </Button>
+                      </div>
+                    );
+                  })
                   ) : (
                     <div className="text-center text-gray-400 py-12">
                       <NoDataView />
@@ -1149,28 +1307,28 @@ export const AddUpdateVendor: React.FC = () => {
 
 
                 <div className="space-y-2 flex-1 overflow-y-auto thin-scroll">
-                  {filteredContractList.length > 0 ? ( filteredContractList.map((item) => {
+                  {filteredContractList.length > 0 ? (filteredContractList.map((item) => {
 
-                      const isSelected = selectedContracts.has(item.SpecificationMasterId);
-                      return (
+                    const isSelected = selectedContracts.has(item.SpecificationMasterId);
+                    return (
 
-                        <div key={item.SpecificationMasterId} className="bg-white rounded-lg p-2 flex justify-between items-center">
-                          <div>
-                            <p className="font-medium text-gray-900">{item.CategoryName}</p>
-                          </div>
-
-                          <Button
-                            type="button"
-                            color="transparent"
-                            onClick={() => handleAddContract(item)}
-                          >
-                            {isSelected ? (<Trash2 className="w-4 h-4" style={{ color: "red" }} />
-                            ) : (<Plus className="w-4 h-4" />
-                            )}
-                          </Button>
+                      <div key={item.SpecificationMasterId} className="bg-white rounded-lg p-2 flex justify-between items-center">
+                        <div>
+                          <p className="font-medium text-gray-900">{item.CategoryName}</p>
                         </div>
-                      );
-                    })
+
+                        <Button
+                          type="button"
+                          color="transparent"
+                          onClick={() => handleAddContract(item)}
+                        >
+                          {isSelected ? (<Trash2 className="w-4 h-4" style={{ color: "red" }} />
+                          ) : (<Plus className="w-4 h-4" />
+                          )}
+                        </Button>
+                      </div>
+                    );
+                  })
                   ) : (
                     <div className="text-center text-gray-400 py-12">
                       <NoDataView />

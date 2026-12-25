@@ -386,7 +386,7 @@ const ViewPreSalePreSaleEnquiry: React.FC = () => {
             }
 
             {PreSaleEnquiryActiveTab === "CallLogs" && (
-                <CallMonitoring pageName='CustomerInfo' id={currentPreSaleEnquiryId} permissionPath="customerInfo" />
+                <CallMonitoring pageName='CustomerInfo' id={currentPreSaleEnquiryId} permissionPath="customerInfo" projectId={PreSaleEnquiryData?.ProjectId ?? 0} />
             )}
 
         </div>

@@ -20,13 +20,13 @@ import MultiImageViewer from "@/ui/components/ImageViewer/ImageViewer";
 import { parseDocumentUrls } from "@/core/utils/documentUtils";
 import DataTableExpandable, { type DataTableExpandableRef } from "@/ui/components/DataTable/DataTableExpandable";
 import NoDataView from "@/ui/components/NoDataView/NoDataView";
-import { formatCurrency } from "@/core/utils/comman";
+import { copyToClipboard, formatCurrency } from "@/core/utils/comman";
 import ApprovalActions from "@/features/modulesWorkflowApproval/components/ApprovalActionsButton";
 import type { ModulesApprovalStatusRequest, UpdateModulesWorkflowApprovalRequest } from "@/features/modulesWorkflowApproval/models/ModulesWorkflowApprovalModel";
 import { ApprovalLogModal } from "@/features/modulesWorkflowApproval/components/ApprovalLogModal";
 import ApprovalActionModal from "@/features/modulesWorkflowApproval/components/ApprovalActionModal";
 import { modulesWorkflowApprovalService } from "@/features/modulesWorkflowApproval/services/ModulesWorkflowApprovalService";
-import { Edit, Trash2 } from "lucide-react";
+import { Copy, Edit, Trash2 } from "lucide-react";
 import { useMenuPermissions } from "@/features/menu/hooks/useMenuPermissions";
 import { DeleteDialog } from "@/ui/components/forms/DeleteDialog";
 import React from "react";
@@ -97,7 +97,7 @@ export const Invoice: React.FC<FinalizedVendorProps> = ({ onApprovalSuccess }) =
                 if (E.isRight(response)) {
 
                     setInvoiceList(response.right.Data);
-                    
+
                     setPagination({
                         currentPage: page,
                         totalRecords: response.right.TotalNumberOfRecord,
@@ -175,7 +175,53 @@ export const Invoice: React.FC<FinalizedVendorProps> = ({ onApprovalSuccess }) =
     const InvoiceForTable = useMemo(() => invoiceList, [invoiceList]);
 
     const InvoiceColumns = useMemo<TableColumn[]>(() => [
+{
+            key: 'SystemGeneratedCode',
+            label: 'GRN Code',
+            sortable: false,
+            width: '20',
+            align: 'left',
+            render: (value) => {
 
+                if (!value?.trim()) {
+                    return <span className="text-xs text-gray-400">-</span>;
+                }
+
+                return (
+                    <div className="flex items-center gap-2">
+
+                        <TooltipText
+                            text={value || '-'}
+                            maxWidth="180px"
+                            tooltipThreshold={30}
+                            tooltipClassName="inline-block px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 overflow-hidden text-ellipsis whitespace-nowrap" />
+
+                        {value && (
+                            <Button
+                                onClick={async (e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    const success = await copyToClipboard(value);
+                                    if (success) {
+                                        addToast({ type: 'success', title: `${value} Copied!` });
+                                    }
+                                }}
+                                color="transparent"
+                                size="sm"
+                                style={{
+                                    padding: '2px 6px',
+                                    color: '#6B7280',
+                                    cursor: 'pointer'
+                                }}
+                                title="Copy"
+                            >
+                                <Copy className="h-3.5 w-3.5" />
+                            </Button>
+                        )}
+                    </div>
+                );
+            },
+        },
         {
             key: 'ChallanNumber',
             label: 'Challan Number',
@@ -521,25 +567,27 @@ export const Invoice: React.FC<FinalizedVendorProps> = ({ onApprovalSuccess }) =
                                     </h3>
 
                                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                                        <FieldItem
-                                            label="Vendor Name"
-                                            value={item?.FinalVendor}
-                                        />
+                                        <FieldItem label="Vendor Name" value={item?.FinalVendor} />
+
+                                        <FieldItem label="Vendor Company" value={item?.FinalVendorCompanyName} />
+
+                                        <FieldItem label="Mobile Number" value={`${item?.FinalVendorMobileNumberCountryCode ?? "+91"} ${item?.FinalVendorMobileNumber ?? ""}`} />
+
+                                        <FieldItem label="GST Number" value={item?.FinalVendorGSTNumber} />
+
+                                        <FieldItem label="Bank Name" value={item?.FinalVendorBankName} />
+
+                                        <FieldItem label="Account Number" value={item?.FinalVendorAccountNumber} />
+
+                                        <FieldItem label="IFSC Code" value={item?.FinalVendorIFSCCode} />
 
                                         <FieldItem
-                                            label="Vendor Company"
-                                            value={item?.FinalVendorCompanyName}
+                                            label="Cancelled Cheque"
+                                            value={item?.FinalVendorCancelledChequeURL ? "View Document" : "-"}
+                                            urls={item?.FinalVendorCancelledChequeURL}
+                                            isIcon
                                         />
 
-                                        <FieldItem
-                                            label="Mobile Number"
-                                            value={`${item?.FinalVendorMobileNumberCountryCode ?? "+91"} ${item?.FinalVendorMobileNumber ?? ""}`}
-                                        />
-
-                                        <FieldItem
-                                            label="GST Number"
-                                            value={item?.FinalVendorGSTNumber}
-                                        />
                                     </div>
                                 </div>
 
@@ -765,7 +813,7 @@ export const Invoice: React.FC<FinalizedVendorProps> = ({ onApprovalSuccess }) =
 
                                                                             <FieldItem label="Outstanding Amount (₹)" value={
                                                                                 <span className="text-red-600 font-semibold">
-                                                                                    {formatCurrency(Number(row.InvoiceAmount) - Number(row.InvoiceAmountPaidTillDate) - Number(row.InvoiceTDSPaidTillDate)  - (Number(row?.DebitNoteAmount ?? 0) + Number(row?.CreditNoteAmount ?? 0) + Number(row?.RetentionAmount ?? 0)))}
+                                                                                    {formatCurrency(Number(row.InvoiceAmount) - Number(row.InvoiceAmountPaidTillDate) - Number(row.InvoiceTDSPaidTillDate) - (Number(row?.DebitNoteAmount ?? 0) + Number(row?.CreditNoteAmount ?? 0) + Number(row?.RetentionAmount ?? 0)))}
                                                                                 </span>
                                                                             } />
 

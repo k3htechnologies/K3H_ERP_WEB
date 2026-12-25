@@ -801,6 +801,30 @@ export const MASTER_DATA = {
 
   interviewStage: ["Interview Round 1", "Interview Round 2"],
 
+  cashflowParticulars: [
+    "Development Agreement (DA)",
+    "Rent",
+    "Brokerage",
+    "Corpus Till Vacating",
+    "Shifting",
+    "Floor Space Index (FSI) with Fungible Area",
+    "Full Transferable Development Rights (TDR)",
+    "Permanent Transit Camp (PTC)",
+    "Misc",
+    "Cost to Incurr (Estimated)",
+    "Less: Receivables on IOD & Vacating",
+    "Bal to Incurr"
+  ],
+  cashflowOption: [
+    "Zero FSI",
+    "1 FSI",
+    "2 FSI",
+    "3 FSI",
+    "4 FSI",
+    "Full FSI",
+    "Custom FSI"
+  ],
+
 
 } as const;
 
@@ -963,7 +987,8 @@ export const EMPLOYEE_LETTER_TYPE_OPTIONS = toOptions(MASTER_DATA.employeeLetter
 export const COMPANY_DOCUMENT = toOptions(MASTER_DATA.companyDocument);
 export const HOLD_RELEASE_TYPE_OPTIONS = toOptions(MASTER_DATA.holdRelease);
 export const INTERVIEW_STAGE_OPTIONS = toOptions(MASTER_DATA.interviewStage);
-
+export const CASHFLOW_PARTICULARS_OPTIONS = toOptions(MASTER_DATA.cashflowParticulars);
+export const CASHFLOW_OPTIONS = toOptions(MASTER_DATA.cashflowOption);
 
 // ============================================================================
 // AMENITY CATEGORIES (Only for UI Grouping)

@@ -56,9 +56,12 @@ export interface MaterialWiseVendorQuotation {
     GSTCertificateURL?: string;
     Logistics?: string;
     Amount?: number;
+    GSTAmount?: number;
     PerPieceAmount?: number;
     ExpectedDeliveryInDays?: number;
     Installation?: number;
+    InitialQuotationAmount?: number;
+    PurchaseOrderURL?: string;
     CGST?: number;
     SGST?: number;
     UGST?: number;
@@ -72,6 +75,8 @@ export interface RevokeFinalizationVendorRequest {
     MaterialRequisitionId: number,
     Uniquekey: string | null,
     ProjectId: number | 0,
+    MaterialRequisitionDetailId: number | 0,
+    VendorId: number | 0,
 }
 
 export type AddFinalizedVendorRequestResponse = ApiResponse<MaterialWiseQuotation>;

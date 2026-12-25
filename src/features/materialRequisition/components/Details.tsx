@@ -12,7 +12,7 @@ import MultiImageViewer from "@/ui/components/ImageViewer/ImageViewer";
 import { parseDocumentUrls } from "@/core/utils/documentUtils";
 import { Modal } from "@/ui/components/Modal/Modal";
 import Checkbox from "@/ui/components/forms/Checkbox";
-import { Button } from "@/ui/components/forms";
+import { Button, Input } from "@/ui/components/forms";
 import { useMaterialRequisitionListState } from "@/features/materialRequisition/context/MaterialRequisitionListStateContext";
 import TooltipText from "@/ui/components/Tooltip/TooltipText";
 import FieldInfoTooltip from "@/ui/components/forms/FieldInfoTooltip";
@@ -60,12 +60,13 @@ export const Details: React.FC<OverviewProps> = ({ materialRequisitionData, mate
     const [vendorName, setVendorName] = useState<string | null>("");
     const [quotation, setQuotation] = useState<string | null>("");
 
+    const [splitQuantities, setSplitQuantities] = useState<Record<number, string>>({});
+
     const { canExport } = useMenuPermissions('Get Material Requisition');
 
     const PushSplitMaterialRequisitionFormData = (): FormData => {
 
         const fd = new FormData();
-
         fd.append("ProjectId", Number(projectId).toString());
         fd.append("MaterialRequisitionId", currentMaterialRequisitionId.toString());
         fd.append("Uniquekey", currentUniquekey);
@@ -94,7 +95,7 @@ export const Details: React.FC<OverviewProps> = ({ materialRequisitionData, mate
                 Level4Name: item.Level4Name,
                 Level4SubMaterialUomCode: item.Level4SubMaterialUomCode,
                 Level4SubMaterialUom: item.Level4SubMaterialUom,
-                MaterialQuantity: item.MaterialQuantity,
+                MaterialQuantity: Number(splitQuantities[item.MaterialRequisitionDetailId] ?? 0),
                 RequiredDate: item.RequiredDate,
                 MaterialRequisitionType: item.MaterialRequisitionType,
                 Remark: item.Remark
@@ -322,6 +323,41 @@ export const Details: React.FC<OverviewProps> = ({ materialRequisitionData, mate
                 }
             },
 
+            ...(isSplit ? [{
+                key: "SplitQuantity",
+                label: "Split Qty",
+                align: "left" as const,
+                width: "40",
+                render: (_value: any, row: MaterialRequisitionDetailData) => {
+
+                    const id = row.MaterialRequisitionDetailId;
+                    const maxQuantity = Number(row.MaterialQuantity ?? 0);
+                    const isSelected = selectedIds.includes(id);
+
+                    return (
+                        <Input
+                            type="text"
+                            placeholder="0"
+                            disabled={!isSelected}
+                            value={splitQuantities[id] ?? ""}
+                            onClick={(e) => e.stopPropagation()}
+
+                            onChange={(e) => {
+
+                                const value = e.target.value;
+
+                                if (!/^\d*(\.\d{0,2})?$/.test(value)) return;
+
+                                if (Number(value) > maxQuantity) return;
+
+                                setSplitQuantities(prev => ({ ...prev, [id]: value }));
+                            }}
+
+                        />
+                    );
+                }
+            }] : []),
+
             {
                 key: "RequiredDate",
                 label: "Required Date",
@@ -462,7 +498,7 @@ export const Details: React.FC<OverviewProps> = ({ materialRequisitionData, mate
                         width: "30",
                         render: (value) => formatCurrency(value) || 0
                     },
-                     {
+                    {
                         key: "TotalVendorServicesExtraCharges",
                         label: "Service Charges (₹)",
                         align: "left",
@@ -556,7 +592,7 @@ export const Details: React.FC<OverviewProps> = ({ materialRequisitionData, mate
 
         )
         return columns;
-    }, [materialRequisitionDetailData, isSplit, selectedIds, handleApprovalFinalizedVendorLog,poAmountMap]);
+    }, [materialRequisitionDetailData, isSplit, splitQuantities, selectedIds, handleApprovalFinalizedVendorLog, poAmountMap]);
 
     const handleApprovalLog = (row: MaterialRequisitionInvoiceData) => {
         const request: ModulesApprovalStatusRequest = {
@@ -1066,8 +1102,28 @@ export const Details: React.FC<OverviewProps> = ({ materialRequisitionData, mate
                                     addToast({ type: "error", title: "Please select at least one material", });
                                     return;
                                 }
-                                if (selectedIds.length === materialRequisitionDetailData.length) {
-                                    addToast({ type: "error", title: "At least one material must remain in the current requisition." });
+                                
+                                const hasInvalidQuantity = selectedMaterials.some(item => {
+
+                                    const splitQty = Number(splitQuantities[item.MaterialRequisitionDetailId] ?? 0);
+
+                                    return splitQty <= 0 || splitQty > Number(item.MaterialQuantity ?? 0);
+                                });
+
+                                if (hasInvalidQuantity) {
+
+                                    addToast({ type: "error", title: "Please enter valid split quantity for selected materials." });
+
+                                    return;
+                                }
+
+                                const hasRemainingQuantity = materialRequisitionDetailData.some(item =>
+                                    Number(item.MaterialQuantity ?? 0) > (selectedIds.includes(item.MaterialRequisitionDetailId) ? Number(splitQuantities[item.MaterialRequisitionDetailId] ?? 0) : 0)
+                                );
+
+                                if (!hasRemainingQuantity) {
+                                    addToast({ type: "error", title: "At least one material quantity must remain in the current requisition." });
+
                                     return;
                                 }
 

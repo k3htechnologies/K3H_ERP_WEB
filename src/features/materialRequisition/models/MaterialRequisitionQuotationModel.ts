@@ -77,6 +77,7 @@ export interface DeleteMaterialRequisitionQuotationRequest{
     Uniquekey: string;
     VendorId: number;
     ProjectId:number;
+    MaterialRequisitionId:number;
 }
 
 export interface FilterWithMaterialRequisitionSummaryOfQuotationRequest {

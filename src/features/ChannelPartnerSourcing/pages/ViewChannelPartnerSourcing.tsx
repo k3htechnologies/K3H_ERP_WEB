@@ -669,7 +669,7 @@ const ViewChannelPartnerSourcing: React.FC = () => {
       )}
 
       {channelPartnerSourcingActiveTab === "CallLogs" && (
-        <CallMonitoring pageName='Channel Partner Sourcing' id={listState.channelPartnerId} permissionPath="sourcing" />
+        <CallMonitoring pageName='Channel Partner Sourcing' id={listState.channelPartnerId} permissionPath="sourcing" projectId={Number(projectId)} />
       )}
 
 

@@ -294,9 +294,7 @@ export const MultiSelectDropdown = forwardRef<
                           display: "flex",
                           alignItems: "center",
                           fontSize: currentSize.fontSize,
-                          fontFamily: "inherit",
                           fontWeight: theme.fontWeight.normal,
-                          // color: theme.colors.text,
                           color: "#000",
                         }}
                       >

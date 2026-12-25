@@ -5,7 +5,6 @@ import { DataTable, type FilterInfo, type PaginationInfo, type SortInfo, type Ta
 import { useCallback, useEffect, useMemo, useState } from "react"
 import * as E from 'fp-ts/Either';
 import useToast from "@/core/hooks/useToast";
-import { useProject } from "@/features/projectMaster/context/ProjectContext";
 import { Loader } from "@/core/utils/loader";
 import TableActionToolbar from "@/ui/components/TableAction/TableActionToolbar";
 import { useMenuPermissions } from "@/features/menu/hooks/useMenuPermissions";
@@ -14,12 +13,11 @@ import { getCallTrackerStatuscolor } from "@/features/callTracker/utils/Status";
 import { handleExportFile } from "@/core/utils/exportFile";
 import { isToDateGreaterOrEqualFromDate } from "@/core/utils/comman";
 import { Edit, Trash2 } from "lucide-react";
-import { Button, Input } from "@/ui/components/forms";
+import { Button } from "@/ui/components/forms";
 import { LocalStorageHelper } from "@/core/utils/localStorageHelper";
 import { updateFilter } from "@/core/utils/filterHelper";
 import CustomizeColumnsModal from "@/ui/components/CustomizeColumns/CustomizeColumnsModal";
 import { Modal } from "@/ui/components/Modal/Modal";
-import { filterNumbers } from "@/core/utils/fileValidation";
 import DatePickerInput from "@/ui/components/forms/Datepicker";
 import { SinglePageSelection } from "@/ui/components/DropDown/SinglePageSelection";
 import { CALL_PURPOSE_OPTIONS, CALL_STATUS_OPTIONS } from "@/core/constants";
@@ -43,10 +41,11 @@ type CallMonitoringsProps = {
     pageName: string;
     id: number
     permissionPath: string
+    projectId: number;
 
 };
 
-export const CallMonitoring: React.FC<CallMonitoringsProps> = ({ pageName, id, permissionPath }) => {
+export const CallMonitoring: React.FC<CallMonitoringsProps> = ({ pageName, id, permissionPath, projectId }) => {
 
     const [callMonitoringList, setCallMonitoringList] = useState<CallMonitoringData[]>([]);
     const [isLoading, setIsLoading] = useState(false);
@@ -54,7 +53,6 @@ export const CallMonitoring: React.FC<CallMonitoringsProps> = ({ pageName, id, p
     const [searchTerm, setSearchTerm] = useState('');
     const { pagination, setPagination } = usePagination(20);
     const { addToast } = useToast();
-    const { projectId } = useProject();
     const [sortInfo, setSortInfo] = useState<SortInfo>();
 
     const [isConfirmationDialogBoxOpen, setIsConfirmationDialogBoxOpen] = useState(false)
@@ -72,8 +70,6 @@ export const CallMonitoring: React.FC<CallMonitoringsProps> = ({ pageName, id, p
 
     const [errors, setErrors] = useState<{ [k: string]: string }>({});
     const { canExport, canAction, canView } = useMenuPermissions(permissionPath);
-
-    
 
     useEffect(() => {
         if (!projectId) return
@@ -93,8 +89,8 @@ export const CallMonitoring: React.FC<CallMonitoringsProps> = ({ pageName, id, p
                     Id: id,
                     PageName: pageName,
                     CallMonitoringId: filterParams.CallMonitoringId ? Number(filterParams.CallMonitoringId) : undefined,
-                    Name: searchText || filterParams.Name?.trim() || undefined,
-                    CallPurpose: filterParams.CallPurpose?.trim() || undefined,
+                    Name: filterParams.Name?.trim() || undefined,
+                    CallPurpose: searchText || filterParams.CallPurpose?.trim() || undefined,
                     CallStatus: filterParams.CallStatus?.trim() || undefined,
                     MobileNumber: filterParams.MobileNumber ? (filterParams.MobileNumber) : undefined,
                     RescheduleDateFromDate: filterParams.RescheduleDateFromDate ? convert_dd_mm_yyyy_To_Yyyy_mm_dd(filterParams.RescheduleDateFromDate) || undefined : undefined,
@@ -312,6 +308,14 @@ export const CallMonitoring: React.FC<CallMonitoringsProps> = ({ pageName, id, p
             render: (value) => `+91 ${value}` || ""
         },
         {
+            key: "CallPurpose",
+            label: "Call Purpose",
+            sortable: false,
+            width: "15",
+            align: "left",
+            render: value => value || ""
+        },
+        {
             key: 'CallStatus',
             label: 'Status',
             width: '15',
@@ -358,14 +362,7 @@ export const CallMonitoring: React.FC<CallMonitoringsProps> = ({ pageName, id, p
             align: 'center',
             render: (value?: string) => value ? formatDate_dd_MonthName_yy(value) : '-'
         },
-        {
-            key: "CallPurpose",
-            label: "Call Purpose",
-            sortable: false,
-            width: "15",
-            align: "center",
-            render: value => value || ""
-        },
+        
         {
             key: 'Remark',
             label: 'Remark',
@@ -436,8 +433,8 @@ export const CallMonitoring: React.FC<CallMonitoringsProps> = ({ pageName, id, p
             }
         },
 
-    ], [canAction,canView, handleEditCallMonitoring, handleConfirmationDialogBoxOpen])
-    
+    ], [canAction, canView, handleEditCallMonitoring, handleConfirmationDialogBoxOpen])
+
     const requiredCallMonitoringColumnKeys: string[] = ['Name', 'Actions'];
 
     const allCallMonitoringColumnKeys: string[] = CallMonitoringColumn.map(c => c.key);
@@ -582,6 +579,9 @@ export const CallMonitoring: React.FC<CallMonitoringsProps> = ({ pageName, id, p
                     Id: id,
                     PageName: pageName,
                     Name: filters.Name?.trim() || undefined,
+                    CallPurpose: filters.CallPurpose?.trim() || undefined,
+                    CallStatus: filters.CallStatus?.trim() || undefined,
+                    MobileNumber: filters.MobileNumber ? (filters.MobileNumber) : undefined,
                     RescheduleDateFromDate: filters.RescheduleDateFromDate ? convert_dd_mm_yyyy_To_Yyyy_mm_dd(filters.RescheduleDateFromDate) || undefined : undefined,
                     RescheduleDateToDate: filters.RescheduleDateToDate ? convert_dd_mm_yyyy_To_Yyyy_mm_dd(filters.RescheduleDateToDate) || undefined : undefined,
                     SortBy: getSortByParam(sortInfo ?? null, CallMonitoringColumn),
@@ -611,7 +611,7 @@ export const CallMonitoring: React.FC<CallMonitoringsProps> = ({ pageName, id, p
             <TableActionToolbar
                 isShowSearchBar
                 searchTerm={searchTerm}
-                searchPlaceholder="Search By Name"
+                searchPlaceholder="Search By Call Purpose"
                 onSearchChange={handleSearchChange}
                 onClearSearch={handleClearSearch}
 
@@ -682,16 +682,6 @@ export const CallMonitoring: React.FC<CallMonitoringsProps> = ({ pageName, id, p
             >
                 <div className="space-y-6">
                     <div>
-                        <Input
-                            type="text"
-                            label="Name"
-                            value={tempFilters?.Name ?? ''}
-                            onChange={e => handleFilterChange('Name', e.target.value)}
-                            placeholder="Enter Name"
-                        />
-                    </div>
-
-                    <div>
                         <SinglePageSelection
                             label='Call Status'
                             value={tempFilters.CallStatus || ''}
@@ -708,16 +698,6 @@ export const CallMonitoring: React.FC<CallMonitoringsProps> = ({ pageName, id, p
                             placeholder="Select Call Purpose"
                             onChange={e => handleFilterChange('CallPurpose', String(e))}
                             options={CALL_PURPOSE_OPTIONS.map(opt => ({ label: opt.name, value: opt.id }))}
-                        />
-                    </div>
-
-                    <div>
-                        <Input
-                            type="text"
-                            label="Mobile Number"
-                            value={tempFilters?.MobileNumber ?? ''}
-                            onChange={e => handleFilterChange('MobileNumber', filterNumbers(e.target.value))}
-                            placeholder="Enter Mobile Number"
                         />
                     </div>
 

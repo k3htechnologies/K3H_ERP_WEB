@@ -381,6 +381,7 @@ const InvoicePayment: React.FC = () => {
             <div className="gap-x-4 bg-[#EFF6FF] rounded-lg border border-gray-300 p-4 mb-4">
                 <div className="lg:col-span-5 pb-5">
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <FieldItem label="GRN Code" value={materialRequisitionGRNData?.SystemGeneratedCode || '-'} />
                         <FieldItem label="Vendor Name" value={materialRequisitionGRNData?.VendorName || '-'} />
                         <FieldItem label="Vendor Company Name" value={materialRequisitionGRNData?.CompanyName || '-'} />
                         <FieldItem label="Challan Number" value={materialRequisitionGRNData?.ChallanNumber || '-'} />

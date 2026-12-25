@@ -7,8 +7,8 @@ import { DataTable, type TableColumn } from "@/ui/components/DataTable/DataTable
 import { Button } from "@/ui/components/forms/Button";
 import { useMaterialRequisitionListState } from "@/features/materialRequisition/context/MaterialRequisitionListStateContext";
 import { formatCurrency } from "@/core/utils/comman";
-import { Ban, Building2, Check, Circle } from "lucide-react";
-import type { AddFinalizedVendorRequest, FilterMaterialWiseQuotationRequest, MaterialWiseQuotation, MaterialWiseVendorQuotation } from "@/features/materialRequisition/models/MaterialRequisitionFinalizedVendorModel";
+import { Ban, Building2, Check, Circle, Undo2 } from "lucide-react";
+import type { AddFinalizedVendorRequest, FilterMaterialWiseQuotationRequest, MaterialWiseQuotation, MaterialWiseVendorQuotation, RevokeFinalizationVendorRequest } from "@/features/materialRequisition/models/MaterialRequisitionFinalizedVendorModel";
 import { formatDate_dd_MonthName_yy } from "@/core/utils/dateFormat";
 import { ApprovalLogModal } from "@/features/modulesWorkflowApproval/components/ApprovalLogModal";
 import ApprovalActionModal from "@/features/modulesWorkflowApproval/components/ApprovalActionModal";
@@ -16,11 +16,12 @@ import type { ModulesApprovalStatusRequest, UpdateModulesWorkflowApprovalRequest
 import ApprovalActions from "@/features/modulesWorkflowApproval/components/ApprovalActionsButton";
 import { modulesWorkflowApprovalService } from "@/features/modulesWorkflowApproval/services/ModulesWorkflowApprovalService";
 import { useMenuPermissions } from "@/features/menu/hooks/useMenuPermissions";
-import { materialRequisitionFinalizedVendorService } from "../services/MaterialRequisitionFinalizedVendorService";
+import { materialRequisitionFinalizedVendorService } from "@/features/materialRequisition/services/MaterialRequisitionFinalizedVendorService";
 import { handleExportFile } from "@/core/utils/exportFile";
-import { materialRequisitionQuotationService } from "../services/MaterialRequisitionQuotationService";
-import type { FilterSelectedVendorForQuotationRequest } from "../models/MaterialRequisitionQuotationModel";
+import { materialRequisitionQuotationService } from "@/features/materialRequisition/services/MaterialRequisitionQuotationService";
+import type { FilterSelectedVendorForQuotationRequest } from "@/features/materialRequisition//models/MaterialRequisitionQuotationModel";
 import Checkbox from "@/ui/components/forms/Checkbox";
+import { DeleteDialog } from "@/ui/components/forms/DeleteDialog";
 interface VendorColumn {
     VendorId: number;
     VendorName: string;
@@ -70,6 +71,9 @@ export const FinalizedVendor: React.FC<FinalizedVendorProps> = ({ onload }) => {
 
     const [isCompareMode, setIsCompareMode] = useState(false);
     const [selectedIds, setSelectedIds] = useState<number[]>([]);
+
+    const [isConfirmationDialogBoxOpen, setIsConfirmationDialogBoxOpen] = useState(false);
+    const [revokeVendorData, setRevokeVendorData] = useState<{ material: MaterialWiseQuotation; vendor: MaterialWiseVendorQuotation; } | null>(null);
 
 
     const vendorColumns = useMemo<VendorColumn[]>(() => {
@@ -237,6 +241,73 @@ export const FinalizedVendor: React.FC<FinalizedVendorProps> = ({ onload }) => {
         setIsApprovalActionModalOpen(true);
     };
 
+    const handleRevokeFinalizationVendor = useCallback(async (material: MaterialWiseQuotation, vendor: MaterialWiseVendorQuotation) => {
+
+        if (isEditDisabled || !vendor.IsFinalized) return;
+
+        const payload: RevokeFinalizationVendorRequest = {
+            MaterialRequisitionId: Number(materialRequisitionId),
+            Uniquekey: uniquekey ?? "",
+            ProjectId: Number(projectId),
+            MaterialRequisitionDetailId: material.MaterialRequisitionDetailId,
+            VendorId: vendor.VendorId
+        };
+
+        await runApiWithLoader(
+            setIsLoading,
+            setLoadingMessage,
+            async () => {
+
+                const response = await materialRequisitionFinalizedVendorService.apiCallRevokeFinalizationVendor(payload);
+
+                if (E.isRight(response)) {
+
+                    addToast({ type: "success", title: "Vendor finalization revoked successfully." });
+
+                    return response;
+
+                } else {
+
+                    addToast({ type: "error", title: response.left.message });
+                }
+
+                return response;
+
+            },
+            undefined,
+            (error: any) => {
+
+                addToast({ type: "error", title: error.message });
+
+            },
+            undefined,
+            "Revoking Vendor Finalization"
+
+        ).then(async (response) => {
+
+            if (response && E.isRight(response)) {
+
+                await pullMaterialWiseQuotation();
+
+                await onload?.();
+
+            }
+
+        });
+
+    }, [materialRequisitionId, uniquekey, projectId, isEditDisabled, addToast, pullMaterialWiseQuotation, onload]);
+
+    const handleConfirmRevokeFinalization = async () => {
+
+        if (!revokeVendorData || isLoading) return;
+
+        setIsConfirmationDialogBoxOpen(false);
+
+        await handleRevokeFinalizationVendor(revokeVendorData.material, revokeVendorData.vendor);
+
+        setRevokeVendorData(null);
+    };
+
     const columns = useMemo<TableColumn[]>(() => {
 
         const selectColumn: TableColumn = {
@@ -343,16 +414,16 @@ export const FinalizedVendor: React.FC<FinalizedVendorProps> = ({ onload }) => {
                 label: (
                     <div className="flex flex-col gap-1 min-w-[200px] py-2">
 
-                        <span className="text-[13px] font-semibold text-slate-800">
-                            {vendor.VendorName}
-                        </span>
-
-                        <span className="flex items-start gap-1.5 min-w-0 max-w-full text-xs text-slate-500">
-                            <Building2 size={13} className="text-slate-400 shrink-0 mt-0.5" />
+                        <span className="flex items-start gap-1.5 min-w-0 max-w-full font-semibold text-slate-800">
+                            <Building2 size={13} className="text-slate-800 shrink-0 mt-0.5" />
 
                             <span className="min-w-0 whitespace-normal break-words">
                                 {vendor.CompanyName || "-"}
                             </span>
+                        </span>
+
+                        <span className="text-[13px]  text-xs text-slate-500">
+                            {vendor.VendorName}
                         </span>
 
                         <div className="mt-2 space-y-1">
@@ -449,7 +520,7 @@ export const FinalizedVendor: React.FC<FinalizedVendorProps> = ({ onload }) => {
                                     )}
 
                                     <span className="text-[13px] font-semibold text-slate-700">
-                                        Total Quote
+                                        Finalized Amount
                                     </span>
 
                                 </div>
@@ -471,7 +542,7 @@ export const FinalizedVendor: React.FC<FinalizedVendorProps> = ({ onload }) => {
                                 <div className="flex items-center justify-between gap-2">
 
                                     <span className="text-slate-500">
-                                        Installation
+                                        Per Piece Installation
                                     </span>
 
                                     <span className="font-medium text-slate-700">
@@ -485,6 +556,24 @@ export const FinalizedVendor: React.FC<FinalizedVendorProps> = ({ onload }) => {
                                     <span className="text-slate-400">Per Piece Amount</span>
                                     <span className="text-slate-600">  {formatCurrency(vendorQuotation.PerPieceAmount ?? 0)} </span>
                                 </div>
+
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className="text-slate-400">Total GST Amount</span>
+                                    <span className="text-slate-600"> {formatCurrency(vendorQuotation.GSTAmount ?? 0)} </span>
+                                </div>
+
+                                <div className="flex items-center justify-between gap-2">
+
+                                    <span className="text-slate-500">
+                                        Per Piece Initial Amount
+                                    </span>
+
+                                    <span className="font-medium text-slate-700">
+                                        {formatCurrency(vendorQuotation.InitialQuotationAmount ?? 0)}
+                                    </span>
+
+                                </div>
+
                                 <div className="flex items-center justify-between gap-2">
                                     <span className="text-slate-400">Delivery Days</span>
                                     <span className="text-slate-600"> {vendorQuotation.ExpectedDeliveryInDays} </span>
@@ -493,7 +582,7 @@ export const FinalizedVendor: React.FC<FinalizedVendorProps> = ({ onload }) => {
                             </div>
 
                             {vendorQuotation.IsFinalized === true && (
-                                <div className="mt-3 border-t border-slate-100 pt-3" onClick={e => e.stopPropagation()}  >
+                                <div className="mt-3 border-t border-slate-100 pt-3 flex items-center justify-between gap-2" onClick={e => e.stopPropagation()} >
                                     <ApprovalActions
                                         approvalStatus={vendorQuotation.ApprovalStatus ?? "-"}
                                         showApproval={vendorQuotation.IsApproval ?? false}
@@ -502,6 +591,34 @@ export const FinalizedVendor: React.FC<FinalizedVendorProps> = ({ onload }) => {
                                         onApprove={() => handleApproveRejectFinalizedVendor(row, vendorQuotation, "approve")}
                                         onReject={() => handleApproveRejectFinalizedVendor(row, vendorQuotation, "reject")}
                                     />
+
+                                    {!isEditDisabled && vendorQuotation.IsFinalized === true && vendorQuotation.ApprovalStatus?.trim().toUpperCase() === "APPROVED" && !vendorQuotation.PurchaseOrderURL?.trim() && (
+
+                                        <div className="shrink-0">
+
+
+                                            <Button
+                                                type="button"
+                                                color="primary"
+                                                size="sm"
+                                                style={{ height: "26px", width: "26px", padding: "0", backgroundColor: "#DBEAFE" }}
+                                                disabled={isLoading}
+                                                onClick={(e) => {
+
+                                                    e.stopPropagation();
+                                                    setRevokeVendorData({ material: row, vendor: vendorQuotation });
+                                                    setIsConfirmationDialogBoxOpen(true);
+
+                                                }}
+                                                title="Revoke"
+                                                leftIcon={<Undo2 className="w-3 h-3 text-blue-700" strokeWidth={3.0} />}
+                                                className="hover:bg-[#DBEAFE]"
+                                            >
+                                            </Button>
+
+                                        </div>
+
+                                    )}
                                 </div>
                             )}
 
@@ -520,7 +637,7 @@ export const FinalizedVendor: React.FC<FinalizedVendorProps> = ({ onload }) => {
             ...dynamicVendorColumns
         ];
 
-    }, [vendorColumns, selectedVendors, selectedIds, isCompareMode, quotationData, handleApprovalLog, handleApproveRejectFinalizedVendor]);
+    }, [vendorColumns, selectedVendors, selectedIds, isCompareMode, quotationData, handleApprovalLog, handleApproveRejectFinalizedVendor, handleRevokeFinalizationVendor, isEditDisabled, isLoading]);
 
 
     const handleFinalizeVendor = async () => {
@@ -715,6 +832,7 @@ export const FinalizedVendor: React.FC<FinalizedVendorProps> = ({ onload }) => {
     };
     const handleExportCompareVendorExcel = () => handleCompareVendor('VENDOR COMPARISON CHART')
 
+
     return (
 
         <div className="bg-white p-1 pt-5">
@@ -816,8 +934,6 @@ export const FinalizedVendor: React.FC<FinalizedVendorProps> = ({ onload }) => {
 
             />
 
-
-
             <ApprovalLogModal
                 isOpen={isApprovalLogModalOpen}
                 title='Finalize Vendor'
@@ -835,6 +951,17 @@ export const FinalizedVendor: React.FC<FinalizedVendorProps> = ({ onload }) => {
                 subTitleText={quotation ?? ""}
                 onSubmit={handleApprovalSubmit}
                 loading={isLoading}
+            />
+
+            <DeleteDialog
+                isOpen={isConfirmationDialogBoxOpen}
+                onClose={() => {
+                    setIsConfirmationDialogBoxOpen(false);
+                    setRevokeVendorData(null);
+                }}
+                onConfirm={handleConfirmRevokeFinalization}
+                loading={isLoading}
+                pageName="Vendor Finalization"
             />
 
         </div>

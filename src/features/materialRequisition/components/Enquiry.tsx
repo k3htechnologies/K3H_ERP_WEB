@@ -507,9 +507,19 @@ const Enquiry: React.FC<InquiryProps> = ({ materialRequisitionDetailData }) => {
 
                                                                     <div className="min-w-0">
 
-                                                                        <div className="flex items-center flex-wrap gap-2">
+                                                                        <div className="flex items-center gap-2 mt-1">
+
+                                                                            <Building2 size={14} className="text-gray-400 shrink-0" />
 
                                                                             <p className="text-sm font-semibold text-gray-800">
+                                                                                {item.CompanyName ?? "-"}
+                                                                            </p>
+
+                                                                        </div>
+
+                                                                        <div className="flex items-center flex-wrap gap-2">
+
+                                                                            <p className="text-xs text-gray-500">
                                                                                 {item.VendorName ?? "-"}
                                                                             </p>
                                                                             <span
@@ -523,16 +533,6 @@ const Enquiry: React.FC<InquiryProps> = ({ materialRequisitionDetailData }) => {
                                                                             </span>
 
 
-
-                                                                        </div>
-
-                                                                        <div className="flex items-center gap-2 mt-1">
-
-                                                                            <Building2 size={14} className="text-gray-400 shrink-0" />
-
-                                                                            <p className="text-xs text-gray-500">
-                                                                                {item.CompanyName ?? "-"}
-                                                                            </p>
 
                                                                         </div>
 

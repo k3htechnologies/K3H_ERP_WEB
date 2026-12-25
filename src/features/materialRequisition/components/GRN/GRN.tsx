@@ -262,6 +262,53 @@ export const GRN: React.FC<GRNProps> = ({ materialRequisitionDetailData, onload 
 
     const GRNColumns = useMemo<TableColumn[]>(() => [
         {
+            key: 'SystemGeneratedCode',
+            label: 'GRN Code',
+            sortable: false,
+            width: '20',
+            align: 'left',
+            render: (value) => {
+
+                if (!value?.trim()) {
+                    return <span className="text-xs text-gray-400">-</span>;
+                }
+
+                return (
+                    <div className="flex items-center gap-2">
+
+                        <TooltipText
+                            text={value || '-'}
+                            maxWidth="180px"
+                            tooltipThreshold={30}
+                            tooltipClassName="inline-block px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 overflow-hidden text-ellipsis whitespace-nowrap" />
+
+                        {value && (
+                            <Button
+                                onClick={async (e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    const success = await copyToClipboard(value);
+                                    if (success) {
+                                        addToast({ type: 'success', title: `${value} Copied!` });
+                                    }
+                                }}
+                                color="transparent"
+                                size="sm"
+                                style={{
+                                    padding: '2px 6px',
+                                    color: '#6B7280',
+                                    cursor: 'pointer'
+                                }}
+                                title="Copy"
+                            >
+                                <Copy className="h-3.5 w-3.5" />
+                            </Button>
+                        )}
+                    </div>
+                );
+            },
+        },
+        {
 
             key: "VendorName",
             label: "Vendor / Company Name",

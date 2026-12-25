@@ -19,6 +19,7 @@ export interface MaterialRequisitionGRNData {
     MaterialRequisitionGRNId: number | 0
     Uniquekey: string | null
     MaterialRequisitionId: number | 0
+    SystemGeneratedCode: string | null
     ChallanNumber: string | ''
     VehicleNumber: string | null
     UploadChallanURL: string | null

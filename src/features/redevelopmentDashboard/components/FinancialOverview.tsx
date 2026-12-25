@@ -137,7 +137,7 @@ const FinancialOverview: React.FC<Props> = ({ tenantApplicantChargesData }) => {
         <div className="col-span-6 h-[275px]">
 
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={chartData} barSize={30} style={{ fontFamily: "inherit" }}>
+            <BarChart data={chartData} barSize={30}>
 
               <XAxis dataKey="name" tick={{ fontSize: 10 }} />
 

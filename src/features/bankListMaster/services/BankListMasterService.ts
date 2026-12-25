@@ -3,6 +3,7 @@ import { BankListMasterDatasourceImpl } from '@/features/bankListMaster/datasour
 import type {
     FilterWithPaginationBankListMasterRequest,
     BankListMasterListResponse,
+    AddUpdateBankListMasterRequest,
 } from '@/features/bankListMaster/models/BankListMasterModel';
 
 import * as E from 'fp-ts/Either';
@@ -21,5 +22,17 @@ export const bankListMasterService = {
             return E.left({ message: error.message, code: error.code });
 
         }
-    }
+    },
+
+    apiCallAddUpdateBankListMaster: async (params: AddUpdateBankListMasterRequest): Promise<E.Either<Failure, BankListMasterListResponse>> => {
+        try {
+
+            return E.right(await bankListMasterDatasource.addUpdateBankListMaster(params));
+
+        } catch (error: any) {
+
+            return E.left({ message: error.message, code: error.code });
+
+        }
+    },
 }

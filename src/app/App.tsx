@@ -282,6 +282,7 @@ import CandidateEvaluation from '@/features/hireSpace/interviewer/pages/Candidat
 import Interviewer from '@/features/hireSpace/interviewer/pages/Interviewer';
 import AgreementPlan from '@/features/agreementPlan/pages/AgreementPlan';
 import VendorOutstandingReport from '@/features/vendorOutstandingReport/pages/VendorOutstandingReport';
+import Cashflow from '@/features/cashflow/pages/Cashflow';
 
 // Loading component for Suspense fallback
 const LoadingSpinner = () => (
@@ -685,6 +686,9 @@ function App() {
 
             {/* DESIGN & DEVELOPMENT */}
             <Route path="agreementPlan" element={<AgreementPlan />} />
+
+            {/* FINANCIAL PLANNING */}
+            <Route path="cashflow" element={<Cashflow />} />
 
           </Route>
 

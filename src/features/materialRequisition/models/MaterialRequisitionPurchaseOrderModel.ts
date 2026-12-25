@@ -18,6 +18,7 @@ export interface MaterialRequisitionPurchaseOrderData {
     MaterialRequisitionId: number | 0;
     MaterialRequisitionDetailId: string;
     PurchaseOrderURL: string | null;
+    SupportingDocumentURL: string | null;
     NumberOfGRN: number | 0;
     CreatedById: number | 0
     CreatedBy: string | ''
@@ -31,12 +32,14 @@ export interface MaterialRequisitionPurchaseOrderData {
 
 export interface AddUpdateMaterialRequisitionPurchaseOrder {
     MaterialRequisitionPurchaseOrderId: number | 0;
-    MaterialRequisitionDetailId:string;
+    MaterialRequisitionDetailId: string;
     Uniquekey: string | null;
     ProjectId: number | 0;
     MaterialRequisitionId: number | 0;
     PurchaseOrderURL: string | null;
     RemovePurchaseOrderURL: string | '';
+    SupportingDocumentURL: string | null;
+    RemoveSupportingDocumentURL: string | '';
 }
 
 export interface DeleteMaterialRequisitionPurchaseOrder {
@@ -48,11 +51,13 @@ export interface DeleteMaterialRequisitionPurchaseOrder {
 
 export interface GenerateMaterialRequisitionPurchaseOrderPdfData {
     MaterialRequisitionId: number | 0;
-    MaterialRequisitionDetailId:string;
+    MaterialRequisitionDetailId: string;
     ProjectId: number | 0;
     Uniquekey: string | null;
     Remarks: string | null;
     TermsCondition: string | null;
+    SupportingDocumentURL: string | null;
+    RemoveSupportingDocumentURL: string | '';
 }
 
 export type MaterialRequisitionPurchaseOrderListResponse = ApiResponse<MaterialRequisitionPurchaseOrderData[]>;

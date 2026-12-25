@@ -786,6 +786,13 @@ export const getPageInfo = (path: string) => {
         description: "Manage and track agreement plans for real estate projects",
       };
 
+    //FINANCIAL PLANNING
+    case "cashflow":
+      return {
+        title: "Cashflow",
+        description: "Manage and track agreement plans for real estate projects",
+      };
+
     default:
       return {
         title: "Dashboard",

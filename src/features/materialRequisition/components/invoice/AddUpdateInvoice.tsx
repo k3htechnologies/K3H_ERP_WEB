@@ -783,6 +783,18 @@ const AddUpdateInvoice: React.FC = () => {
                                 label="GST Number"
                                 value={invoiceSummaryData?.FinalVendorGSTNumber}
                             />
+                            <FieldItem label="Bank Name" value={invoiceSummaryData?.FinalVendorBankName} />
+
+                            <FieldItem label="Account Number" value={invoiceSummaryData?.FinalVendorAccountNumber} />
+
+                            <FieldItem label="IFSC Code" value={invoiceSummaryData?.FinalVendorIFSCCode} />
+
+                            <FieldItem
+                                label="Cancelled Cheque"
+                                value={invoiceSummaryData?.FinalVendorCancelledChequeURL ? "View Document" : "-"}
+                                urls={invoiceSummaryData?.FinalVendorCancelledChequeURL}
+                                isIcon
+                            />
                         </div>
                     </div>
 
@@ -857,7 +869,7 @@ const AddUpdateInvoice: React.FC = () => {
             <div className="gap-x-4 bg-[#EFF6FF] rounded-lg  border border-gray-300 p-4 mb-4">
                 <div className="lg:col-span-5">
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-
+                        <FieldItem label="GRN Code" value={materialRequisitionGRNData?.SystemGeneratedCode || '-'} />
                         <FieldItem label="Challan Number" value={materialRequisitionGRNData?.ChallanNumber || '-'} />
                         <FieldItem label="Challan" urls={materialRequisitionGRNData?.UploadChallanURL} isIcon isSetValue={false} />
                         <FieldItem label="Vehicle Number" value={materialRequisitionGRNData?.VehicleNumber || '-'} />

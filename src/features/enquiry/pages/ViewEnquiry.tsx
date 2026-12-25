@@ -789,7 +789,7 @@ const ViewEnquiry: React.FC = () => {
             )}
 
             {enquiryActiveTab === "CallLogs" && (
-                <CallMonitoring pageName='Enquiry' id={currentEnquiryId} permissionPath="enquiry" />
+                <CallMonitoring pageName='Enquiry' id={currentEnquiryId} permissionPath="enquiry" projectId={Number(projectId)} />
             )}
 
             <Modal

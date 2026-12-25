@@ -187,6 +187,9 @@ export const mapPathToRoute = (apiPath: string): string => {
         //DESIGN & DEVELOPMENT 
         '/agreementplan': '/agreementPlan',
 
+        //FINANCIAL PLANNING 
+         '/cashflow': '/cashflow',
+
 
 
 

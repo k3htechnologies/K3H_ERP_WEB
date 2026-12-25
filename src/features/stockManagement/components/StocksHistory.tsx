@@ -9,7 +9,7 @@ import { DataTable, type PaginationInfo, type SortInfo, type TableColumn } from 
 import { Loader } from "@/core/utils/loader";
 import { useStockManagementListState } from "@/features/stockManagement/context/StockManagementListStateContext";
 import { useParams } from "react-router-dom";
-import { formatDate_dd_MonthName_yy } from "@/core/utils/dateFormat";
+import { formatDate_dd_MonthName_yy_hh_mm } from "@/core/utils/dateFormat";
 import usePagination from "@/core/hooks/usePagination";
 import { getSortByParam } from "@/core/constants/sortingColumnDetails";
 import { handleExportFile } from "@/core/utils/exportFile";
@@ -143,7 +143,7 @@ export const StockHistory: React.FC = () => {
                 width: "20",
                 sortable: false,
                 align: "left",
-                render: (value?: string) => value ? formatDate_dd_MonthName_yy(value) : "-"
+                render: (value?: string) => value ? formatDate_dd_MonthName_yy_hh_mm(value) : "-"
             },
         ], [])
 

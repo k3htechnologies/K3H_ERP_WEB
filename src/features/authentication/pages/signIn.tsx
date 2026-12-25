@@ -13,6 +13,7 @@ import { useNavigate } from 'react-router-dom';
 import baseClient from '@/core/config/baseClient';
 import { Eye, EyeClosed, KeyIcon, Mail, Phone } from 'lucide-react';
 import OrbitShowcase from '@/features/OrbitShowcase/OrbitShowcase';
+import { sendEmail } from '@/core/utils/comman';
 
 export function SignIn() {
 
@@ -220,7 +221,6 @@ export function SignIn() {
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, sans-serif',
                                 padding: '16px',
                             }}
                         >
@@ -345,15 +345,17 @@ export function SignIn() {
                                                     Resend OTP in {resendTimer}s
                                                 </p>
                                             ) : (
-                                                <Button
-                                                    onClick={handleResendOTP}
-                                                    disabled={isLoading}
-                                                    variant="link"
-                                                    color="primary"
-                                                    size="sm"
-                                                >
-                                                    Resend OTP
-                                                </Button>
+                                                <div className="flex justify-center">
+                                                    <Button
+                                                        onClick={handleResendOTP}
+                                                        disabled={isLoading}
+                                                        variant="link"
+                                                        color="primary"
+                                                        size="sm"
+                                                    >
+                                                        Resend OTP
+                                                    </Button>
+                                                </div>
                                             )}
                                         </div>
                                     </form>
@@ -424,7 +426,10 @@ export function SignIn() {
                                         Need help? Contact our support
                                     </p>
                                     <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', color: '#6b7280' }}>
-                                        <span className="flex items-center gap-1">
+                                        <span
+                                            className="flex items-center gap-1 cursor-pointer hover:underline"
+                                            onClick={() => sendEmail("it@hrishabraj.com")}
+                                        >
                                             <Mail className="w-4 h-4" />
                                             it@hrishabraj.com
                                         </span>
@@ -451,7 +456,7 @@ export function SignIn() {
                                         <li>
                                             The IT Team will never ask for your OTP or MPIN.
                                         </li>
-                                        
+
                                     </ul>
                                 </div>
                             </div>
@@ -460,7 +465,7 @@ export function SignIn() {
                     </div>
                 </div>
 
-                 <footer className="absolute bottom-4 left-0 right-0 z-10 text-center text-xs text-gray-500">
+                <footer className="absolute bottom-4 left-0 right-0 z-10 text-center text-xs text-gray-500">
                     © {new Date().getFullYear()} K3H Technologies. All rights reserved.
                 </footer>
             </div>

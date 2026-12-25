@@ -3,7 +3,6 @@ import * as E from 'fp-ts/Either';
 import type {
     DeleteMaterialRequisitionPurchaseOrder,
     FilterWithPaginationMaterialRequisitionPurchaseOrder,
-    GenerateMaterialRequisitionPurchaseOrderPdfData,
     GenerateMaterialRequisitionPurchaseOrderPdfSaveResponse,
     MaterialRequisitionPurchaseOrderDeleteResponse,
     MaterialRequisitionPurchaseOrderListResponse,
@@ -52,11 +51,11 @@ export const materialRequisitionPurchaseOrderService = {
         }
     },
 
-    apiCallGenerateMaterialRequisitionPurchaseOrderPdf: async (params: GenerateMaterialRequisitionPurchaseOrderPdfData): Promise<E.Either<Failure, GenerateMaterialRequisitionPurchaseOrderPdfSaveResponse>> => {
+    apiCallGenerateMaterialRequisitionPurchaseOrderPdf: async (formData: FormData): Promise<E.Either<Failure, GenerateMaterialRequisitionPurchaseOrderPdfSaveResponse>> => {
 
         try {
 
-            return E.right(await MaterialRequisitionPurchaseOrderDataSource.generateMaterialRequisitionPurchaseOrderPdf(params));
+            return E.right(await MaterialRequisitionPurchaseOrderDataSource.generateMaterialRequisitionPurchaseOrderPdf(formData));
 
         } catch (error: any) {
 

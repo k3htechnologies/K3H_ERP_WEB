@@ -60,18 +60,19 @@ export const MaterialOut: React.FC = () => {
         setUsageErrors({});
     }, []);
 
-    const validateUsageForm = (): boolean => {
+     const validateUsageForm = (): boolean => {
+
         const errors: MaterialUsageFormErrors = {};
         const quantity = Number(usageForm.unusedQuantity ?? '');
 
         if (usageForm.unusedQuantity.trim() === '') {
-            errors.unusedQuantity = ' Scrap Quantity is required';
+            errors.unusedQuantity = 'Scrap Quantity is required';
         } else if (Number.isNaN(quantity)) {
             errors.unusedQuantity = 'Enter a valid number';
-        } else if (quantity < 0) {
-            errors.unusedQuantity = 'Unused quantity cannot be negative';
+        } else if (quantity <= 0) {
+            errors.unusedQuantity = 'Scrap Quantity must be greater than 0';
         } else if (quantity > totalQty) {
-            errors.unusedQuantity = 'Unused quantity cannot exceed total quantity';
+            errors.unusedQuantity = 'Scrap Quantity cannot exceed total quantity';
         }
 
         setUsageErrors(errors);
@@ -173,7 +174,7 @@ export const MaterialOut: React.FC = () => {
             {
                 key: 'Reason',
                 label: 'Remark',
-                width: '30',
+                width: '10',
                 sortable: false,
                 fixed: 'left',
                 align: 'left',

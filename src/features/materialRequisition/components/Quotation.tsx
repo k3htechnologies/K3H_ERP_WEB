@@ -1,7 +1,7 @@
 import { ExpandableCard } from "@/ui/components/Card/ExpandableCard"
 import { useEffect, useState } from "react"
 import useToast from "@/core/hooks/useToast"
-import type { FilterSelectedVendorForQuotationRequest } from "@/features/materialRequisition/models/MaterialRequisitionQuotationModel"
+import type { FilterSelectedVendorForQuotationRequest, DeleteMaterialRequisitionQuotationRequest } from "@/features/materialRequisition/models/MaterialRequisitionQuotationModel"
 import { useParams } from "react-router-dom"
 import { useMaterialRequisitionListState } from "@/features/materialRequisition/context/MaterialRequisitionListStateContext"
 import { runApiWithLoader } from "@/core/utils"
@@ -18,6 +18,7 @@ import MultiImageViewer from "@/ui/components/ImageViewer/ImageViewer"
 import { parseDocumentUrls } from "@/core/utils/documentUtils"
 import type { MaterialRequisitionDetailData } from "@/features/materialRequisition/models/MaterialRequisitionModel"
 import { Building2 } from "lucide-react"
+import { DeleteDialog } from "@/ui/components/forms/DeleteDialog";
 
 interface QuotationProps {
     materialRequisitionDetailData: MaterialRequisitionDetailData[];
@@ -42,6 +43,9 @@ export const Quotation: React.FC<QuotationProps> = ({ materialRequisitionDetailD
     const [editingQuotationKey, setEditingQuotationKey] = useState<string | null>(null);
     const [quotationFiles, setQuotationFiles] = useState<(File | string)[]>([]);
     const [removedQuotationUrls, setRemovedQuotationUrls] = useState<string[]>([]);
+    const [isConfirmationDialogBoxOpen, setIsConfirmationDialogBoxOpen] = useState(false);
+
+    const [deleteQuotationData, setDeleteQuotationData] = useState<DeleteMaterialRequisitionQuotationRequest | null>(null);
 
     useEffect(() => {
         if (!projectId) return
@@ -159,6 +163,75 @@ export const Quotation: React.FC<QuotationProps> = ({ materialRequisitionDetailD
 
     }
 
+    const handleConfirmationDialogBoxOpen = (vendor: any, term: any) => {
+
+        setDeleteQuotationData({
+            MaterialRequisitionQuotationTermsId: Number(term.MaterialRequisitionQuotationTermsId ?? 0),
+            Uniquekey: term.Uniquekey ?? '',
+            VendorId: Number(vendor.VendorId ?? 0),
+            ProjectId: Number(projectId ?? 0),
+            MaterialRequisitionId: Number(currentMaterialRequisitionId ?? 0)
+        });
+
+        setIsConfirmationDialogBoxOpen(true);
+    };
+
+    const handleDeleteQuotationRequest = async () => {
+
+        if (!deleteQuotationData) return;
+
+        setIsConfirmationDialogBoxOpen(false);
+
+        await runApiWithLoader(
+            setIsLoading,
+            setLoadingMessage,
+            async () => {
+
+                const response = await materialRequisitionQuotationService.apiCallDeleteMaterialRequisitionQuotation(deleteQuotationData);
+
+                if (E.isRight(response)) {
+
+                    const quotationKey = `${deleteQuotationData!.VendorId ?? 0}-${deleteQuotationData!.MaterialRequisitionQuotationTermsId}`;
+
+                    setLiveQuotationLines(prev => {
+                        const updated = { ...prev };
+                        delete updated[quotationKey];
+                        return updated;
+                    });
+
+                    await pullSelectedVendorForQuotation();
+
+                    addToast({
+                        type: "success",
+                        title: response.right.SuccessMessage?.[0]
+                    });
+
+                    setIsConfirmationDialogBoxOpen(false);
+
+                    setDeleteQuotationData(null);
+
+                } else {
+
+                    addToast({
+                        type: "error",
+                        title: response.left.message
+                    });
+                }
+
+                return response;
+            },
+            undefined,
+            (error: any) => {
+                addToast({
+                    type: "error",
+                    title: error.message
+                });
+            },
+            undefined,
+            "Deleting Quotation"
+        );
+    };
+
     return (
         <div className="space-y-4">
             <Loader loading={isLoading} title={loadingMessage}> {" "}<div></div>{" "} </Loader>
@@ -198,10 +271,16 @@ export const Quotation: React.FC<QuotationProps> = ({ materialRequisitionDetailD
 
                                             <div className="flex items-center gap-3">
 
+                                                <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-gray-100 text-black-700 text-sm font-medium">
 
-                                                <div className="font-semibold text-gray-900 text-base">
-                                                    {vendor.VendorName || "-"}
+                                                    <Building2 size={14} className="text-black-400 shrink-0" />
+
+                                                    <span className="break-words min-w-0">
+                                                        {vendor.CompanyName || "-"}
+                                                    </span>
+
                                                 </div>
+
 
                                                 <div className="px-3 py-1.5 rounded-md bg-blue-50 text-blue-700 text-sm font-medium whitespace-nowrap">
                                                     {vendor.GSTNumber || "-"}
@@ -211,14 +290,8 @@ export const Quotation: React.FC<QuotationProps> = ({ materialRequisitionDetailD
 
                                             <div className="flex items-center gap-3 mt-3 flex-wrap">
 
-                                                <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-gray-100 text-black-700 text-sm font-medium">
-
-                                                    <Building2 size={14} className="text-black-400 shrink-0" />
-
-                                                    <span className="break-words min-w-0">
-                                                        {vendor.CompanyName || "-"}
-                                                    </span>
-
+                                                <div className="font-semibold text-gray-900 text-base">
+                                                    {vendor.VendorName || "-"}
                                                 </div>
 
                                             </div>
@@ -262,14 +335,14 @@ export const Quotation: React.FC<QuotationProps> = ({ materialRequisitionDetailD
                                                         setEditingQuotationKey(editing ? quotationKey : null);
 
                                                     }}
-                                                    isAnotherVendorEditing={editingQuotationKey !== null && editingQuotationKey !== quotationKey }
+                                                    isAnotherVendorEditing={editingQuotationKey !== null && editingQuotationKey !== quotationKey}
                                                     onChange={(updatedLines) => {
                                                         setLiveQuotationLines(prev => ({
                                                             ...prev,
                                                             [quotationKey]: updatedLines
                                                         }));
                                                     }}
-                                                    onSave={(updatedLines) => handleAddMaterialRequisitionQuotation(vendor, term, updatedLines)  }
+                                                    onSave={(updatedLines) => handleAddMaterialRequisitionQuotation(vendor, term, updatedLines)}
                                                     MaterialRequisitionStatus={listState.materialRequisitionStatus}
                                                     MaterialRequisitionApprovalStatus={listState.approvalStatus}
                                                     VendorGSTNumber={vendor.GSTNumber}
@@ -298,6 +371,8 @@ export const Quotation: React.FC<QuotationProps> = ({ materialRequisitionDetailD
                                                             return updated;
                                                         });
                                                     }}
+                                                    materialRequisitionQuotationTermsId={Number(term.MaterialRequisitionQuotationTermsId ?? 0)}
+                                                    onDelete={() => handleConfirmationDialogBoxOpen(vendor, term)}
                                                 />
 
                                                 <div className="flex justify-between text-sm bg-green-100 p-3">
@@ -410,7 +485,19 @@ export const Quotation: React.FC<QuotationProps> = ({ materialRequisitionDetailD
                 })
             }
 
-
+            <DeleteDialog
+                isOpen={isConfirmationDialogBoxOpen}
+                onClose={() => {
+                    setIsConfirmationDialogBoxOpen(false);
+                    setDeleteQuotationData(null);
+                }}
+                onConfirm={handleDeleteQuotationRequest}
+                loading={isLoading}
+                pageName="Quotation"
+                title="You are about to clear a Quotation?"
+                message="Clearing  this Quotation will permanently remove all associated data"
+                confirmText="Clear"
+            />
 
 
         </div >
